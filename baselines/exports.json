@@ -653,6 +653,7 @@
     "describeEvent",
     "disconnectProvider",
     "ensureAssetSeed",
+    "hasUnpricedMarket",
     "investmentOperationsExport",
     "investmentProviderName",
     "investmentsExport",
