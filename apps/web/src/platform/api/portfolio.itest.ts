@@ -24,7 +24,7 @@ vi.mock("@ledgerly/domain/funds", async (importOriginal) => ({
 const { reads, adapters } = await import("@/app/api/v1/[[...route]]/composition");
 const { apiRoutes } = await import("@ledgerly/api");
 const funds = await import("@ledgerly/domain/funds");
-const { createAccount } = await import("@domain/modules/accounts/service");
+const { archiveAccount, createAccount } = await import("@domain/modules/accounts/service");
 const { manualService } = await import("../../../../../test/investments");
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the answers are read as JSON
@@ -352,6 +352,24 @@ describe("the home's chart by chip", () => {
     }
     const last = chart.valueDays.length - 1;
     expect(chart.values[last]).toBe(sum([chart.services[0].values[last], chart.funds[0].values[last]]));
+  });
+
+  it("draws a fund whose account is archived, as its KPI measures it", async () => {
+    const other = await debitFund(alice, {
+      name: "Secondo Fondo",
+      startOn: "2026-01-01",
+      monthlyCents: null,
+      initialCents: 200_000n,
+    });
+    await funds.recordValuation(alice, other.id, { on: "2026-03-31", cents: 220_000n });
+    const exported = await funds.fundsExport(alice);
+    const accountId = exported.find((one) => one.fund.id === other.id)!.fund.valuationAccountId;
+    await archiveAccount(alice, accountId);
+    const pension = await home(alice, "period=all&group=pension_funds");
+    const { chart } = pension.body;
+    const archived = chart.funds.find((one: Json) => one.fundId === other.id);
+    expect(known(archived.bars).length).toBeGreaterThan(0);
+    expect(sum(known(chart.bars))).toBe(kpisOf(pension.body, "pension_funds").gain);
   });
 
   it("gives an empty chart to a chip with no data, and refuses a chip it does not know", async () => {

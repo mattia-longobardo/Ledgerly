@@ -201,12 +201,14 @@ export async function portfolioOut(...args: Parameters<typeof portfolioOf>) {
  * running total, so they still add up to the converted gain.
  */
 export async function fundLayers(
-  ctx: Pick<Ctx, "displayCurrency">,
+  ctx: Pick<Ctx, "userId" | "displayCurrency">,
   funds: FundsHome,
   view: Pick<View, "span" | "intervals" | "valueDays" | "todayOn">,
-  currencyOf: ReadonlyMap<string, string>,
 ): Promise<FundLayer[]> {
   const { todayOn } = view;
+  // Every account, the archived too: the funds' KPI measures a fund whose account is archived.
+  const accounts = await listAccounts(ctx, { includeArchived: true });
+  const currencyOf = new Map(accounts.map((account) => [account.id, account.currency]));
   const accountOf = new Map(funds.funds.map(({ row }) => [row.fund.id, row.fund.valuationAccountId]));
   const lines = funds.summary.lines;
   const currencies = new Set(lines.map((line) => currencyOf.get(accountOf.get(line.fund.id)!)!));

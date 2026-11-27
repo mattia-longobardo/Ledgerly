@@ -137,10 +137,9 @@ async function homeAnswer(ctx: Ctx, query: HomeQuery) {
   const parts = portfolioJson(portfolio);
   if (group === undefined) return homeOut(home, pnl, parts);
   const kpis = group === "all" ? portfolio.total : portfolio.groups.find((one) => one.group === group)?.kpis;
-  const currencyOf = new Map(rows.map((row) => [row.account.id, row.account.currency]));
   return homeOut(home, pnl, parts, {
     services: group !== "pension_funds",
-    funds: funds ? await fundLayers(ctx, funds, pnl, currencyOf) : [],
+    funds: funds ? await fundLayers(ctx, funds, pnl) : [],
     gainCents: kpis?.gainCents ?? null,
     rate: kpis?.rate ?? null,
   });
