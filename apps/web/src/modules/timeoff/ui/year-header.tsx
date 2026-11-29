@@ -31,6 +31,8 @@ export function YearActions({ view, place, say }: { view: View; place: Place; sa
         year={place.year}
         years={view.years}
         currentYear={place.currentYear}
+        // Next year can be planned ahead (PERS-753), as Settings states its allowance ahead.
+        lastYear={place.currentYear + 1}
         hrefFor={(one) => yearHref(one, place.filter)}
         labels={{
           label: text("header.yearLabel"),

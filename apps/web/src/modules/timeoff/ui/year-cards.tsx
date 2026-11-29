@@ -18,6 +18,11 @@ export function YearCards({ view, year, say }: { view: View; year: number; say: 
             label={nameOf(view.types, balance.typeId)}
             {...cardOf(say, balance)}
             plannedNote={planned > 0 ? text("cards.planned", { amount: daysOf(say, planned) }) : null}
+            totalNote={
+              planned > 0
+                ? text("cards.total", { amount: daysOf(say, balance.residual.takenMinutes + planned) })
+                : null
+            }
             fill={COLOR_FILL[colorOf(view.types, balance.typeId)]}
             testId="balance-card"
           />

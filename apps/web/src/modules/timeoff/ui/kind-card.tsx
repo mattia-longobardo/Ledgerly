@@ -21,6 +21,7 @@ export function KindCard({
   valueUnit,
   takenNote,
   plannedNote,
+  totalNote = null,
   basisNote,
   accrualNotes = [],
   takenShare,
@@ -36,6 +37,8 @@ export function KindCard({
   valueUnit: string;
   takenNote: string;
   plannedNote: string | null;
+  /** Taken and planned together (PERS-753). */
+  totalNote?: string | null;
   /** Where the residual came from, in the user's own words. */
   basisNote: string;
   /** What a month grants and what the year will hand on, one line each (N5.1); none when unknown. */
@@ -58,6 +61,7 @@ export function KindCard({
       <div className="flex flex-wrap gap-x-3 text-sm text-muted tabular-nums">
         <span>{takenNote}</span>
         {plannedNote && <span>{plannedNote}</span>}
+        {totalNote && <span>{totalNote}</span>}
       </div>
       {accrualNotes.length > 0 && (
         <ul

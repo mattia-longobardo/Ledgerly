@@ -71,21 +71,21 @@ const line = (label: string) => within(summary()).getByText(label).nextElementSi
 
 describe("the forecast on the day of the absence (release N5.1)", () => {
   it("says what will be left on the first day, beside the residual of the year", () => {
-    // Monday 10 to Friday 14 August: June and July have ended, so nine days are there.
+    // Monday 10 to Friday 14 August: June, July and August count, so eleven days are there.
     renderPanel({ mode: "range", from: "2026-08-10", to: "2026-08-14" });
     expect(line("Holiday leave balance")).toHaveTextContent("5 d → 0 d");
-    expect(line("Holiday leave forecast on 10 Aug 2026")).toHaveTextContent("9 d → 4 d");
+    expect(line("Holiday leave forecast on 10 Aug 2026")).toHaveTextContent("11 d → 6 d");
     expect(screen.queryByText(/forecast is .* under zero/)).not.toBeInTheDocument();
   });
 
   it("shows a forecast below zero as a negative number, and still confirms", () => {
-    // Two weeks in June against the five days of May: no month has ended in between.
+    // Two weeks in June against the five days of May and the two of June.
     const panel = renderPanel({ mode: "range", from: "2026-06-08", to: "2026-06-19" });
     const forecast = line("Holiday leave forecast on 8 Jun 2026");
-    expect(forecast).toHaveTextContent("5 d → −5 d");
+    expect(forecast).toHaveTextContent("7 d → −3 d");
     expect(forecast).toHaveAttribute("data-negative", "true");
     expect(
-      panel.getByText(/On 8 Jun 2026 the Holiday leave forecast is 5 d under zero\. You can confirm/),
+      panel.getByText(/On 8 Jun 2026 the Holiday leave forecast is 3 d under zero\. You can confirm/),
     ).toBeInTheDocument();
     expect(panel.getByRole("button", { name: "Confirm" })).toBeEnabled();
   });
@@ -96,7 +96,7 @@ describe("the forecast on the day of the absence (release N5.1)", () => {
       { on: "2026-09-01", typeId: "vacation", fraction: 1 },
     ]);
     // The day of June is spent by then; the one of September is not.
-    expect(line("Holiday leave forecast on 10 Aug 2026")).toHaveTextContent("8 d → 7 d");
+    expect(line("Holiday leave forecast on 10 Aug 2026")).toHaveTextContent("10 d → 9 d");
   });
 
   it("says nothing of a forecast where there is no rate to make one with", () => {

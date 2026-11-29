@@ -154,38 +154,37 @@ describe("forecastOpening (D1, D4)", () => {
 describe("forecastAt (D3)", () => {
   const on = (date: string) => ({ accruedBefore: date, spentThrough: date });
 
-  it("counts a month's accrual once the month has ended", () => {
-    // A May payslip of five days. On 15 August June and July have ended: two months, four days.
-    expect(forecastAt(fromMay(), on("2026-08-15"))).toBe(d(9));
-    // The last day of August is still August: the month is not over.
-    expect(forecastAt(fromMay(), on("2026-08-31"))).toBe(d(9));
-    expect(forecastAt(fromMay(), on("2026-09-01"))).toBe(d(11));
+  it("counts a month's accrual for the days of that month (PERS-753)", () => {
+    // A May payslip of five days. On 15 August June, July and August count: three months, six days.
+    expect(forecastAt(fromMay(), on("2026-08-15"))).toBe(d(11));
+    expect(forecastAt(fromMay(), on("2026-08-31"))).toBe(d(11));
+    expect(forecastAt(fromMay(), on("2026-09-01"))).toBe(d(13));
   });
 
   it("never counts the payslip's own month twice", () => {
-    // May's accrual is inside the May RES. already, and June has not ended on any day of June.
+    // May's accrual is inside the May RES. already; June adds its own on every day of June.
     expect(forecastAt(fromMay(), on("2026-05-20"))).toBe(d(5));
-    expect(forecastAt(fromMay(), on("2026-06-30"))).toBe(d(5));
+    expect(forecastAt(fromMay(), on("2026-06-30"))).toBe(d(7));
   });
 
   it("subtracts the days booked from the payslip's month to the day asked", () => {
     const days = [vacation("2026-06-10"), vacation("2026-07-10", 0.5), vacation("2026-09-10")];
-    expect(forecastAt(fromMay(days), on("2026-08-15"))).toBe(d(9) - d(1.5));
+    expect(forecastAt(fromMay(days), on("2026-08-15"))).toBe(d(11) - d(1.5));
     // The day asked is spent too.
-    expect(forecastAt(fromMay(days), on("2026-09-10"))).toBe(d(11) - d(2.5));
+    expect(forecastAt(fromMay(days), on("2026-09-10"))).toBe(d(13) - d(2.5));
   });
 
   it("reads the accrual on the first day of an absence and the days through its last", () => {
     const days = datesBetween("2026-07-27", "2026-08-07").map((date) => vacation(date));
-    // July has not ended on 27 July, so only June counts — whatever August would have added.
+    // June and July count on 27 July — whatever August would have added.
     expect(forecastAt(fromMay(days), { accruedBefore: "2026-07-27", spentThrough: "2026-08-07" })).toBe(
-      d(7) - d(days.length),
+      d(9) - d(days.length),
     );
   });
 
   it("goes below zero without complaint: this is also where leave is planned", () => {
     const days = datesBetween("2026-06-01", "2026-06-12").map((date) => vacation(date));
-    expect(forecastAt(fromMay(days), on("2026-06-12"))).toBe(d(5) - d(12));
+    expect(forecastAt(fromMay(days), on("2026-06-12"))).toBe(d(7) - d(12));
   });
 
   it("has nothing to say without a rate, or about a day before the payslip", () => {
@@ -201,8 +200,8 @@ describe("forecastAt (D3)", () => {
       days: [vacation("2026-12-28"), vacation("2026-12-29"), vacation("2027-03-10")],
       minutesPerDay: MINUTES_PER_DAY,
     };
-    // November to February have ended by 10 March: four months.
-    expect(forecastAt(input, on("2027-03-10"))).toBe(d(10) + d(8) - d(3));
+    // November to March count on 10 March: five months.
+    expect(forecastAt(input, on("2027-03-10"))).toBe(d(10) + d(10) - d(3));
     // November 2026 to December 2027: fourteen months.
     expect(forecastAtYearEnd(input, win(2027))).toBe(d(10) + d(28) - d(3));
   });
@@ -290,7 +289,7 @@ describe("forecastChange (U2)", () => {
     const booked = [vacation("2026-06-10")];
     expect(
       forecastChange(fromMay(booked), range, win(2026), { before: booked, after: [...booked, ...week] }),
-    ).toEqual({ beforeMinutes: d(8), afterMinutes: d(3) });
+    ).toEqual({ beforeMinutes: d(10), afterMinutes: d(5) });
   });
 
   it("shows a balance that goes below zero as the number it is", () => {
@@ -299,8 +298,8 @@ describe("forecastChange (U2)", () => {
       .filter((date) => bookable(date, new Set()).ok)
       .map((date) => vacation(date));
     expect(forecastChange(fromMay(), june, win(2026), { before: [], after: fortnight })).toEqual({
-      beforeMinutes: d(5),
-      afterMinutes: d(5) - d(10),
+      beforeMinutes: d(7),
+      afterMinutes: d(7) - d(10),
     });
   });
 
@@ -313,8 +312,8 @@ describe("forecastChange (U2)", () => {
     };
     const march = { from: "2027-03-10", to: "2027-03-10" };
     expect(forecastChange(input, march, win(2027), { before: [], after: [vacation("2027-03-10")] })).toEqual({
-      beforeMinutes: d(10) + d(8) - d(1),
-      afterMinutes: d(10) + d(8) - d(2),
+      beforeMinutes: d(10) + d(10) - d(1),
+      afterMinutes: d(10) + d(10) - d(2),
     });
   });
 
@@ -449,8 +448,8 @@ describe("overdrawn (N5b, N9, D5)", () => {
   });
 
   it("still warns about days taken before they are earned, and names the day (N9)", () => {
-    // The same two weeks, but in June: five days of balance and no month ended since the payslip
-    // cannot cover ten, whatever December would have.
+    // The same two weeks, but in June: five days of balance and June's own share cannot cover
+    // ten, whatever December would have.
     const planned = datesBetween("2026-06-08", "2026-06-19")
       .filter((date) => bookable(date, HOLIDAYS).ok)
       .map((date) => vacation(date));
@@ -471,12 +470,12 @@ describe("overdrawn (N5b, N9, D5)", () => {
     // The day the shortfall is at its worst, which is the day to move — not a bare "you are over".
     expect(over?.onDate).toBe(planned.at(-1)?.on);
     expect(over?.byMinutes).toBeGreaterThan(0);
-    // June's accrual counts when June has ended (D3): on 19 June the balance is still May's.
-    expect(over?.byMinutes).toBe(plannedMinutes - d(5));
+    // June's accrual counts for the days of June (D3, PERS-753): May's balance plus one month.
+    expect(over?.byMinutes).toBe(Math.round(plannedMinutes - d(5) - d(26) / 12));
   });
 
-  it("counts a month that has ended before the day, and only then (D3, D5)", () => {
-    // The same ten days in July: June has ended, so its share of the year is there to spend.
+  it("counts the months up to the day's own, and no later one (D3, D5)", () => {
+    // The same ten days in July: June's and July's shares of the year are there to spend.
     const planned = datesBetween("2026-07-06", "2026-07-17")
       .filter((date) => bookable(date, HOLIDAYS).ok)
       .map((date) => vacation(date));
@@ -491,7 +490,7 @@ describe("overdrawn (N5b, N9, D5)", () => {
       }),
       planned,
     );
-    expect(over?.byMinutes).toBe(Math.round(plannedMinutes - d(5) - d(26) / 12));
+    expect(over?.byMinutes).toBe(Math.round(plannedMinutes - d(5) - (2 * d(26)) / 12));
     expect(over?.onDate).toBe(planned.at(-1)?.on);
   });
 
@@ -509,7 +508,7 @@ describe("overdrawn (N5b, N9, D5)", () => {
         snapshotPeriod: "2026-05-01",
       }),
       planned,
-      { rate: { minutesPerMonth: d(3), source: "payslip" } },
+      { rate: { minutesPerMonth: d(1.5), source: "payslip" } },
     );
     expect(over?.byMinutes).toBe(plannedMinutes - d(5) - d(3));
   });
@@ -625,9 +624,56 @@ describe("overdrawn (N5b, N9, D5)", () => {
       typeId: "vacation",
       basis: "payslip",
       snapshotPeriod: "2026-10-01",
-      // November and December have ended by January: half a day on top of the three.
-      byMinutes: d(days.length) - d(3) - d(0.5),
+      // November, December and January count in January: ¾ of a day on top of the three.
+      byMinutes: d(days.length) - d(3) - d(0.75),
       onDate: "2027-01-22",
     });
+  });
+});
+
+describe("the December the owner booked (PERS-753)", () => {
+  // The October 2026 payslip: RES. 73.33 h, MAT. 13.33 h a month, eight-hour days. Booked after it:
+  // 11.5 vacation days in November and December — 20 days in the year with the 8.5 already counted.
+  const minutesPerDay = 480;
+  const days = [
+    { on: "2026-11-16", typeId: "vacation", fraction: 1 },
+    { on: "2026-11-20", typeId: "vacation", fraction: 0.5 },
+    ...["14", "18", "21", "22", "23", "24", "28", "29", "30", "31"].map((day) => ({
+      on: `2026-12-${day}`,
+      typeId: "vacation",
+      fraction: 1,
+    })),
+  ];
+  const plannedMinutes = 11.5 * minutesPerDay;
+  const remainingMinutes = Math.round(73.33 * 60) - plannedMinutes;
+  const input: ForecastInput = {
+    rate: { minutesPerMonth: 13.33 * 60, source: "payslip" },
+    opening: forecastOpening({ period: "2026-10-01", remainingHours: 73.33 }, win(2026)),
+    days,
+    minutesPerDay,
+  };
+
+  it("hands one day on to 2027: the carry-over of 2025, the year's twenty days granted and spent", () => {
+    expect(Math.round(((forecastAtYearEnd(input, win(2026)) as number) / minutesPerDay) * 100) / 100).toBe(1);
+  });
+
+  it("does not warn about 31 December, whose accrual December itself grants", () => {
+    const residualView: ResidualView = {
+      basis: "payslip",
+      remainingMinutes,
+      takenMinutes: 0,
+      plannedMinutes,
+      snapshotPeriod: "2026-10-01",
+      countedThrough: "2026-09-01",
+    };
+    expect(
+      overdrawn("vacation", {
+        view: residualView,
+        forecast: input,
+        carriedMinutes: 0,
+        window: win(2026),
+        planned: days,
+      }),
+    ).toBeNull();
   });
 });

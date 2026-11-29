@@ -1,4 +1,4 @@
-import { type CivilDate, type MonthKey, addDays, addMonths, monthKey, monthsApart } from "../../shared/dates";
+import { type CivilDate, type MonthKey, addMonths, monthKey, monthsApart } from "../../shared/dates";
 import { type LeaveDayView, type ResidualBasis, type ResidualView, minuteWeight } from "./rules";
 
 /*
@@ -120,17 +120,22 @@ export interface ForecastInput {
   minutesPerDay: number;
 }
 
-/** The months after `after` that have ended before `date`: the ones whose accrual counts (D3). */
+/**
+ * The months after `after` up to and including the month of `date`: the ones whose accrual counts
+ * (D3, revised by PERS-753). The payslip that settles a day's use is the one of the month after it,
+ * and that one already prints the day's own month as accrued — so leaving that month out warned of
+ * an overdraft on 31 December that the year-end forecast, December included, did not have.
+ */
 function monthsEarned(after: MonthKey, date: CivilDate): number {
-  return Math.max(0, monthsApart(after, monthKey(date)) - 1);
+  return Math.max(0, monthsApart(after, monthKey(date)));
 }
 
 /**
  * The balance on a day still to come: the opening balance, plus what the months in between grant,
  * minus the days booked in between.
  *
- * A month's accrual counts once the month has ended (decision D3): an absence on 15 August is
- * measured against what had accrued by the end of July. `accruedBefore` is the day the accrual is
+ * A month's accrual counts for the days of that month (decision D3, revised by PERS-753): an
+ * absence on 15 August is measured against what has accrued by the end of August. `accruedBefore` is the day the accrual is
  * read on — the first day of an absence — and `spentThrough` the last day whose bookings are
  * subtracted — its last day.
  *
@@ -153,7 +158,7 @@ export function forecastAt(
 
 /** The forecast for the last day of a year, December's accrual included: what the year hands on. */
 export function forecastAtYearEnd(input: ForecastInput, window: YearWindow): number | null {
-  return forecastAt(input, { accruedBefore: addDays(window.to, 1), spentThrough: window.to });
+  return forecastAt(input, { accruedBefore: window.to, spentThrough: window.to });
 }
 
 /** What a card says about the accrual of its kind. */
@@ -279,8 +284,8 @@ function worstShortfall(
  * So the planned days are walked in date order, each against what has accrued by its own date, and
  * the warning reports the worst shortfall and the day it happened on.
  *
- * The accrual is the page's one rate (decision D5): a month's worth, counted once the month has
- * ended. Where there is no rate — no payslip to read it from and no stated allowance — the
+ * The accrual is the page's one rate (decision D5): a month's worth, counted for the days of that
+ * month. Where there is no rate — no payslip to read it from and no stated allowance — the
  * year-end figure stands.
  *
  * Where the walk starts differs by basis, because the two figures mean different things:

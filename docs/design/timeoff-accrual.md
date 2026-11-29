@@ -123,7 +123,7 @@ Mattia ha confermato tutti i default il 14/11/2026. U3 (linea nel grafico) non �
 |---|---|---|
 | D1 | Sorgente del ritmo | A: buste paga, con ripiego sulla dotazione |
 | D2 | Cosa si vede nel primo rilascio | U1 + U2. U3 (linea nel grafico) nello stesso rilascio solo se confermi |
-| D3 | Quando conta la maturazione di un mese | A fine mese: un'assenza il 15 agosto conta la maturazione fino a luglio (stima prudente) |
+| D3 | Quando conta la maturazione di un mese | A fine mese: un'assenza il 15 agosto conta la maturazione fino a luglio (stima prudente). **Rivista il 29/11/2026**: il mese conta per i suoi giorni (15 agosto → fino ad agosto). La regola vecchia dava un avviso di superamento al 31/12 che il previsto al 31/12 (dicembre compreso) non aveva. La busta paga che conta un giorno di uso è quella del mese dopo, e stampa già il mese del giorno come maturato: la regola resta prudente di un mese |
 | D4 | Cambio di anno | Tutto il residuo di ferie e ROL passa all'anno dopo, come `A.P.` in busta paga. Nessuna regola di scadenza o pagamento dei ROL |
 | D5 | Avviso di superamento | Usa lo stesso ritmo della proiezione (data e importo dell'avviso possono cambiare) |
 | D6 | Anno senza buste paga (2027 visto oggi, gennaio) | Mostra il «previsto» dall'ultima busta paga, con etichetta chiara; non la base `allowance` |
@@ -137,11 +137,11 @@ Rilascio: [`rewrite-plan/03-releases.md`](rewrite-plan/03-releases.md) «N5.1».
 |---|---|---|
 | Ritmo (D1) | `monthlyRate()` | Media delle ultime 12 differenze di `MAT.` tra un mese e il mese prima. Gennaio: `MAT.` stesso. Un mese senza la busta paga del mese prima non dà differenza. Una differenza negativa (rettifica) non conta. Nessuna differenza: dotazione dell'anno mostrato ÷ 12, con sorgente `allowance`. Né l'una né l'altra: nessun ritmo |
 | Partenza (D1, D4) | `forecastOpening()` | `RES.` dell'ultima busta paga applicata, di qualsiasi anno. Senza buste paga: 1° gennaio dell'anno mostrato, saldo 0 |
-| Previsto a una data (D3) | `forecastAt()` | Partenza + ritmo × mesi finiti prima della data − giorni prenotati dalla partenza alla data. Per un'assenza: maturazione al primo giorno, giorni fino all'ultimo. Nessun previsto per una data prima della partenza |
+| Previsto a una data (D3) | `forecastAt()` | Partenza + ritmo × mesi dalla partenza al mese della data compreso − giorni prenotati dalla partenza alla data. Per un'assenza: maturazione al primo giorno, giorni fino all'ultimo. Nessun previsto per una data prima della partenza |
 | Previsto al 31/12 | `forecastAtYearEnd()` | Come sopra, con dicembre compreso: è il saldo che passa all'anno dopo |
 | Scheda (U1, D6) | `accrualView()`, `KindCard` | «Matura X al mese» e «Previsto al 31/12». Sorgente `allowance`: riga «Stima: dotazione ÷ 12 mesi». Anno senza buste paga proprie, con una busta paga precedente: la scheda mostra il previsto come numero principale, con la riga «Previsto dal cedolino di …» |
 | Pannello (U2) | `forecastChange()`, `LeavePanel` | Riga «\<tipo\> previsto al \<primo giorno\>: prima → dopo». Sotto zero: valore negativo, nota, «Conferma» attivo |
-| Avviso (D5) | `overdrawn()` | Stesso ritmo, contato a mese finito. Prima: dotazione ÷ giorni lavorativi dell'anno, contata giorno per giorno |
+| Avviso (D5) | `overdrawn()` | Stesso ritmo, contato per i giorni del mese (D3 rivista). Prima: dotazione ÷ giorni lavorativi dell'anno, contata giorno per giorno |
 | Lettura | `leaveSnapshotHistory()` in `payroll/service.ts` | Tutti gli snapshot delle buste paga applicate. La vista legge gli snapshot una volta sola e i giorni una volta sola: stesso numero di query di prima |
 
 Precisazioni rispetto ai paragrafi sopra:

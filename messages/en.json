@@ -6107,6 +6107,7 @@
       "hoursRemaining": "h remaining",
       "taken": "{amount} taken",
       "planned": "{amount} planned",
+      "total": "{amount} total",
       "daysTaken": "days",
       "ofTotal": "of {total} granted",
       "noTotal": "no total stated",
