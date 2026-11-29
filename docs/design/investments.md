@@ -1066,31 +1066,44 @@ se l'unico permesso attivo è la lettura. Un flag sconosciuto o nuovo è un rifi
 - Le risposte non contengono `last_error`, id esterni (`provider_links.external_id`), stato della
   chiave né campi delle connessioni. Un test lo verifica.
 
-## 6. Aggiornamento automatico dei prezzi (nice to have)
+## 6. Aggiornamento automatico dei prezzi
 
-**Decisione [D9]: fase 6 separata, fatta solo per ciò che si può fare bene.** Le fasi 1–5
-funzionano senza prezzi automatici. Motivi:
+**Decisione [D9], come è stata realizzata (rewrite plan R5d).** La fase 6 è il registro degli
+strumenti con i prezzi di chiusura giornalieri. La fonte di azioni ed ETF è Yahoo Finance, non
+EODHD: rischio di licenza accettato da Mattia il 22/11/2026 (`docs/operations.md`, prices plugin).
 
-- Per i conti sincronizzati i prezzi arrivano già dal provider (eToro, ticker degli exchange).
-- Per gli asset manuali una fonte ha senso solo se la copertura è verificata sugli ISIN reali di
-  Mattia: EODHD su Borsa Italiana e sui BTP non è confermato (PERS-69 §4).
-
-Quando si fa (fase 6):
-
-| Classe | Fonte | Note |
+| Classe | Fonte | Dove nel codice |
 |---|---|---|
-| Cambi | Frankfurter (BCE) | già in fase 1 (`fx_rates`) e usato dalla fase 1b |
-| Crypto | CoinGecko Demo | prezzo giornaliero in EUR, portato nella valuta del conto con 1.8; attribuzione obbligatoria nella UI |
-| Azioni ed ETF | EODHD | Free (20 chiamate/giorno) se bastano; €19,99/mese solo dopo un test con gli ISIN reali |
-| Fondi, BTP | manuale | nessuna fonte gratuita con licenza chiara |
+| Cambi | Frankfurter (BCE) | `packages/domain/src/platform/fx/sources.ts` (`fx_rates`) |
+| Azioni ed ETF | Yahoo Finance (`v8/finance/chart`), plugin `prices` | `plugins/prices/src/yahoo.ts`; capacità `prices.daily`, egress solo `query1`/`query2.finance.yahoo.com` |
+| Crypto | dal provider (eToro, Binance) | nessuna fonte di mercato: CoinGecko non è stato fatto |
+| Fondi, BTP e mercati senza simbolo Yahoo | manuale | `price_source = manual` |
 
-Regole: tabella `asset_prices` (`asset_id`, `on`, `price`, `currency`, `source`, `fetched_at`), un
-prezzo di chiusura al giorno, mai intraday, righe immutabili. Un `valuation` manuale dello stesso
-giorno vince sempre. Un prezzo più vecchio di 5 giorni lavorativi rende l'asset "stale" nella
-pagina. `price_source = market` si attiva asset per asset.
+Modello (`packages/domain/src/modules/instruments/schema.ts`, migrazione `0069_instruments`), dati
+dell'istanza senza `user_id`:
 
-Criterio "fare bene o non fare": la fase 6 parte solo se il test copre ≥ 90% del valore degli asset
-manuali di Mattia; altrimenti resta manuale.
+- `instruments`: uno strumento per ISIN (o FIGI della share class), con nome, classe, CFI e valuta,
+  risolto da OpenFIGI ed ESMA FIRDS.
+- `instrument_listings`: un mercato (MIC) dello strumento, con ticker e valuta; `price_source` è
+  l'id del plugin che lo prezza (null se nessuno), `unpriced_reason` l'ultimo «no» della fonte.
+- `instrument_prices` (`listing_id`, `on`, `close`, `currency`, `source`, `fetched_at`): una
+  chiusura al giorno per mercato e fonte, mai intraday. La fonte può correggere un giorno recente:
+  la riga si aggiorna (non è immutabile).
+
+Regole (`packages/domain/src/modules/instruments/rules.ts`, `service/prices.ts`):
+
+- L'asset si lega allo strumento con `investment_assets.instrument_id` e `mic`. `price_source =
+  market` (modo `auto`) si attiva asset per asset; `manual` resta il default.
+- Il job giornaliero `instrument-prices` (`apps/api/src/investments/prices-job.ts`) legge una volta
+  per l'istanza i mercati degli asset `market`: al massimo 200 mercati per corsa
+  (`DEFAULT_DAILY_CALLS`), prima quelli senza prezzo o con il prezzo più vecchio, 25 mercati per
+  chiamata al plugin. Ogni corsa rilegge gli ultimi 10 giorni; un mercato senza prezzi parte dal giorno che
+  serve all'asset più vecchio, al massimo 2 anni indietro. `unknown_symbol` toglie la fonte al mercato.
+  Poi ricalcola ogni portafoglio manuale dal giorno più vecchio cambiato.
+- Una chiusura vale come valutazione del suo giorno; una valutazione inserita a mano lo stesso
+  giorno vince sempre (`investments/service/market.ts`).
+- Un prezzo più vecchio di 5 giorni lavorativi rende l'asset «da aggiornare» (`isStale`).
+- Senza plugin `prices` il job non fa nulla e i prezzi restano manuali.
 
 ## 7. Piano a fasi
 
@@ -1119,7 +1132,7 @@ typecheck && npm run format:check && npm test`, `npm run test:integration`, `npm
 | **3 · eToro** | Adapter `etoro` (3.3, D17 prevale sul testo precedente), catalogo attivo, `connectInvestmentProvider`, dialog di collegamento con conto di destinazione e valuta del conto (USD di default; EUR, USD, GBP, CHF), verifica degli scope a ogni pass (`readOnlyCheck = api`, nessuna conferma "solo lettura" per eToro) e IP whitelist suggerita, non obbligatoria [D7], una lettura al giorno salvata [D10], storico dei saldi 12 mesi e dei trade completo [D11, D17], depositi da eToro Money, copy trading, letture con perimetro (`gcid`, prodotti per `accountType`) e stato, esiti separati `holdings`/`flows`, copertura, mappatura errori a allowlist, cooldown e backoff, revoca guidata | `0038_investment_sync`: `holdings`, `flows` in `SYNC_KINDS`, nuovi `ENTITY_TYPES`, `investment_key_checks`, `investment_sync_coverage` | unit: mapping eToro con le fixture dello spike; allowlist degli scope; errori → messaggi fissi. itest: pass con client finto, lock, `revoked` su 401, `refused` su 429, conto vuoto `confirmed_zero`/`pending_zero`, flows falliti con holdings aggiornato; canary su tutti i rami d'errore; test di architettura su `saveConnection` | disabilitare la voce di catalogo, revocare la chiave su eToro, retag; tabelle 0038 lasciate (additive), SQL inverso dei kind solo se nessuna connessione li usa |
 | **4 · ccxt** | Adapter `ccxt:binance` (Kraken escluso: Mattia non ha un conto); schema strict e opzioni esplicite; verifica allowlist a ogni pass per Binance (B1); stream fiat, convert e dividend (B2); scoperta delle coppie da tutti gli stream (B3); Spot, Funding ed Earn nel perimetro con `sapiGetAssetWalletBalance` (B4); soglia della polvere (B5); prezzi nella valuta del conto con stablecoin reali; eventi con gambe e fee in asset; cursori con sovrapposizione; scoperta delle coppie; storico 24 mesi con lacune dichiarate [D11]; quantità `reported`/`inferred` | nessuna (tabelle già presenti) | unit: mapping per exchange con fixture dello spike, percorso di conversione 1.8 (USDT ≠ USD), conservazione delle quantità, idempotenza del trade completo, `httpsProxy` nelle credenziali → `invalid_credentials`, flag sconosciuto → rifiuto. itest: pass con exchange finto, finestre 90 gg Binance, eventi nello stesso millisecondo, commit atomico dati + cursore, verifica `write` durante un pass → `refused` senza lettura. build: dimensione immagine e `mem_limit`; `npm audit signatures` | rimuovere le voci di catalogo; le connessioni restano ma non hanno pass; retag |
 | **5 · Esposizione e rendimento** | Rendimento con completezza e XIRR (2.4), trasferimenti interni, tool MCP `list_investments` e `get_investment_holdings`, endpoint `/api/v1/investments`, scope `investments:read`, export aggiornato, drop delle tabelle legacy | `0043_drop_legacy_investments` (dopo dump; PERS-98, anticipato da Mattia) | itest MCP/API: scope `investments:read` obbligatorio, nessun segreto né id esterno nelle risposte; unit XIRR (nessuna soluzione, più soluzioni) | restore delle tabelle legacy dal dump `pre-investments-drop` (`investments-drop.md`) |
-| **6 · Prezzi automatici** [D9] | Sezione 6, solo se il test copre ≥ 90% del valore degli asset manuali | `0040_asset_prices` | unit: priorità manuale > market, stale; itest con fonte finta | disattivare `price_source = market`, drop tabella |
+| **6 · Prezzi automatici** [D9] | Sezione 6: registro degli strumenti e plugin `prices` (Yahoo), fatti in R5d | `0069_instruments` | unit: priorità manuale > market, stale; itest con fonte finta | disattivare `price_source = market`, togliere il plugin `prices` |
 
 Ogni fase è una PR separata, rilasciabile da sola. La fase 2 non dipende dai provider: Mattia può
 usare i conti manuali con gli asset prima di eToro e ccxt.
