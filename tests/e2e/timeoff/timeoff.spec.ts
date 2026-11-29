@@ -450,6 +450,10 @@ test("time off counts the year, says where each number comes from, and refuses a
     await expect(card(page, "Vacation")).toContainText("No payslip and no allowance for this year yet");
     await page.getByRole("link", { name: "This year" }).click();
     await expect(page.getByRole("heading", { name: `${YEAR} calendar` })).toBeVisible();
+    // Next year can be planned ahead (PERS-753), and no further.
+    await page.getByRole("link", { name: "Next year" }).click();
+    await expect(page.getByRole("heading", { name: `${YEAR + 1} calendar` })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Next year" })).toHaveCount(0);
   });
 });
 
@@ -479,8 +483,9 @@ test("the cards say what a month grants, and the panel what will be left on the 
     // The residual of the year stays where it was; the forecast of the day is a line of its own.
     await expect(summary).toContainText("24 d → 19 d");
     await expect(summary).toContainText(`Vacation forecast on ${Number(MON.slice(8))} Mar ${YEAR}`);
-    // A week in March against two months of accrual: below zero, said plainly, and still confirmable.
-    await expect(panel.getByText(/the Vacation forecast is .* d under zero\. You can confirm/)).toBeVisible();
+    // A week in March against three months of accrual (March's own counts, PERS-753): 6.5 d less five.
+    await expect(summary).toContainText("6.5 d → 1.5 d");
+    await expect(panel.getByText(/under zero/)).toHaveCount(0);
     await expect(panel.getByRole("button", { name: "Confirm" })).toBeEnabled();
     await panel.getByRole("button", { name: "Cancel" }).click();
     await expect(panel).toBeHidden();
