@@ -263,9 +263,9 @@ describe("residual (spec §7.9, the binding rule)", () => {
     expect(view.remainingMinutes).toBe(h(32) - 150);
   });
 
-  it("with a snapshot, takes the payslip's RES. and subtracts only the days it has not counted", () => {
-    // A May payslip accounts for use through April, so the February day is already inside its
-    // RES. and must not be subtracted again; the May and July days are not, and are.
+  it("with a snapshot, is the payslip's RES. as printed, and splits the days at its month", () => {
+    // A May payslip accounts for use through April: the February day is taken and inside its RES.;
+    // the May and July days are planned, and the forecast subtracts them, not the residual (PERS-753).
     const view = residual({
       snapshot: { period: "2026-05-01", remainingHours: 84 },
       allowanceMinutes: d(26),
@@ -277,7 +277,7 @@ describe("residual (spec §7.9, the binding rule)", () => {
     expect(view.basis).toBe("payslip");
     expect(view.snapshotPeriod).toBe("2026-05-01");
     expect(view.countedThrough).toBe(COUNTED_THROUGH);
-    expect(view.remainingMinutes).toBe(h(84) - PLANNED);
+    expect(view.remainingMinutes).toBe(h(84));
     expect(view.takenMinutes).toBe(TAKEN);
     expect(view.plannedMinutes).toBe(PLANNED);
   });
@@ -305,7 +305,7 @@ describe("residual (spec §7.9, the binding rule)", () => {
     expect(unstated.basis).toBe("payslip");
   });
 
-  it("subtracts a day the payslip has not reached, whichever month it is in", () => {
+  it("counts a day the payslip has not reached as planned, and leaves the RES. as printed", () => {
     // A January payslip accounts for the December before it: everything of 2026 is still planned.
     const view = residual({
       snapshot: { period: "2026-01-01", remainingHours: 70 },
@@ -317,7 +317,8 @@ describe("residual (spec §7.9, the binding rule)", () => {
     });
     expect(view.countedThrough).toBe("2025-12-01");
     expect(view.takenMinutes).toBe(0);
-    expect(view.remainingMinutes).toBe(h(70) - d(1));
+    expect(view.plannedMinutes).toBe(d(1));
+    expect(view.remainingMinutes).toBe(h(70));
   });
 
   it("is unknown, not zero, with neither a snapshot nor an allowance", () => {

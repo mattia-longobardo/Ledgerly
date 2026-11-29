@@ -73,7 +73,7 @@ describe("the forecast on the day of the absence (release N5.1)", () => {
   it("says what will be left on the first day, beside the residual of the year", () => {
     // Monday 10 to Friday 14 August: June, July and August count, so eleven days are there.
     renderPanel({ mode: "range", from: "2026-08-10", to: "2026-08-14" });
-    expect(line("Holiday leave balance")).toHaveTextContent("5 d → 0 d");
+    expect(line("Holiday leave balance")).toHaveTextContent("5 d → 5 d");
     expect(line("Holiday leave forecast on 10 Aug 2026")).toHaveTextContent("11 d → 6 d");
     expect(screen.queryByText(/forecast is .* under zero/)).not.toBeInTheDocument();
   });
@@ -101,7 +101,7 @@ describe("the forecast on the day of the absence (release N5.1)", () => {
 
   it("says nothing of a forecast where there is no rate to make one with", () => {
     renderPanel({ mode: "range", from: "2026-08-10", to: "2026-08-14" }, [], null);
-    expect(line("Holiday leave balance")).toHaveTextContent("5 d → 0 d");
+    expect(line("Holiday leave balance")).toHaveTextContent("5 d → 5 d");
     expect(within(summary()).queryByText(/forecast on/)).not.toBeInTheDocument();
   });
 });

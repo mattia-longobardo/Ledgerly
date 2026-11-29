@@ -351,7 +351,7 @@ describe("overdrawn (N5b, N9, D5)", () => {
       residualView.basis === "payslip"
         ? {
             period: residualView.snapshotPeriod as string,
-            remainingHours: ((residualView.remainingMinutes ?? 0) + residualView.plannedMinutes) / 60,
+            remainingHours: (residualView.remainingMinutes ?? 0) / 60,
           }
         : null,
       win(2026),
@@ -438,7 +438,7 @@ describe("overdrawn (N5b, N9, D5)", () => {
       check(
         view({
           basis: "payslip",
-          remainingMinutes: d(5) - plannedMinutes,
+          remainingMinutes: d(5),
           plannedMinutes,
           snapshotPeriod: "2026-05-01",
         }),
@@ -458,7 +458,7 @@ describe("overdrawn (N5b, N9, D5)", () => {
     const over = check(
       view({
         basis: "payslip",
-        remainingMinutes: d(5) - plannedMinutes,
+        remainingMinutes: d(5),
         plannedMinutes,
         snapshotPeriod: "2026-05-01",
       }),
@@ -484,7 +484,7 @@ describe("overdrawn (N5b, N9, D5)", () => {
     const over = check(
       view({
         basis: "payslip",
-        remainingMinutes: d(5) - plannedMinutes,
+        remainingMinutes: d(5),
         plannedMinutes,
         snapshotPeriod: "2026-05-01",
       }),
@@ -503,7 +503,7 @@ describe("overdrawn (N5b, N9, D5)", () => {
     const over = check(
       view({
         basis: "payslip",
-        remainingMinutes: d(5) - plannedMinutes,
+        remainingMinutes: d(5),
         plannedMinutes,
         snapshotPeriod: "2026-05-01",
       }),
@@ -520,7 +520,7 @@ describe("overdrawn (N5b, N9, D5)", () => {
     const over = check(
       view({
         basis: "payslip",
-        remainingMinutes: d(1) - d(2),
+        remainingMinutes: d(1),
         plannedMinutes: d(2),
         snapshotPeriod: "2026-05-01",
       }),
@@ -645,7 +645,7 @@ describe("the December the owner booked (PERS-753)", () => {
     })),
   ];
   const plannedMinutes = 11.5 * minutesPerDay;
-  const remainingMinutes = Math.round(73.33 * 60) - plannedMinutes;
+  const remainingMinutes = Math.round(73.33 * 60);
   const input: ForecastInput = {
     rate: { minutesPerMonth: 13.33 * 60, source: "payslip" },
     opening: forecastOpening({ period: "2026-10-01", remainingHours: 73.33 }, win(2026)),

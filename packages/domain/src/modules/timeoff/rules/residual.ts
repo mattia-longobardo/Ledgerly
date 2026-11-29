@@ -70,10 +70,9 @@ export interface ResidualView {
  * The residual of one kind, in minutes, and the provenance of the number (spec §7.9).
  *
  * Two formulas, never mixed:
- *  - with a payslip snapshot, the payslip's RES. is the truth up to the month it accounts for, and
- *    only the **planned** days are subtracted — which since N2 means exactly the days that month
- *    does not cover. Subtracting days the payslip already counted would count them twice, and so
- *    would adding the carry-over, which is already inside the printed RES.;
+ *  - with a payslip snapshot, the residual is the payslip's RES. as printed (PERS-753): it already
+ *    has the carry-over and the days used inside it. The days booked after it, and the months that
+ *    will accrue, are in the forecast (`accrual.ts`);
  *  - without one, the plain `allowance + carried − taken − planned`, carry-over included (N1).
  *
  * With neither a snapshot nor an allowance the answer is `null`, not zero: "we do not know" and
@@ -91,11 +90,11 @@ export function residual(input: ResidualInput): ResidualView {
   const plannedMinutes = weigh(planned);
 
   if (snapshot) {
-    // The payslip's RES. already has the previous years inside it (A.P. + MAT. − GOD. = RES.), so
-    // the carry-over is **not** added here — it would be counted twice.
+    // The payslip's RES. is what is left, as printed (A.P. + MAT. − GOD. = RES.): nothing is added
+    // or subtracted (PERS-753). The days booked after it are the forecast's business, not this one.
     return {
       basis: "payslip",
-      remainingMinutes: Math.round(snapshot.remainingHours * 60) - plannedMinutes,
+      remainingMinutes: Math.round(snapshot.remainingHours * 60),
       takenMinutes,
       plannedMinutes,
       snapshotPeriod: snapshot.period,

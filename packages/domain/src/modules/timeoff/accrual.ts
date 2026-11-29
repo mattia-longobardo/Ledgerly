@@ -241,7 +241,7 @@ interface OverdrawnInput {
   /** The payslip's carry-over, in minutes — part of what is available before a month accrues. */
   carriedMinutes: number;
   window: YearWindow;
-  /** The planned days of this type in the year shown; the ones the residual subtracted. */
+  /** The planned days of this type in the year shown; the ones booked after the payslip, or against the allowance. */
   planned: readonly LeaveDayView[];
   /**
    * The taken days of this type in the year shown. On the allowance basis they are walked with
@@ -314,10 +314,14 @@ export function overdrawn(typeId: string, input: OverdrawnInput): Overdrawn | nu
     return worst && { typeId, basis: "payslip", snapshotPeriod: opening.accruedThrough, ...worst };
   }
 
-  if (view.remainingMinutes === null || view.remainingMinutes >= 0) return null;
+  if (view.remainingMinutes === null) return null;
+  // A payslip's residual is its RES. as printed (PERS-753): the days booked after it come off here.
+  const plain =
+    view.basis === "payslip" ? view.remainingMinutes - view.plannedMinutes : view.remainingMinutes;
+  if (plain >= 0) return null;
   const flat: Overdrawn = {
     typeId,
-    byMinutes: -view.remainingMinutes,
+    byMinutes: -plain,
     basis: view.basis,
     snapshotPeriod: view.snapshotPeriod,
     onDate: null,
@@ -327,7 +331,7 @@ export function overdrawn(typeId: string, input: OverdrawnInput): Overdrawn | nu
   const start =
     view.basis === "payslip"
       ? {
-          minutes: view.remainingMinutes + view.plannedMinutes,
+          minutes: view.remainingMinutes,
           accruedThrough: monthKey(view.snapshotPeriod as MonthKey),
         }
       : { minutes: carriedMinutes, accruedThrough: addMonths(monthKey(window.from), -1) };
