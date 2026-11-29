@@ -1,18 +1,11 @@
 import type { ReactNode } from "react";
 import { Card } from "@ledgerly/ui/card";
 import { cn } from "@ledgerly/ui/cn";
-import type { timeoff } from "@ledgerly/api-contract/timeoff";
-import type { RouteOutput } from "@ledgerly/api-client";
-
-type MonthBar = RouteOutput<typeof timeoff.getTimeOff>["bars"][number];
 
 /**
- * The card of one type with an allowance: how much is left, a bar split between taken and
- * planned, and — below it — where the number came from.
- *
- * The provenance line is not decoration. §7.9 makes the residual come from either the last
- * payslip or the stated allowance, and the two can disagree; a card that showed only the number
- * would leave the person no way to tell which of the two they are looking at.
+ * The card of one type with an allowance: the days taken and planned in the year against the
+ * allowance (PERS-753), a bar split between the two, and what accrues. What is left is in the
+ * «Days left» card, beside the payslip it was printed on.
  */
 export function KindCard({
   label,
@@ -21,7 +14,6 @@ export function KindCard({
   valueUnit,
   takenNote,
   plannedNote,
-  totalNote = null,
   basisNote,
   accrualNotes = [],
   takenShare,
@@ -37,9 +29,7 @@ export function KindCard({
   valueUnit: string;
   takenNote: string;
   plannedNote: string | null;
-  /** Taken and planned together (PERS-753). */
-  totalNote?: string | null;
-  /** Where the residual came from, in the user's own words. */
+  /** Where the figures came from, in the user's own words; empty when the card has nothing to add. */
   basisNote: string;
   /** What a month grants and what the year will hand on, one line each (N5.1); none when unknown. */
   accrualNotes?: string[];
@@ -50,18 +40,12 @@ export function KindCard({
   fill: string;
   testId: string;
 }) {
-  const taken = clamp(takenShare);
-  const planned = clamp(Math.min(plannedShare, 1 - taken));
   return (
     <YearCard label={label} aside={allowanceNote || null} value={value} unit={valueUnit} testId={testId}>
-      <div className="flex h-1.5 overflow-hidden rounded-full bg-track">
-        <div className={cn("h-full", fill)} style={{ width: `${taken * 100}%` }} />
-        <div className="h-full bg-accent opacity-45" style={{ width: `${planned * 100}%` }} />
-      </div>
+      <ShareBar takenShare={takenShare} plannedShare={plannedShare} fill={fill} />
       <div className="flex flex-wrap gap-x-3 text-sm text-muted tabular-nums">
         <span>{takenNote}</span>
         {plannedNote && <span>{plannedNote}</span>}
-        {totalNote && <span>{totalNote}</span>}
       </div>
       {accrualNotes.length > 0 && (
         <ul
@@ -73,7 +57,7 @@ export function KindCard({
           ))}
         </ul>
       )}
-      <p className="text-xs text-faint">{basisNote}</p>
+      {basisNote && <p className="text-xs text-faint">{basisNote}</p>}
     </YearCard>
   );
 }
@@ -113,58 +97,27 @@ export function YearCard({
   );
 }
 
-function clamp(value: number): number {
-  return Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 0;
-}
-
-/**
- * The design's "By month": twelve bars, each stacked taken-over-planned, scaled to the busiest
- * month so a quiet year is still readable. All twelve are always drawn — a month with nothing in
- * it is a gap in the chart, not a missing bar.
- */
-export function MonthBars({
-  bars,
-  shortNames,
-  labelFor,
+/** Taken and planned as two parts of one bar, each a 0–1 share; clamped so they never overflow it. */
+export function ShareBar({
+  takenShare,
+  plannedShare,
+  fill,
 }: {
-  bars: MonthBar[];
-  shortNames: string[];
-  labelFor: (bar: MonthBar) => string;
+  takenShare: number;
+  plannedShare: number;
+  /** The fill class of the taken part. */
+  fill: string;
 }) {
-  const peak = Math.max(1, ...bars.map((bar) => bar.takenMinutes + bar.plannedMinutes));
+  const taken = clamp(takenShare);
+  const planned = clamp(Math.min(plannedShare, 1 - taken));
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <div className="grid h-11 grid-cols-12 items-end gap-1">
-        {bars.map((bar) => (
-          <div
-            key={bar.month}
-            title={labelFor(bar)}
-            className="flex min-h-[2px] flex-col justify-end overflow-hidden rounded-xs"
-            style={{ height: `${((bar.takenMinutes + bar.plannedMinutes) / peak) * 100}%` }}
-          >
-            <div
-              className="bg-accent opacity-45"
-              style={{ flexBasis: `${share(bar.plannedMinutes, bar)}%` }}
-            />
-            <div
-              className="bg-primary opacity-85"
-              style={{ flexBasis: `${share(bar.takenMinutes, bar)}%` }}
-            />
-          </div>
-        ))}
-      </div>
-      {/* 10 px, as the design has it: at twelve columns in a quarter-width card, 12 px labels
-          run into each other. */}
-      <div className="grid grid-cols-12 text-center text-micro text-faint">
-        {shortNames.map((name, index) => (
-          <span key={index}>{name}</span>
-        ))}
-      </div>
+    <div className="flex h-1.5 overflow-hidden rounded-full bg-track">
+      <div className={cn("h-full", fill)} style={{ width: `${taken * 100}%` }} />
+      <div className="h-full bg-accent opacity-45" style={{ width: `${planned * 100}%` }} />
     </div>
   );
 }
 
-function share(part: number, bar: MonthBar): number {
-  const total = bar.takenMinutes + bar.plannedMinutes;
-  return total === 0 ? 0 : (part / total) * 100;
+function clamp(value: number): number {
+  return Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 0;
 }

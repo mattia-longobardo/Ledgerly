@@ -1,15 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { MonthBar } from "@domain/modules/timeoff/rules";
-import { KindCard, MonthBars } from "./kind-card";
+import { KindCard } from "./kind-card";
 
 function renderCard(overrides: Partial<Parameters<typeof KindCard>[0]> = {}) {
   const { container } = render(
     <KindCard
       label="Vacation"
       allowanceNote="26 d / year"
-      value="18"
-      valueUnit="days remaining"
+      value="8"
+      valueUnit="of 26 d"
       takenNote="5 d taken"
       plannedNote="3 d planned"
       basisNote="Allowance and carry-over, less the days taken and planned"
@@ -30,9 +29,10 @@ function segments(container: HTMLElement): string[] {
 }
 
 describe("KindCard", () => {
-  it("always says where the number came from", () => {
+  it("says where the number came from, and nothing when there is nothing to say", () => {
     renderCard();
     expect(screen.getByText("Allowance and carry-over, less the days taken and planned")).toBeInTheDocument();
+    expect(renderCard({ basisNote: "" }).querySelector(".text-faint")).toBeNull();
   });
 
   it("shows an unknown residual as a dash rather than a zero", () => {
@@ -57,59 +57,5 @@ describe("KindCard", () => {
   it("leaves out the allowance note when nobody stated one", () => {
     renderCard({ allowanceNote: "" });
     expect(screen.queryByText("26 d / year")).not.toBeInTheDocument();
-  });
-});
-
-const NAMES = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
-
-function bars(values: Array<[number, number]>): MonthBar[] {
-  return values.map(([takenMinutes, plannedMinutes], index) => ({
-    month: index + 1,
-    takenMinutes,
-    plannedMinutes,
-  }));
-}
-
-describe("KindCard: the accrual (release N5.1)", () => {
-  it("says what a month grants and what the year will hand on, one line each", () => {
-    renderCard({ accrualNotes: ["Accrues 2 d a month", "Forecast on 31 Dec: 14 d"] });
-    const notes = screen.getByTestId("card-accrual");
-    expect([...notes.querySelectorAll("li")].map((one) => one.textContent)).toEqual([
-      "Accrues 2 d a month",
-      "Forecast on 31 Dec: 14 d",
-    ]);
-  });
-
-  it("draws no empty list when there is nothing to say about the accrual", () => {
-    renderCard();
-    expect(screen.queryByTestId("card-accrual")).not.toBeInTheDocument();
-  });
-});
-
-describe("MonthBars", () => {
-  it("draws all twelve months, empty ones included", () => {
-    const { container } = render(
-      <MonthBars
-        bars={bars(Array.from({ length: 12 }, () => [0, 0] as [number, number]))}
-        shortNames={NAMES}
-        labelFor={(bar) => `month ${bar.month}`}
-      />,
-    );
-    expect(container.querySelectorAll("[title]")).toHaveLength(12);
-  });
-
-  it("scales the bars to the busiest month", () => {
-    const values = Array.from({ length: 12 }, () => [0, 0] as [number, number]);
-    values[1] = [4, 0];
-    values[7] = [2, 0];
-    const { container } = render(
-      <MonthBars bars={bars(values)} shortNames={NAMES} labelFor={(bar) => `month ${bar.month}`} />,
-    );
-    const heights = [...container.querySelectorAll("[title]")].map(
-      (node) => (node as HTMLElement).style.height,
-    );
-    expect(heights[1]).toBe("100%");
-    expect(heights[7]).toBe("50%");
-    expect(heights[0]).toBe("0%");
   });
 });

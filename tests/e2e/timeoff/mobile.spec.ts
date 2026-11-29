@@ -32,10 +32,11 @@ test.describe("time off on a phone", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
 
-    // One card per type with an allowance, all in days since N5, and the provenance of each.
+    // One card per type with an allowance, against it since PERS-753, and the provenance of each.
     const cards = page.getByTestId("balance-card");
-    await expect(cards.filter({ hasText: "Vacation" })).toContainText("days remaining");
-    await expect(cards.filter({ hasText: "ROL" })).toContainText("days remaining");
+    await expect(cards.filter({ hasText: "Vacation" })).toContainText("of 26 d");
+    await expect(cards.filter({ hasText: "ROL" })).toContainText("of 4 d");
+    await expect(page.getByTestId("days-left")).toContainText("Vacation");
     await expect(cards.filter({ hasText: "Vacation" })).toContainText("Allowance");
     // And the card that counts the whole year, which a phone has to fit too.
     await expect(page.getByTestId("taken-card")).toContainText("2.5");

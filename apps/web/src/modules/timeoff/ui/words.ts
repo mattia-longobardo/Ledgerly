@@ -4,6 +4,7 @@
 import type { useTranslations } from "next-intl";
 import type { timeoff } from "@ledgerly/api-contract/timeoff";
 import type { RouteOutput } from "@ledgerly/api-client";
+import { addMonths } from "@ledgerly/format/dates";
 import { formatDate, NULL_DISPLAY, type UiLocale } from "@ledgerly/format/format";
 import { nameOf } from "./kinds";
 
@@ -14,7 +15,6 @@ type ResidualView = Balance["residual"];
 type AccrualView = Balance["accrual"];
 type Overdrawn = View["overdrawnByType"][number];
 export type MonthGroup = View["months"][number];
-export type MonthBar = View["bars"][number];
 
 /** What every sentence needs: the words of the module, the reader's language and a day's length. */
 export interface Say {
@@ -37,7 +37,7 @@ export function bareDays(say: Say, minutes: number | null): string {
   return minutes === null ? NULL_DISPLAY : formatNumber(minutes / say.minutesPerDay, say.locale);
 }
 
-const monthYear = (say: Say, month: string | null) => formatDate(month, "monthYear", say.locale);
+export const monthYear = (say: Say, month: string | null) => formatDate(month, "monthYear", say.locale);
 
 /**
  * The one sentence that says where a residual came from — §7.9 asks for it on every card. The
@@ -46,10 +46,8 @@ const monthYear = (say: Say, month: string | null) => formatDate(month, "monthYe
 function basisNote(say: Say, residual: ResidualView, carriedMinutes: number): string {
   switch (residual.basis) {
     case "payslip":
-      return say.text("basis.payslip", {
-        payslip: monthYear(say, residual.snapshotPeriod),
-        through: monthYear(say, residual.countedThrough),
-      });
+      // The «Days left» card names the payslip; the card has nothing to add (PERS-753).
+      return "";
     case "allowance":
       return carriedMinutes > 0 ? say.text("basis.allowance") : say.text("basis.allowanceOnly");
     case "unknown":
@@ -84,39 +82,61 @@ export function overdrawnLine(say: Say, over: Overdrawn, types: View["types"]): 
 function accrualNotes(say: Say, accrual: AccrualView, residual: ResidualView): string[] {
   if (accrual.rate === null) return residual.basis === "unknown" ? [] : [say.text("accrual.none")];
   const notes = [say.text("accrual.perMonth", { amount: daysOf(say, accrual.rate.minutesPerMonth) })];
-  if (accrual.yearEndMinutes !== null && !accrual.leads) {
+  if (accrual.yearEndMinutes !== null) {
     notes.push(say.text("accrual.yearEnd", { amount: daysOf(say, accrual.yearEndMinutes) }));
   }
   if (accrual.rate.source === "allowance") notes.push(say.text("accrual.fromAllowance"));
   return notes;
 }
 
-/** How much of a card's bar one part fills: against the whole allowance, not against the residual. */
-function shareOf(part: number, residual: ResidualView): number {
-  const whole = (residual.remainingMinutes ?? 0) + residual.takenMinutes + residual.plannedMinutes;
+/** How much of a bar one part fills: against the allowance, or against the total without one. */
+export function shareOf(part: number, allowanceMinutes: number | null, totalMinutes: number): number {
+  const whole = allowanceMinutes ?? totalMinutes;
   return whole <= 0 ? 0 : part / whole;
 }
 
 /**
- * What the cards of the types with an allowance have in common. A year with a payslip or an allowance of its own
- * leads with the residual; a year with neither, read from an earlier payslip, leads with the
- * forecast and says that it is one (decision D6).
+ * What the cards of the types with an allowance have in common (PERS-753): the days of the year,
+ * taken and planned, against the allowance, with the bar split between the two. What is left is
+ * the «Days left» card's (`daysLeft`).
  */
 export function cardOf(say: Say, { residual, allowanceMinutes, carriedMinutes, accrual }: Balance) {
   const { text } = say;
+  const totalMinutes = residual.takenMinutes + residual.plannedMinutes;
   return {
     allowanceNote:
       allowanceMinutes === null ? "" : text("cards.perYear", { amount: daysOf(say, allowanceMinutes) }),
-    value: bareDays(say, accrual.leads ? accrual.yearEndMinutes : residual.remainingMinutes),
-    valueUnit: accrual.leads ? text("accrual.daysForecast") : text("cards.daysRemaining"),
+    value: bareDays(say, totalMinutes),
+    valueUnit:
+      allowanceMinutes === null
+        ? text("cards.daysTaken")
+        : text("cards.daysOf", { total: daysOf(say, allowanceMinutes) }),
     takenNote: text("cards.taken", { amount: daysOf(say, residual.takenMinutes) }),
-    basisNote: accrual.leads
-      ? text("accrual.basis", { payslip: monthYear(say, accrual.payslipPeriod) })
-      : basisNote(say, residual, carriedMinutes),
+    basisNote: accrual.leads ? "" : basisNote(say, residual, carriedMinutes),
     accrualNotes: accrualNotes(say, accrual, residual),
-    takenShare: shareOf(residual.takenMinutes, residual),
-    plannedShare: shareOf(residual.plannedMinutes, residual),
+    takenShare: shareOf(residual.takenMinutes, allowanceMinutes, totalMinutes),
+    plannedShare: shareOf(residual.plannedMinutes, allowanceMinutes, totalMinutes),
   };
+}
+
+/**
+ * The «Days left» card (PERS-753): what each type has left as of the last payslip there is, of any
+ * year — its RES. as printed — and the last month of use that payslip counts. A type no payslip
+ * prints keeps the residual of the year shown (the allowance's, or none).
+ */
+export function daysLeft(view: View): {
+  through: string | null;
+  rows: { typeId: string; minutes: number | null }[];
+} {
+  let through: string | null = null;
+  const rows = view.balances.map(({ typeId, residual, forecastInput }) => {
+    const { opening } = forecastInput;
+    if (opening.source !== "payslip") return { typeId, minutes: residual.remainingMinutes };
+    const counted = addMonths(opening.accruedThrough, -1);
+    if (through === null || counted > through) through = counted;
+    return { typeId, minutes: opening.minutes };
+  });
+  return { through, rows };
 }
 
 /** The line beside the heading: the allowance of each type and what the years before left over. */

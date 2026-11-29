@@ -1,10 +1,10 @@
-// The figures of the year: what is left of each type with an allowance, what the year came to
-// altogether, and the twelve months as bars.
+// The figures of the year: each type with an allowance against it, what the year came to
+// altogether, and what is left as of the last payslip (PERS-753).
 import { Card } from "@ledgerly/ui/card";
 import { cn } from "@ledgerly/ui/cn";
-import { KindCard, MonthBars, YearCard } from "./kind-card";
+import { KindCard, ShareBar, YearCard } from "./kind-card";
 import { COLOR_FILL, colorOf, nameOf } from "./kinds";
-import { bareDays, cardOf, daysOf, type MonthBar, monthNamesOf, type Say, type View } from "./words";
+import { bareDays, cardOf, daysLeft, daysOf, monthYear, type Say, shareOf, type View } from "./words";
 
 export function YearCards({ view, year, say }: { view: View; year: number; say: Say }) {
   const { text } = say;
@@ -18,18 +18,13 @@ export function YearCards({ view, year, say }: { view: View; year: number; say: 
             label={nameOf(view.types, balance.typeId)}
             {...cardOf(say, balance)}
             plannedNote={planned > 0 ? text("cards.planned", { amount: daysOf(say, planned) }) : null}
-            totalNote={
-              planned > 0
-                ? text("cards.total", { amount: daysOf(say, balance.residual.takenMinutes + planned) })
-                : null
-            }
             fill={COLOR_FILL[colorOf(view.types, balance.typeId)]}
             testId="balance-card"
           />
         );
       })}
       <TakenCard view={view} year={year} say={say} />
-      <BarsCard view={view} year={year} say={say} />
+      <LeftCard view={view} say={say} />
     </div>
   );
 }
@@ -40,27 +35,27 @@ function TakenCard({ view, year, say }: { view: View; year: number; say: Say }) 
   const stated = view.balances.flatMap((one) =>
     one.allowanceMinutes === null ? [] : [one.allowanceMinutes],
   );
+  const granted = stated.length === 0 ? null : stated.reduce((sum, one) => sum + one, 0);
+  const { takenMinutes, plannedMinutes, totalMinutes } = view.totals;
   return (
     <YearCard
       label={text("cards.takenTitle", { year })}
       aside={
-        stated.length === 0
-          ? text("cards.noTotal")
-          : text("cards.ofTotal", {
-              total: daysOf(
-                say,
-                stated.reduce((sum, one) => sum + one, 0),
-              ),
-            })
+        granted === null ? text("cards.noTotal") : text("cards.ofTotal", { total: daysOf(say, granted) })
       }
-      value={bareDays(say, view.totals.totalMinutes)}
+      value={bareDays(say, totalMinutes)}
       unit={text("cards.daysTaken")}
       testId="taken-card"
     >
+      <ShareBar
+        takenShare={shareOf(takenMinutes, granted, totalMinutes)}
+        plannedShare={shareOf(plannedMinutes, granted, totalMinutes)}
+        fill="bg-primary"
+      />
       <p className="text-sm text-muted tabular-nums">
         {text("cards.split", {
-          taken: daysOf(say, view.totals.takenMinutes),
-          planned: daysOf(say, view.totals.plannedMinutes),
+          taken: daysOf(say, takenMinutes),
+          planned: daysOf(say, plannedMinutes),
         })}
       </p>
       <ul className="flex flex-wrap gap-x-3 text-xs text-faint tabular-nums">
@@ -78,24 +73,31 @@ function TakenCard({ view, year, say }: { view: View; year: number; say: Say }) 
   );
 }
 
-function BarsCard({ view, year, say }: { view: View; year: number; say: Say }) {
-  const { text, locale } = say;
-  const names = monthNamesOf(year, locale);
-  const labelFor = (bar: MonthBar): string =>
-    text("bars.label", {
-      month: names.long[bar.month - 1],
-      taken: daysOf(say, bar.takenMinutes),
-      planned: daysOf(say, bar.plannedMinutes),
-    });
+/** What each type has left as of the last payslip there is, and the month of use it counts through. */
+function LeftCard({ view, say }: { view: View; say: Say }) {
+  const { text } = say;
+  const { through, rows } = daysLeft(view);
   return (
-    <Card className="flex min-w-0 flex-col gap-2">
-      <span className="text-sm font-medium text-muted">{text("bars.title")}</span>
-      {/* The bars come in the order of the leave year, which may start in any month. */}
-      <MonthBars
-        bars={view.bars}
-        shortNames={view.bars.map((bar) => names.short[bar.month - 1])}
-        labelFor={labelFor}
-      />
+    <Card className="flex min-w-0 flex-col gap-2.5" data-testid="days-left">
+      <span className="text-sm font-medium text-muted">
+        {through === null ? text("left.title") : text("left.until", { month: monthYear(say, through) })}
+      </span>
+      <ul className="flex flex-col gap-1.5">
+        {rows.map((row) => (
+          <li key={row.typeId} className="flex items-baseline justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-sm text-muted">
+              <span
+                aria-hidden="true"
+                className={cn("size-2 rounded-xs", COLOR_FILL[colorOf(view.types, row.typeId)])}
+              />
+              {nameOf(view.types, row.typeId)}
+            </span>
+            <span className="font-semibold tabular-nums">
+              {row.minutes === null ? bareDays(say, null) : daysOf(say, row.minutes)}
+            </span>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

@@ -6096,27 +6096,20 @@
       "hours": "{amount} h"
     },
     "basis": {
-      "payslip": "Remaining as printed on the {payslip} payslip; use counted through {through}",
       "allowance": "Allowance and the payslip's carry-over, less the days taken and planned",
       "unknown": "No payslip and no allowance for this year yet",
       "allowanceOnly": "Allowance, less what is taken and planned"
     },
     "cards": {
       "perYear": "{amount} / year",
-      "daysRemaining": "days remaining",
-      "hoursRemaining": "h remaining",
       "taken": "{amount} taken",
       "planned": "{amount} planned",
-      "total": "{amount} total",
       "daysTaken": "days",
+      "daysOf": "of {total}",
       "ofTotal": "of {total} granted",
       "noTotal": "no total stated",
       "split": "{taken} counted · {planned} planned",
       "takenTitle": "Days off in {year}"
-    },
-    "bars": {
-      "title": "By month",
-      "label": "{month}: {taken} taken, {planned} planned"
     },
     "calendar": {
       "title": "{year} calendar",
@@ -6369,9 +6362,7 @@
       "perMonth": "Accrues {amount} a month",
       "yearEnd": "Forecast at the end of the leave year: {amount}",
       "fromAllowance": "Estimate: the allowance over 12 months, with no payslip to read the rate from",
-      "none": "No forecast: no payslip and no allowance to read the accrual from",
-      "daysForecast": "days forecast at the end of the leave year",
-      "basis": "Forecast from the payslip of {payslip}: its residual, plus what accrues until the end of the leave year, less the planned days"
+      "none": "No forecast: no payslip and no allowance to read the accrual from"
     },
     "noCalendar": {
       "title": "Only your working week is known",
@@ -6387,6 +6378,10 @@
       "title": "{count, plural, one {# day waits for {provider}, which is not active} other {# days wait for {provider}, which is not active}}",
       "body": "The days stay in Time off. They are not sent until {provider} is active and connected.",
       "fix": "Clean up in {provider}"
+    },
+    "left": {
+      "title": "Days left",
+      "until": "Days left until {month}"
     }
   },
   "legal": {

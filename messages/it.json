@@ -6096,27 +6096,20 @@
       "hours": "{amount} h"
     },
     "basis": {
-      "payslip": "Residuo esposto nel cedolino di {payslip}; utilizzi contabilizzati fino a {through}",
       "allowance": "Dotazione e riporto del cedolino, meno i giorni presi e pianificati",
       "unknown": "Per quest'anno non c'è ancora né un cedolino né una dotazione",
       "allowanceOnly": "Dotazione, meno quello che è goduto e pianificato"
     },
     "cards": {
       "perYear": "{amount} / anno",
-      "daysRemaining": "giorni rimanenti",
-      "hoursRemaining": "h rimanenti",
       "taken": "{amount} goduti",
       "planned": "{amount} pianificati",
-      "total": "{amount} totali",
       "daysTaken": "giorni",
+      "daysOf": "su {total}",
       "ofTotal": "su {total} concessi",
       "noTotal": "nessun totale indicato",
       "split": "{taken} contabilizzati · {planned} pianificati",
       "takenTitle": "Giornate prese nel {year}"
-    },
-    "bars": {
-      "title": "Per mese",
-      "label": "{month}: {taken} goduti, {planned} pianificati"
     },
     "calendar": {
       "title": "Calendario {year}",
@@ -6369,9 +6362,7 @@
       "perMonth": "Matura {amount} al mese",
       "yearEnd": "Previsto a fine anno ferie: {amount}",
       "fromAllowance": "Stima: dotazione ÷ 12 mesi, senza un cedolino da cui leggere il ritmo",
-      "none": "Nessuna previsione: mancano un cedolino e una dotazione da cui leggere la maturazione",
-      "daysForecast": "giorni previsti a fine anno ferie",
-      "basis": "Previsto dal cedolino di {payslip}: il suo residuo, più la maturazione fino a fine anno ferie, meno i giorni pianificati"
+      "none": "Nessuna previsione: mancano un cedolino e una dotazione da cui leggere la maturazione"
     },
     "noCalendar": {
       "title": "Si conosce solo la tua settimana lavorativa",
@@ -6387,6 +6378,10 @@
       "title": "{count, plural, one {# giornata aspetta {provider}, che non è attivo} other {# giornate aspettano {provider}, che non è attivo}}",
       "body": "Le giornate restano in Ferie. Non si inviano finché {provider} non è attivo e collegato.",
       "fix": "Sistema in {provider}"
+    },
+    "left": {
+      "title": "Giorni rimasti",
+      "until": "Giorni rimasti fino a {month}"
     }
   },
   "legal": {

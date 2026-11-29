@@ -44,6 +44,9 @@ function firstSaturdayOfJune(): string {
 const cell = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
 /** The card of one type with an allowance, by the type's name. */
 const card = (page: Page, name: string) => page.getByTestId("balance-card").filter({ hasText: name });
+/** One type's row of the «Days left» card (PERS-753): what is left, which the type's card no longer says. */
+const left = (page: Page, name: string) =>
+  page.getByTestId("days-left").getByRole("listitem").filter({ hasText: name });
 /** The type a select of the panel holds, by its name: the value is the type's id. */
 const chosen = (select: Locator) => select.locator("option:checked");
 /** The rows of the table that are about one of the week's days: "10 Mar 2026". */
@@ -109,15 +112,17 @@ test("time off counts the year, says where each number comes from, and refuses a
     // One card per type with an allowance: the two of the seed, and none for the other two.
     await expect(page.getByTestId("balance-card")).toHaveCount(2);
     const vacation = card(page, "Vacation");
-    // 26 granted − 2 booked = 24: the day two weeks back is taken, the one ahead planned.
-    await expect(vacation).toContainText("24");
+    // 2 booked of 26 granted, and 24 left: the day two weeks back is taken, the one ahead planned.
+    await expect(vacation).toContainText("of 26 d");
+    await expect(left(page, "Vacation")).toContainText("24 d");
+    await expect(page.getByTestId("days-left")).toContainText("Days left");
     await expect(vacation).toContainText("1 d taken");
     await expect(vacation).toContainText("1 d planned");
     await expect(vacation).toContainText("Allowance, less what is taken and planned");
 
     const rol = card(page, "ROL");
     // 4 granted days less the half day of a week ago.
-    await expect(rol).toContainText("3.5");
+    await expect(left(page, "ROL")).toContainText("3.5 d");
     await expect(rol).toContainText("0.5 d taken");
   });
 
@@ -172,7 +177,7 @@ test("time off counts the year, says where each number comes from, and refuses a
       await expect(cell(page, date)).toHaveAttribute("data-testid", "leave-cell");
       await expect(rowsOf(page, date).filter({ hasText: "Vacation" })).toHaveCount(1);
     }
-    await expect(card(page, "Vacation")).toContainText("19");
+    await expect(left(page, "Vacation")).toContainText("19 d");
   });
 
   await test.step("Undo in the toast takes the whole week back, in one call", async () => {
@@ -180,7 +185,7 @@ test("time off counts the year, says where each number comes from, and refuses a
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.getByText("Undone")).toBeVisible();
     for (const date of [MON, FRI]) await expect(rowsOf(page, date)).toHaveCount(0);
-    await expect(card(page, "Vacation")).toContainText("24");
+    await expect(left(page, "Vacation")).toContainText("24 d");
     expect(writes()).toBe(1);
   });
 
@@ -275,7 +280,7 @@ test("time off counts the year, says where each number comes from, and refuses a
     await expect(panel).toBeHidden();
     await expect(rowsOf(page, WED)).toHaveCount(1);
     await expect(rowsOf(page, WED)).toContainText("ROL");
-    await expect(card(page, "ROL")).toContainText("0.5");
+    await expect(left(page, "ROL")).toContainText("0.5 d");
   });
 
   await test.step("a balance below zero is a number to plan with, not an error", async () => {
@@ -287,8 +292,8 @@ test("time off counts the year, says where each number comes from, and refuses a
     await expect(panel.getByText(/goes 0.5 d below zero/)).toBeVisible();
     await panel.getByRole("button", { name: "Confirm" }).click();
     await expect(panel).toBeHidden();
-    // The card says the same number, and the page lists it among the overdrawn balances.
-    await expect(card(page, "ROL")).toContainText("-0.5");
+    // «Days left» says the same number, and the page lists it among the overdrawn balances.
+    await expect(left(page, "ROL")).toContainText("-0.5 d");
     await expect(page.getByTestId("overdrawn")).toContainText("ROL");
   });
 
@@ -309,7 +314,7 @@ test("time off counts the year, says where each number comes from, and refuses a
     }
     expect(asked, "no browser dialog stands between Remove and the removal").toBe(false);
     await expect(page.getByTestId("overdrawn")).toHaveCount(0);
-    await expect(card(page, "ROL")).toContainText("3.5");
+    await expect(left(page, "ROL")).toContainText("3.5 d");
     await expect(page.getByTestId("leave-cell")).toHaveCount(3);
   });
 
@@ -385,7 +390,7 @@ test("time off counts the year, says where each number comes from, and refuses a
     await expect(cell(page, FRI)).toHaveAttribute("aria-label", /Vacation, ROL/);
     await expect(cell(page, FRI)).not.toHaveAttribute("data-partial", "true");
     await expect(rowsOf(page, FRI)).toHaveCount(2);
-    await expect(card(page, "ROL")).toContainText("3");
+    await expect(left(page, "ROL")).toContainText("3 d");
     expect(writes(), "one Confirm, one write").toBe(1);
 
     // As the step found the year.
@@ -429,10 +434,11 @@ test("time off counts the year, says where each number comes from, and refuses a
 
     // 28 granted and 1 carried over, less the 2 booked; the total granted follows.
     await expect(page.getByText("Vacation: 28 d")).toBeVisible();
-    await expect(card(page, "Vacation")).toContainText("27");
+    await expect(card(page, "Vacation")).toContainText("of 28 d");
+    await expect(left(page, "Vacation")).toContainText("27 d");
     await expect(page.getByTestId("taken-card")).toContainText("of 32 d granted");
     // ROL is its own: still its 4 granted days less the half day taken.
-    await expect(card(page, "ROL")).toContainText("3.5");
+    await expect(left(page, "ROL")).toContainText("3.5 d");
 
     // As the step found the year: the seed's allowance and no carry-over.
     await tabs.getByRole("link", { name: "Settings" }).click();
