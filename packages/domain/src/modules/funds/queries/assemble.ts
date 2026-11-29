@@ -118,7 +118,6 @@ export function assemble(input: {
           period: payroll.period,
           calendar: payroll.calendar,
           toleranceDays: payroll.toleranceDays,
-          freshness,
           today: todayOn,
         });
 

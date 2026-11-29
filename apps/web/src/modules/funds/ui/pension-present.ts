@@ -5,7 +5,8 @@ import type { Status } from "@ledgerly/domain/funds";
 type AccrualPeriod = "month" | "quarter";
 
 /** How each reconciliation state reads (design, GC §11): a colour never carries it alone. */
-export const STATUS_TONE: Record<Status, "pos" | "neg" | "warn" | "accent" | "neutral"> = {
+// `to_verify` stays in the API, which only adds values; no quarter reads it since 2026-11-29.
+export const STATUS_TONE: Record<Status | "to_verify", "pos" | "neg" | "warn" | "accent" | "neutral"> = {
   reconciled: "pos",
   invested: "pos",
   // Nothing accused it and nothing confirmed it: the schedule says it left, which is a settled

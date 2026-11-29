@@ -486,7 +486,7 @@ describe("the projection (decision 8)", () => {
 describe("on the way (§5.3)", () => {
   it("lists every quarter in the amount, each with its deadline", () => {
     const quarters = [
-      quarter({ quarter: 3, status: "to_verify", due: "2026-10-20" }, { worker: 84_180n }),
+      quarter({ quarter: 3, status: "accrued_not_due", due: "2026-10-20" }, { worker: 84_180n }),
       quarter({ quarter: 4, status: "accrued_not_due", due: "2027-01-20" }, { worker: 28_433n }),
       quarter({ quarter: 2, status: "transferred" }, { worker: 1n }),
     ];

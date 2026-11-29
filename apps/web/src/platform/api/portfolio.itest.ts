@@ -3,6 +3,7 @@
 // answers without `include=funds` as before; `list_funds` = its route = the export's numbers.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Ctx } from "@domain/platform/context";
+import { raise } from "@domain/platform/notifications/service";
 import { centsToDecimal } from "@domain/shared/money";
 import { closeDatabase, resetDatabase } from "../../../../../test/db";
 import { contextFor } from "../../../../../test/fixtures";
@@ -14,12 +15,6 @@ vi.mock("next/server", () => ({ after: () => {} }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/platform/auth/session", () => ({ requireSession: async () => signedIn }));
-// The funds «to verify» need a year of payslips: the test names them, the rest of the module is real.
-const verify = vi.hoisted(() => ({ ids: [] as string[] }));
-vi.mock("@ledgerly/domain/funds", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@ledgerly/domain/funds")>()),
-  fundsToVerify: async () => verify.ids,
-}));
 
 const { reads, adapters } = await import("@/app/api/v1/[[...route]]/composition");
 const { apiRoutes } = await import("@ledgerly/api");
@@ -199,20 +194,15 @@ describe("the one list of Investments", () => {
     expect((await send(alice, "GET", `/accounts/${directa}`)).body.fundId).toBeNull();
   });
 
-  it("links a fund of «Da fare» and of the search to its account in Investments", async () => {
+  it("closes a fund «to verify» left open in «Da fare», and links a fund of the search to its account", async () => {
     const [exported] = await funds.fundsExport(alice);
     const accountId = exported.fund.valuationAccountId;
-    verify.ids = [fundId];
-    try {
-      const todo = await send(alice, "GET", "/todo");
-      const item = todo.body.items.find((one: Json) => one.event === "fund_to_verify");
-      expect(item.target).toEqual({ page: "fund", id: fundId, pageId: accountId });
-      const feed = await send(alice, "GET", "/notifications");
-      const notified = feed.body.items.find((one: Json) => one.event === "fund_to_verify");
-      expect(notified.target).toEqual({ page: "fund", id: fundId, pageId: accountId });
-    } finally {
-      verify.ids = [];
-    }
+    // Opened before a fund stopped being checked after its deadline (owner, 2026-11-29).
+    await raise(alice, { event: "fund_to_verify", subject: fundId, targetId: fundId });
+    const todo = await send(alice, "GET", "/todo");
+    expect(todo.body.items.filter((one: Json) => one.event === "fund_to_verify")).toEqual([]);
+    const feed = await send(alice, "GET", "/notifications");
+    expect(feed.body.items.filter((one: Json) => one.event === "fund_to_verify")).toEqual([]);
     const found = await send(alice, "GET", "/search?q=pensione");
     expect(found.body.records).toEqual([{ kind: "fund", id: fundId, name: "Fondo Pensione", accountId }]);
   });

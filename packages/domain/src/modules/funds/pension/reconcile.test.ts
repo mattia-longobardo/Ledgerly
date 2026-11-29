@@ -62,7 +62,6 @@ function run(input: Partial<ReconcileInput> & Pick<ReconcileInput, "today">) {
     period: "quarter",
     calendar: QUARTERLY_CALENDAR,
     toleranceDays: DEFAULT_TOLERANCE_DAYS,
-    freshness: null,
     ...input,
   });
 }
@@ -113,28 +112,23 @@ describe("quarter by quarter, component by component (GC §11)", () => {
     });
   });
 
-  it("asks to verify only when an export received after the deadline still shows nothing", () => {
+  it("takes a quarter accrued in full as transferred past its deadline, with no credit to wait for", () => {
+    // Exports or not, nothing is left to verify: the accrued money is taken as paid in (owner, 2026-11-29).
     const competences = [
       competence(2031, 1, "2031-01-01", { workerCents: 2_500n }),
       competence(2031, 1, "2031-02-01", { workerCents: 2_500n }),
       competence(2031, 1, "2031-03-01", { workerCents: 2_500n }),
     ];
-    const stale = run({ competences, freshness: "2031-04-25", today: "2031-06-30" })[0];
-    expect(stale).toMatchObject({ status: "incomplete", reason: "stale_export" });
-    const fresh = run({ competences, freshness: "2031-06-29", today: "2031-06-30" })[0];
-    expect(fresh.status).toBe("to_verify");
-    // No export at all is not a gap in the data: the schedule says the quarter left, and nothing
-    // the person was asked for is missing (owner, 2026-09-20).
-    const never = run({ competences, freshness: null, today: "2031-06-30" })[0];
-    expect(never).toMatchObject({ status: "transferred", reason: null });
+    const [quarter] = run({ competences, today: "2031-06-30" });
+    expect(quarter).toMatchObject({ status: "transferred", reason: null });
   });
 
   it("calls a quarter transferred only once its deadline has passed", () => {
     const competences = [competence(2031, 1, "2031-03-01", { workerCents: 2_500n })];
     // I 2031 falls due on 20 Apr 2031; the display tolerance pushes the verdict to 5 May.
-    const early = run({ competences, freshness: null, today: "2031-04-30" })[0];
+    const early = run({ competences, today: "2031-04-30" })[0];
     expect(early.status).toBe("accrued_not_due");
-    const late = run({ competences, freshness: null, today: "2031-05-31" })[0];
+    const late = run({ competences, today: "2031-05-31" })[0];
     expect(late.status).toBe("transferred");
   });
 

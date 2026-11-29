@@ -20,7 +20,7 @@ import {
   syncFacts,
   todoOf,
 } from "@ledgerly/domain/platform/notifications";
-import { fundsByAccount, fundsToVerify } from "@ledgerly/domain/funds";
+import { fundsByAccount } from "@ledgerly/domain/funds";
 import { type PlanFact, plansToDo, transfersToConfirm } from "@ledgerly/domain/investments";
 import { payslipsAwaitingReview } from "@ledgerly/domain/payroll";
 import type { Ctx } from "@ledgerly/domain/platform/context";
@@ -57,9 +57,8 @@ async function refreshFacts(ctx: Ctx): Promise<void> {
   await syncFacts(ctx, "transactions_to_categorize", async () => counted(await waitingForCategory(ctx)));
   await syncFacts(ctx, "payslips_to_review", async () => counted(await payslipsAwaitingReview(ctx)));
   await syncFacts(ctx, "transfers_to_confirm", async () => counted(await transfersToConfirm(ctx)));
-  await syncFacts(ctx, "fund_to_verify", async () =>
-    (await fundsToVerify(ctx)).map((id) => ({ subject: id, targetId: id })),
-  );
+  // A fund is no longer checked after its deadline (owner, 2026-11-29): this closes the facts still open.
+  await syncFacts(ctx, "fund_to_verify", async () => []);
   const plans = await plansToDo(ctx);
   await syncFacts(ctx, "plan_run_to_confirm", async () =>
     planFacts(plans.toConfirm.filter((fact) => !noCash(fact))),

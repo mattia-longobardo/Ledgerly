@@ -93,7 +93,7 @@
     "apps/web/src/platform/integrations/alerts.ts": 1,
     "apps/web/src/platform/mcp/handler.ts": 1,
     "packages/domain/src/modules/funds/pension/metrics.ts": 2,
-    "packages/domain/src/modules/funds/pension/reconcile.ts": 2,
+    "packages/domain/src/modules/funds/pension/reconcile.ts": 1,
     "packages/domain/src/modules/funds/period.ts": 1,
     "packages/domain/src/modules/funds/queries/assemble.ts": 1,
     "packages/domain/src/modules/funds/queries/detail.ts": 1,

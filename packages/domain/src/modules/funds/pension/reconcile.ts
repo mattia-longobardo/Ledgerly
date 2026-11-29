@@ -30,19 +30,11 @@ import {
  */
 
 export type Status =
-  | "accrued_not_due"
-  | "transferred"
-  | "to_verify"
-  | "present"
-  | "invested"
-  | "reconciled"
-  | "discrepancy"
-  | "incomplete";
+  "accrued_not_due" | "transferred" | "present" | "invested" | "reconciled" | "discrepancy" | "incomplete";
 
-/** Why a quarter's data is incomplete: a payslip of its own is missing, or the export is older
- * than the deadline it would have to cover. "No export at all" is not one of them: a fund fed by
- * the payslips alone is complete, and its quarters read `transferred` once their deadline is past. */
-type IncompleteReason = "missing_payslip" | "stale_export";
+/** Why a quarter's data is incomplete: a payslip of its own is missing. The fund's exports are
+ * never a reason: past its deadline a quarter accrued in full reads `transferred` (owner, 2026-11-29). */
+type IncompleteReason = "missing_payslip";
 
 export interface CompetenceLike {
   id: string;
@@ -94,11 +86,6 @@ export interface ReconcileInput {
   /** When a period's transfer is due; with no due dates nothing is ever late. */
   calendar: DueCalendar;
   toleranceDays: number;
-  /**
-   * When the latest applied export was received (plan F6 §3.6.7): an export lists every operation
-   * up to that day, so only one received after a deadline can say a credit is missing.
-   */
-  freshness: CivilDate | null;
   today: CivilDate;
 }
 
@@ -141,7 +128,6 @@ const MAIN: readonly Component[] = ["worker", "employer", "tfr"];
 /** Worst first: the quarter shows the most urgent of its components. */
 const SEVERITY: readonly Status[] = [
   "discrepancy",
-  "to_verify",
   "incomplete",
   "accrued_not_due",
   "transferred",
@@ -238,8 +224,6 @@ export function reconcile(input: ReconcileInput): QuarterStatus[] {
         }
       }
       const pastTolerance = toleranceUntil !== null && input.today > toleranceUntil;
-      const freshEnough =
-        input.freshness !== null && toleranceUntil !== null && input.freshness > toleranceUntil;
       const invested = contributions.some((operation) => hasUnits(operation.units));
 
       const componentStatus = (component: Component): ComponentStatus => {
@@ -267,13 +251,10 @@ export function reconcile(input: ReconcileInput): QuarterStatus[] {
           // Nothing accrued, nothing credited: there is nothing to wait for.
           status = missingMonths.length > 0 ? "incomplete" : "reconciled";
         } else if (!pastTolerance) status = "accrued_not_due";
-        else if (freshEnough && missingMonths.length === 0) status = "to_verify";
-        // Past the deadline with no export at all: there is nothing for the fund's documents to
-        // contradict, and the schedule in Settings is what says when the money leaves (owner,
-        // 2026-09-20). Calling that "incomplete data" accused the person of a missing file they
-        // were never asked for. An export, once there is one, takes the verdict back.
-        else if (input.freshness === null && missingMonths.length === 0) status = "transferred";
-        else status = "incomplete";
+        // Past the deadline the accrued money is taken as paid in, whatever the fund's exports show
+        // yet: the schedule in Settings says when it leaves, and nothing waits for the credit to be
+        // added (owner, 2026-09-20 and 2026-11-29).
+        else status = missingMonths.length > 0 ? "incomplete" : "transferred";
         return {
           component,
           accruedCents: accrued,
@@ -294,9 +275,7 @@ export function reconcile(input: ReconcileInput): QuarterStatus[] {
       const worst =
         SEVERITY.find((status) => components.some((one) => one.status === status)) ?? "reconciled";
       let reason: IncompleteReason | null = null;
-      if (components.some((one) => one.status === "incomplete")) {
-        reason = missingMonths.length > 0 ? "missing_payslip" : "stale_export";
-      }
+      if (components.some((one) => one.status === "incomplete")) reason = "missing_payslip";
       return {
         year,
         quarter,

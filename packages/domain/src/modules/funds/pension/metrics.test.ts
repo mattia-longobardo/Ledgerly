@@ -145,7 +145,6 @@ function metricsOf(
     period: "quarter",
     calendar: QUARTERLY_CALENDAR,
     toleranceDays: DEFAULT_TOLERANCE_DAYS,
-    freshness: "2031-09-01",
     today: "2031-09-19",
   });
   return pensionMetrics({ value, operations, movements: MOVEMENTS, quarters });
@@ -160,7 +159,6 @@ function payslipsOnly(value: { cents: bigint; on: string; source: "statement" | 
     period: "quarter",
     calendar: QUARTERLY_CALENDAR,
     toleranceDays: DEFAULT_TOLERANCE_DAYS,
-    freshness: null,
     today: "2032-03-31",
   });
   return pensionMetrics({ value, operations: [], movements: [], quarters, fees: QUARTERLY_FEES });
@@ -319,7 +317,6 @@ describe("the six quantities (GC §1, §9, §12)", () => {
         period: "quarter",
         calendar: QUARTERLY_CALENDAR,
         toleranceDays: DEFAULT_TOLERANCE_DAYS,
-        freshness: null,
         today: "2032-03-31",
       });
       const months: MonthKey[] = ["2031-03-01", "2031-04-01", "2031-05-01"];
@@ -348,7 +345,6 @@ describe("the six quantities (GC §1, §9, §12)", () => {
         period: "quarter",
         calendar: QUARTERLY_CALENDAR,
         toleranceDays: DEFAULT_TOLERANCE_DAYS,
-        freshness: null,
         today: "2032-03-31",
       });
       const metrics = pensionMetrics({
