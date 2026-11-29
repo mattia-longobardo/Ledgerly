@@ -420,7 +420,10 @@ describe("MCP list_investments and get_investment_holdings (§5.5)", () => {
     const investments = await tokenFor(["investments:read"], MCP);
     expect(await toolNames(investments)).toEqual([
       "get_investment",
+      "get_investment_activity",
       "get_investment_holdings",
+      "get_investment_positions",
+      "list_investment_plan_runs",
       "list_investment_plans",
       "list_investments",
     ]);
@@ -431,7 +434,9 @@ describe("MCP list_investments and get_investment_holdings (§5.5)", () => {
       "get_funds",
       "get_interest_rule",
       "get_investment",
+      "get_investment_activity",
       "get_investment_holdings",
+      "get_investment_positions",
       "get_payroll",
       "get_payslip",
       "get_preferences",
@@ -445,6 +450,7 @@ describe("MCP list_investments and get_investment_holdings (§5.5)", () => {
       "list_connections",
       "list_funds",
       "list_interest_rules",
+      "list_investment_plan_runs",
       "list_investment_plans",
       "list_investments",
       "list_labels",

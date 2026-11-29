@@ -4,6 +4,14 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · The investment positions, activity and plan executions on MCP (additive)
+
+- Added three MCP tools, scope `investments:read`, read only, each answering its route of `/api/v1`:
+  `get_investment_positions` (`GET /investments/{accountId}/positions`: quantity, average cost,
+  value, open and closed positions), `get_investment_activity` (`GET /investments/{accountId}/activity`,
+  with `period`, `from`, `to`, `family`, `q`, `asset_id`, `page`) and `list_investment_plan_runs`
+  (`GET /investments/{accountId}/plans/{planId}/runs`).
+
 ## Unreleased · The highest balance of each day (additive)
 
 - Added to `GET /accounts/{id}/daily-balances`: `highs`, per day the highest balance of the day: the

@@ -24,6 +24,7 @@ import {
 import { ACCOUNT_ID, ACTIVITY_FAMILIES, byService, holdingsList, investmentsList } from "./shared";
 import { investmentActivity, investmentOverview, investmentsCatalog, investmentsHome } from "./views";
 import { investmentConnection, investmentPositions } from "./tabs";
+import { activityTool, positionsTool } from "./tools";
 import { FUND_ID, PORTFOLIO_EXAMPLE, PORTFOLIO_GROUPS, portfolioParts } from "./portfolio";
 
 const civilDateArgument = civilDate("A date as YYYY-MM-DD");
@@ -301,6 +302,7 @@ export const getInvestmentActivity = defineRoute({
   }),
   response: investmentActivity,
   errors: ["invalid", "not_found"],
+  mcp: activityTool,
   example: {
     params: { accountId: ACCOUNT_ID },
     query: { period: "2026", family: "trades" },
@@ -336,6 +338,7 @@ export const getInvestmentPositions = defineRoute({
   query: periodQuery,
   response: investmentPositions,
   errors: ["invalid", "not_found"],
+  mcp: positionsTool,
   example: {
     params: { accountId: ACCOUNT_ID },
     query: { period: "2026" },

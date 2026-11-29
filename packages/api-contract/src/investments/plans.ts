@@ -126,6 +126,19 @@ export const listPlanRuns = defineRoute({
   params: byPlan,
   response: runsList,
   errors: ["invalid", "not_found"],
+  mcp: {
+    title: "Investment plan executions",
+    description:
+      "The executions of one purchase plan (PAC), newest first, as GET " +
+      "/api/v1/investments/{accountId}/plans/{planId}/runs: due date, state (due, waiting for a price, " +
+      "proposed, recorded or skipped), price, quantity, amount and fee. Read only. Take the account id " +
+      "from list_investments and the plan id from list_investment_plans.",
+    arguments: {
+      account_id: z.uuid().describe("The portfolio's accountId, from list_investments."),
+      plan_id: z.uuid().describe("The plan's id, from list_investment_plans."),
+    },
+    pathArguments: { accountId: "account_id", planId: "plan_id" },
+  },
   example: {
     params: { accountId: ACCOUNT_ID, planId: PLAN_ID },
     response: {

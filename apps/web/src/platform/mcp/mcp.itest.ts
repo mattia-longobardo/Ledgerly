@@ -17,6 +17,8 @@ const { getAuth, invalidateAuth } = await import("@domain/platform/auth/auth");
 const { createApiClient } = await import("../auth/api-clients");
 const { resetRateLimits } = await import("@/platform/api/rate-limit");
 const { saveBalanceEntry } = await import("@domain/modules/accounts/service");
+const { manualService } = await import("../../../../../test/investments");
+const { CONTRACT_ROUTES } = await import("@ledgerly/api-contract");
 const { handleMcp } = await import("./handler");
 // The tools of the reads, as `app/api/mcp/route.ts` hands them to the server.
 const { reads } = await import("@/app/api/v1/[[...route]]/composition");
@@ -49,7 +51,10 @@ async function ssoPerson(email = "mcp@example.test"): Promise<{ userId: string; 
   return { userId: created.user.id, headers: cookiesFrom(headers) };
 }
 
-async function tokenFor(scopes: ("read" | "write" | "imports")[], resource = MCP): Promise<string> {
+async function tokenFor(
+  scopes: ("read" | "write" | "imports" | "investments:read")[],
+  resource = MCP,
+): Promise<string> {
   const minted = await createApiClient({ name: "mcp", scopes });
   const response = await (
     await getAuth()
@@ -288,6 +293,63 @@ describe("MCP tools", () => {
 
     const budgets = JSON.parse((await callTool(token, "list_budgets", { month: "2026-01" })).text);
     expect(budgets).toMatchObject({ month: "2026-01-01", budgets: [] });
+  });
+
+  it("gives a token with only investments:read the investment tools, and their data", async () => {
+    const person = await ssoPerson();
+    requestHeaders = person.headers;
+    const ctx = contextFor(person.userId);
+    const { accountId } = await manualService(ctx, { name: "Directa", category: "broker", currency: "EUR" });
+    const token = await tokenFor(["investments:read"]);
+
+    const list = await rpc(token, "tools/list");
+    const tools = ((await list.json()) as { result: { tools: { name: string }[] } }).result.tools;
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "get_investment",
+      "get_investment_activity",
+      "get_investment_holdings",
+      "get_investment_positions",
+      "list_investment_plan_runs",
+      "list_investment_plans",
+      "list_investments",
+    ]);
+
+    const listed = JSON.parse((await callTool(token, "list_investments", { period: "all" })).text);
+    expect(listed.services.map((service: { accountId: string }) => service.accountId)).toEqual([accountId]);
+    const positions = await callTool(token, "get_investment_positions", {
+      account_id: accountId,
+      period: "all",
+    });
+    expect(positions.isError).toBe(false);
+    expect(JSON.parse(positions.text)).toHaveProperty("open");
+    const activity = await callTool(token, "get_investment_activity", { account_id: accountId, page: 1 });
+    expect(activity.isError).toBe(false);
+    expect(JSON.parse(activity.text)).toHaveProperty("rows");
+    const plans = JSON.parse(
+      (await callTool(token, "list_investment_plans", { account_id: accountId })).text,
+    );
+    expect(plans).toMatchObject({ accountId, plans: [] });
+
+    // The ledger's tools need `read`, which `investments:read` does not imply.
+    expect((await callTool(token, "list_accounts")).isError).toBe(true);
+  });
+
+  it("keeps the investment tools from a token without investments:read", async () => {
+    const person = await ssoPerson();
+    requestHeaders = person.headers;
+    const ctx = contextFor(person.userId);
+    const { accountId } = await manualService(ctx, { name: "Directa", category: "broker", currency: "EUR" });
+    const token = await tokenFor(["read"]);
+    for (const name of ["get_investment_positions", "get_investment_activity", "list_investment_plan_runs"]) {
+      const refused = await callTool(token, name, { account_id: accountId, plan_id: accountId });
+      expect(refused.isError, name).toBe(true);
+      expect(refused.text, name).not.toContain(accountId);
+    }
+  });
+
+  it("lends only reads: every tool is a GET route", () => {
+    const gets = new Set(CONTRACT_ROUTES.filter((route) => route.method === "GET").map((route) => route.id));
+    for (const tool of reads) expect(gets.has(tool.name), tool.name).toBe(true);
   });
 
   it("rejects arguments outside the schema", async () => {

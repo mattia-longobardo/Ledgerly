@@ -110,6 +110,112 @@
     }
    },
    {
+    "name": "get_investment_activity",
+    "title": "Investment activity",
+    "description": "The events of one investment service in a period (default: the year running; `period` = all, a year, or custom with `from` and `to`), as GET /api/v1/investments/{accountId}/activity: fifty a page, newest first — buys and sells with quantity, price, amount and fee, deposits and withdrawals, income, fees — with the counts by family, the months and the money in and out. Filter by `family`, by text (`q`, in the asset's name, symbol and note) or by `asset_id`; `page` from 1. For a manual service, the bank movements of its account. Read only. Take the account id from list_investments.",
+    "inputSchema": {
+     "$schema": "http://json-schema.org/draft-07/schema#",
+     "type": "object",
+     "properties": {
+      "account_id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$",
+       "description": "The service's accountId, from list_investments."
+      },
+      "period": {
+       "type": "string",
+       "pattern": "^(all|custom|\\d{4})$"
+      },
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      },
+      "family": {
+       "description": "trades, flows, income, fees or other.",
+       "type": "string",
+       "enum": [
+        "trades",
+        "flows",
+        "income",
+        "fees",
+        "other"
+       ]
+      },
+      "q": {
+       "description": "Text searched in the asset's name and symbol and in the note.",
+       "type": "string",
+       "maxLength": 100
+      },
+      "asset_id": {
+       "description": "Only the events of this asset.",
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$"
+      },
+      "page": {
+       "description": "The page, from 1; fifty events a page.",
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "account_id"
+     ]
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "execution": {
+     "taskSupport": "forbidden"
+    }
+   },
+   {
+    "name": "get_investment_positions",
+    "title": "Investment positions",
+    "description": "The positions of one investment service in a period (default: the year running; `period` = all, a year, or custom with `from` and `to`), as GET /api/v1/investments/{accountId}/positions: the positions open on its last day with quantity, average cost, price, value and gain in the service's `currency`, the positions closed in the period and ever with what they realized, and `latestReading`, the day of the last reading. Amounts are decimal strings. Read only. Take the account id from list_investments.",
+    "inputSchema": {
+     "$schema": "http://json-schema.org/draft-07/schema#",
+     "type": "object",
+     "properties": {
+      "account_id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$",
+       "description": "The service's accountId, from list_investments."
+      },
+      "period": {
+       "type": "string",
+       "pattern": "^(all|custom|\\d{4})$"
+      },
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "account_id"
+     ]
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "execution": {
+     "taskSupport": "forbidden"
+    }
+   },
+   {
     "name": "list_investment_plans",
     "title": "Investment plans",
     "description": "The purchase plans (PAC) of one manual portfolio, as GET /api/v1/investments/{accountId}/plans: for a basket plan its instruments with their weight in percent, the amount of each execution (null: to type), the carry to the next execution; how often, the next due date and how many executions wait to be confirmed or priced. Read only. Take the account id from list_investments.",
@@ -126,6 +232,42 @@
      },
      "required": [
       "account_id"
+     ]
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "execution": {
+     "taskSupport": "forbidden"
+    }
+   },
+   {
+    "name": "list_investment_plan_runs",
+    "title": "Investment plan executions",
+    "description": "The executions of one purchase plan (PAC), newest first, as GET /api/v1/investments/{accountId}/plans/{planId}/runs: due date, state (due, waiting for a price, proposed, recorded or skipped), price, quantity, amount and fee. Read only. Take the account id from list_investments and the plan id from list_investment_plans.",
+    "inputSchema": {
+     "$schema": "http://json-schema.org/draft-07/schema#",
+     "type": "object",
+     "properties": {
+      "account_id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$",
+       "description": "The portfolio's accountId, from list_investments."
+      },
+      "plan_id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$",
+       "description": "The plan's id, from list_investment_plans."
+      }
+     },
+     "required": [
+      "account_id",
+      "plan_id"
      ]
     },
     "annotations": {
@@ -4259,6 +4401,94 @@
   "answer": {
    "accountId": "<id-5>",
    "plans": []
+  }
+ },
+ "get_investment_positions": {
+  "isError": false,
+  "answer": {
+   "on": "2031-10-15",
+   "period": {
+    "kind": "all",
+    "year": null,
+    "from": null,
+    "to": "2031-10-15",
+    "span": {
+     "from": "2031-03-01",
+     "to": "2031-10-15"
+    },
+    "firstOn": "2031-03-01"
+   },
+   "currency": "EUR",
+   "displayCurrency": "EUR",
+   "status": "verified",
+   "display": {
+    "pnl": "650.00",
+    "fx": "0.00"
+   },
+   "startOn": "2031-02-28",
+   "open": {
+    "rows": [],
+    "cash": null,
+    "total": "0.00",
+    "pnl": "0.00",
+    "cashShare": null,
+    "noCost": 0,
+    "byClass": []
+   },
+   "closedInPeriod": {
+    "groups": [],
+    "realized": "0.00"
+   },
+   "closedEver": {
+    "groups": [],
+    "realized": "0.00"
+   },
+   "contributions": {
+    "rows": [],
+    "income": "0.00",
+    "fees": "0.00",
+    "corrections": "0.00",
+    "valueChange": "650.00",
+    "unattributed": "0.00",
+    "total": "650.00"
+   },
+   "dust": [],
+   "assets": [],
+   "latestReading": null
+  }
+ },
+ "get_investment_activity": {
+  "isError": false,
+  "answer": {
+   "source": "movements",
+   "period": {
+    "kind": "all",
+    "year": null,
+    "from": null,
+    "to": "2031-10-15",
+    "span": {
+     "from": "2031-03-01",
+     "to": "2031-10-15"
+    },
+    "firstOn": "2031-03-01"
+   },
+   "rows": [
+    {
+     "id": "<id-174>",
+     "on": "2031-07-01",
+     "payee": "Bonifico",
+     "amount": "2000.00"
+    },
+    {
+     "id": "<id-179>",
+     "on": "2031-03-03",
+     "payee": "Bonifico",
+     "amount": "10000.00"
+    }
+   ],
+   "deposits": "12000.00",
+   "withdrawals": "0.00",
+   "net": "12000.00"
   }
  }
 }

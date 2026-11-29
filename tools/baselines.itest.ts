@@ -260,6 +260,14 @@ describe("the reference user", () => {
     answers.get_investment = await tool("get_investment", { account_id: user.brokerId, period: "all" });
     // A synced service has no plan (R5d): the tool answers its empty list.
     answers.list_investment_plans = await tool("list_investment_plans", { account_id: user.brokerId });
+    answers.get_investment_positions = await tool("get_investment_positions", {
+      account_id: user.brokerId,
+      period: "all",
+    });
+    answers.get_investment_activity = await tool("get_investment_activity", {
+      account_id: user.brokerId,
+      period: "all",
+    });
     await expect(repeatable(answers)).toMatchFileSnapshot(join(BASELINES, "contract/mcp.json"));
   });
 });

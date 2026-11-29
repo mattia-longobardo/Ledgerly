@@ -135,7 +135,10 @@ and uses the same services as the REST API.
 | `list_investments`         | `GET /api/v1/investments`                   |
 | `get_investment_holdings`  | `GET /api/v1/investments/{accountId}/holdings` |
 | `get_investment`           | `GET /api/v1/investments/{accountId}`       |
+| `get_investment_positions` | `GET /api/v1/investments/{accountId}/positions` |
+| `get_investment_activity`  | `GET /api/v1/investments/{accountId}/activity` |
 | `list_investment_plans`    | `GET /api/v1/investments/{accountId}/plans` |
+| `list_investment_plan_runs` | `GET /api/v1/investments/{accountId}/plans/{planId}/runs` |
 
 ### Connect a client
 
