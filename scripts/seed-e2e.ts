@@ -48,7 +48,14 @@ import {
   seedFundsSetup,
 } from "./seed-e2e/funds";
 import { seedInterests } from "./seed-e2e/interests";
-import { seedEditOps, seedInvestments, seedLegs, seedPlans, seedPortfolio } from "./seed-e2e/investments";
+import {
+  removePlanInstruments,
+  seedEditOps,
+  seedInvestments,
+  seedLegs,
+  seedPlans,
+  seedPortfolio,
+} from "./seed-e2e/investments";
 import { seedLayout } from "./seed-e2e/layout";
 import { seedPayrollHand } from "./seed-e2e/payroll";
 import {
@@ -109,6 +116,8 @@ async function removeTestUsers(): Promise<void> {
     }
   }
   console.log(`e2e: removed ${removed.length} test users`);
+  // After the users: an instrument only their assets held is free now.
+  await removePlanInstruments();
   // The MCP spec registers a public client the way Claude would: it has no owner, so no cascade
   // reaches it. Only that exact name, and only without an owner.
   await getDb()

@@ -13,8 +13,9 @@ import {
   recordOperation,
   runDuePlans,
 } from "@domain/modules/investments";
-import { eq, inArray } from "drizzle-orm";
-import { investmentPlanRuns, investmentPlans } from "@domain/modules/investments/schema";
+import { and, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
+import { instrumentListings, instrumentPrices, instruments } from "@domain/modules/instruments/schema";
+import { investmentAssets, investmentPlanRuns, investmentPlans } from "@domain/modules/investments/schema";
 import { getDb } from "@domain/platform/db/client";
 import { pricesPlugin } from "@domain/platform/plugins";
 import { parseDecimal } from "@domain/shared/money";
@@ -610,6 +611,37 @@ async function basketInstruments(on: string): Promise<Record<BasketKey, string>>
     BasketKey,
     string
   >;
+}
+
+/**
+ * The registry is the instance's, with no owner, so removing the test users leaves the basket's
+ * instruments and their closes behind. This removes every close of the seed's source and every
+ * instrument it prices that no asset holds (their markets and closes go by cascade).
+ */
+export async function removePlanInstruments(): Promise<void> {
+  await getDb().delete(instrumentPrices).where(eq(instrumentPrices.source, PLAN_SOURCE));
+  const removed = await getDb()
+    .delete(instruments)
+    .where(
+      and(
+        inArray(
+          instruments.id,
+          getDb()
+            .select({ id: instrumentListings.instrumentId })
+            .from(instrumentListings)
+            .where(eq(instrumentListings.priceSource, PLAN_SOURCE)),
+        ),
+        notInArray(
+          instruments.id,
+          getDb()
+            .select({ id: investmentAssets.instrumentId })
+            .from(investmentAssets)
+            .where(isNotNull(investmentAssets.instrumentId)),
+        ),
+      ),
+    )
+    .returning({ id: instruments.id });
+  console.log(`e2e: removed ${removed.length} test instruments`);
 }
 
 /**
