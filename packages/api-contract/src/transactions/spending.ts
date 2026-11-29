@@ -115,6 +115,14 @@ export const getSpendingBreakdown = defineRoute({
     groups: z.array(breakdownBar.extend({ children: z.array(breakdownBar) })),
   }),
   errors: ["invalid"],
+  mcp: {
+    title: "Spending by category",
+    description:
+      "The spending of a range by group of categories, the biggest first, each with its sub-categories, " +
+      "as GET /api/v1/transactions/spending/breakdown: positive amounts, `share` of the total and " +
+      "`signedAmount` (negative for spending). Giroconti out. Takes the filters of list_transactions. " +
+      "Read only.",
+  },
   example: {
     query: { from: "2026-10-01", to: "2026-10-31" },
     response: {
@@ -168,6 +176,14 @@ export const getSpendingSeries = defineRoute({
     ),
   }),
   errors: ["invalid"],
+  mcp: {
+    title: "Spending over time",
+    description:
+      "The spending of a range over time, as GET /api/v1/transactions/spending/series: every day or " +
+      "month (`grain`) from `from` to `to` (YYYY-MM-DD, today at the latest) with its total, and one " +
+      "series per group of categories with a value for each bucket, the biggest first. One `type` " +
+      "(expense when missing). Takes the filters of list_transactions. Read only.",
+  },
   example: {
     query: { from: "2026-10-01", to: "2026-10-02", grain: "day" },
     response: {

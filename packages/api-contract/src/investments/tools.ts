@@ -51,3 +51,13 @@ export const positionsTool = {
   },
   pathArguments: { accountId: "account_id" },
 };
+
+export const homeTool = {
+  title: "Investments overview",
+  description:
+    "The home of Investments in a period (default: the year running; `period` = all, a year, or " +
+    "custom with `from` and `to`), as GET /api/v1/investments/home: today's totals in the display " +
+    "`currency`, the allocation by asset class, by service and by currency, the pension funds, each " +
+    "service with its P&L and contribution in the period, and the alerts. `group` (all, " +
+    "stocks_crypto, pension_funds) picks the layers of the chart. Amounts are decimal strings. Read only.",
+};

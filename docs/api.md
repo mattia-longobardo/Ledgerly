@@ -120,8 +120,12 @@ and uses the same services as the REST API.
 | `get_summary`              | `GET /api/v1/summary`                       |
 | `list_accounts`            | `GET /api/v1/accounts`                      |
 | `get_account_balances`     | `GET /api/v1/accounts/{id}/balances`        |
+| `get_net_worth`            | `GET /api/v1/net-worth`                     |
+| `get_net_worth_daily`      | `GET /api/v1/net-worth/daily`               |
 | `list_transactions`        | `GET /api/v1/transactions`                  |
 | `get_spending`             | `GET /api/v1/transactions/spending`         |
+| `get_spending_breakdown`   | `GET /api/v1/transactions/spending/breakdown` |
+| `get_spending_series`      | `GET /api/v1/transactions/spending/series`  |
 | `list_budgets`             | `GET /api/v1/budgets`                       |
 | `list_pockets`             | `GET /api/v1/pockets`                       |
 | `list_subscriptions`       | `GET /api/v1/subscriptions`                 |
@@ -132,7 +136,10 @@ and uses the same services as the REST API.
 | `get_payslip`              | `GET /api/v1/payroll/payslips/{id}`         |
 | `get_funds`                | `GET /api/v1/funds`                         |
 | `get_fund`                 | `GET /api/v1/funds/{id}`                    |
+| `get_fund_valuations`      | `GET /api/v1/funds/{id}/valuations`         |
+| `get_fund_contributions`   | `GET /api/v1/funds/{id}/contributions`      |
 | `list_investments`         | `GET /api/v1/investments`                   |
+| `get_investments_home`     | `GET /api/v1/investments/home`              |
 | `get_investment_holdings`  | `GET /api/v1/investments/{accountId}/holdings` |
 | `get_investment`           | `GET /api/v1/investments/{accountId}`       |
 | `get_investment_positions` | `GET /api/v1/investments/{accountId}/positions` |

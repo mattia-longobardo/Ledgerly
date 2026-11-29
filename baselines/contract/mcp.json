@@ -71,6 +71,44 @@
     }
    },
    {
+    "name": "get_investments_home",
+    "title": "Investments overview",
+    "description": "The home of Investments in a period (default: the year running; `period` = all, a year, or custom with `from` and `to`), as GET /api/v1/investments/home: today's totals in the display `currency`, the allocation by asset class, by service and by currency, the pension funds, each service with its P&L and contribution in the period, and the alerts. `group` (all, stocks_crypto, pension_funds) picks the layers of the chart. Amounts are decimal strings. Read only.",
+    "inputSchema": {
+     "$schema": "http://json-schema.org/draft-07/schema#",
+     "type": "object",
+     "properties": {
+      "period": {
+       "type": "string",
+       "pattern": "^(all|custom|\\d{4})$"
+      },
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      },
+      "group": {
+       "type": "string",
+       "enum": [
+        "all",
+        "stocks_crypto",
+        "pension_funds"
+       ]
+      }
+     }
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "execution": {
+     "taskSupport": "forbidden"
+    }
+   },
+   {
     "name": "get_investment",
     "title": "Investment service",
     "description": "One investment service by account id (from list_investments) in a period (default: the year running; `period` = all, a year, or custom with `from` and `to`): its value today, its profit and loss of the period in its own and in the display currency with the parts that add up to it and the Modified Dietz return, what each position added, and its latest events. Amounts are decimal strings, returns are ratios.",
@@ -482,6 +520,75 @@
     }
    },
    {
+    "name": "get_net_worth",
+    "title": "Net worth by month",
+    "description": "The net worth by month end, as GET /api/v1/net-worth: the total of each month in the display `currency`, the change from the month before and from the year's start, the totals by bucket (cash, savings, investments, other) and every account with its balance. `months` from 1 to 120 (24 when missing), ending with `through` (a month's first day; this month when missing). Amounts are decimal strings. Read only.",
+    "inputSchema": {
+     "$schema": "http://json-schema.org/draft-07/schema#",
+     "type": "object",
+     "properties": {
+      "months": {
+       "description": "How many months, 24 when missing.",
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 120
+      },
+      "through": {
+       "description": "The last month, as its first day (YYYY-MM-01).",
+       "type": "string",
+       "pattern": "^\\d{4}-(0[1-9]|1[0-2])-01$"
+      },
+      "include_archived": {
+       "description": "Also the archived accounts.",
+       "type": "string",
+       "enum": [
+        "true",
+        "false"
+       ]
+      }
+     }
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "execution": {
+     "taskSupport": "forbidden"
+    }
+   },
+   {
+    "name": "get_net_worth_daily",
+    "title": "Net worth by day",
+    "description": "The net worth day by day from `from` to `to` (YYYY-MM-DD, both included), as GET /api/v1/net-worth/daily: the total of each day in the display `currency` at that day's rate, whether it is estimated from movements, and each account's values. At most the last 366 days of the window, cut at today. Amounts are decimal strings. Read only.",
+    "inputSchema": {
+     "$schema": "http://json-schema.org/draft-07/schema#",
+     "type": "object",
+     "properties": {
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "from",
+      "to"
+     ]
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "execution": {
+     "taskSupport": "forbidden"
+    }
+   },
+   {
     "name": "list_transactions",
     "title": "Transactions",
     "description": "Movements filtered by period, account, category, type and payee text, with the totals of the whole filtered range (not just the page), as GET /api/v1/transactions. Paginate with offset.",
@@ -618,6 +725,162 @@
      },
      "required": [
       "groupBy"
+     ]
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "execution": {
+     "taskSupport": "forbidden"
+    }
+   },
+   {
+    "name": "get_spending_breakdown",
+    "title": "Spending by category",
+    "description": "The spending of a range by group of categories, the biggest first, each with its sub-categories, as GET /api/v1/transactions/spending/breakdown: positive amounts, `share` of the total and `signedAmount` (negative for spending). Giroconti out. Takes the filters of list_transactions. Read only.",
+    "inputSchema": {
+     "$schema": "http://json-schema.org/draft-07/schema#",
+     "type": "object",
+     "properties": {
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      },
+      "account": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$"
+      },
+      "accounts": {
+       "type": "string",
+       "maxLength": 4000
+      },
+      "category": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$"
+      },
+      "categories": {
+       "type": "string",
+       "maxLength": 4000
+      },
+      "labels": {
+       "type": "string",
+       "maxLength": 4000
+      },
+      "type": {
+       "type": "string",
+       "enum": [
+        "income",
+        "expense",
+        "transfer"
+       ]
+      },
+      "types": {
+       "type": "string",
+       "maxLength": 4000
+      },
+      "payee": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      },
+      "hidden": {
+       "type": "string",
+       "enum": [
+        "true",
+        "false"
+       ]
+      }
+     }
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "execution": {
+     "taskSupport": "forbidden"
+    }
+   },
+   {
+    "name": "get_spending_series",
+    "title": "Spending over time",
+    "description": "The spending of a range over time, as GET /api/v1/transactions/spending/series: every day or month (`grain`) from `from` to `to` (YYYY-MM-DD, today at the latest) with its total, and one series per group of categories with a value for each bucket, the biggest first. One `type` (expense when missing). Takes the filters of list_transactions. Read only.",
+    "inputSchema": {
+     "$schema": "http://json-schema.org/draft-07/schema#",
+     "type": "object",
+     "properties": {
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      },
+      "account": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$"
+      },
+      "accounts": {
+       "type": "string",
+       "maxLength": 4000
+      },
+      "category": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$"
+      },
+      "categories": {
+       "type": "string",
+       "maxLength": 4000
+      },
+      "labels": {
+       "type": "string",
+       "maxLength": 4000
+      },
+      "type": {
+       "type": "string",
+       "enum": [
+        "income",
+        "expense",
+        "transfer"
+       ]
+      },
+      "types": {
+       "type": "string",
+       "maxLength": 4000
+      },
+      "payee": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      },
+      "hidden": {
+       "type": "string",
+       "enum": [
+        "true",
+        "false"
+       ]
+      },
+      "grain": {
+       "type": "string",
+       "enum": [
+        "day",
+        "month"
+       ]
+      }
+     },
+     "required": [
+      "from",
+      "to",
+      "grain"
      ]
     },
     "annotations": {
@@ -860,6 +1123,84 @@
        "format": "uuid",
        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$",
        "description": "The fund's id."
+      },
+      "period": {
+       "type": "string",
+       "pattern": "^(all|custom|\\d{4})$"
+      },
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "id"
+     ]
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "execution": {
+     "taskSupport": "forbidden"
+    }
+   },
+   {
+    "name": "get_fund_valuations",
+    "title": "Fund valuations",
+    "description": "One pension fund's valuations in a period (default: the year running; `period` = all, a year, or custom with `from` and `to`), as GET /api/v1/funds/{id}/valuations: each reading against the one before, the best and the worst, the values recorded and the last value. Read only.",
+    "inputSchema": {
+     "$schema": "http://json-schema.org/draft-07/schema#",
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$",
+       "description": "The fund's id, from get_funds."
+      },
+      "period": {
+       "type": "string",
+       "pattern": "^(all|custom|\\d{4})$"
+      },
+      "from": {
+       "type": "string"
+      },
+      "to": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "id"
+     ]
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "execution": {
+     "taskSupport": "forbidden"
+    }
+   },
+   {
+    "name": "get_fund_contributions",
+    "title": "Fund contributions",
+    "description": "One pension fund's contributions in a period (default: the year running; `period` = all, a year, or custom with `from` and `to`), as GET /api/v1/funds/{id}/contributions: the register of the money paid in, the payslip periods with what they accrued and what the fund credited, and the months accrued and not received. Read only.",
+    "inputSchema": {
+     "$schema": "http://json-schema.org/draft-07/schema#",
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|<id-1>|<id-2>)$",
+       "description": "The fund's id, from get_funds."
       },
       "period": {
        "type": "string",
@@ -4489,6 +4830,1348 @@
    "deposits": "12000.00",
    "withdrawals": "0.00",
    "net": "12000.00"
+  }
+ },
+ "get_net_worth": {
+  "isError": false,
+  "answer": {
+   "currency": "EUR",
+   "months": [
+    "2031-08-01",
+    "2031-09-01",
+    "2031-10-01"
+   ],
+   "netWorth": [
+    {
+     "total": "38257.38",
+     "partial": false,
+     "estimated": false
+    },
+    {
+     "total": "41564.84",
+     "partial": false,
+     "estimated": false
+    },
+    {
+     "total": "43721.40",
+     "partial": false,
+     "estimated": false
+    }
+   ],
+   "total": "43721.40",
+   "totalPartial": false,
+   "previousTotal": "41564.84",
+   "change": {
+    "amount": "2156.56",
+    "fraction": 0.051884236773195806
+   },
+   "yearToDate": {
+    "amount": null,
+    "fraction": null
+   },
+   "windowChange": {
+    "amount": "5464.02",
+    "fraction": 0.14282263971029904
+   },
+   "buckets": {
+    "cash": {
+     "total": "11302.40",
+     "partial": false,
+     "count": 1
+    },
+    "savings": {
+     "total": "12050.00",
+     "partial": false,
+     "count": 1
+    },
+    "investments": {
+     "total": "20369.00",
+     "partial": false,
+     "count": 2
+    },
+    "other": {
+     "total": null,
+     "partial": false,
+     "count": 0
+    }
+   },
+   "investmentGroups": [
+    {
+     "total": "12650.00",
+     "partial": false,
+     "count": 1,
+     "id": "stocks_crypto"
+    },
+    {
+     "total": "7719.00",
+     "partial": false,
+     "count": 1,
+     "id": "pension_funds"
+    }
+   ],
+   "alerts": [],
+   "missingRates": [],
+   "lastSnapshotMonth": null,
+   "accounts": [
+    {
+     "id": "<id-3>",
+     "name": "ING Conto Arancio",
+     "type": "checking",
+     "currency": "EUR",
+     "origin": "manual",
+     "state": "active",
+     "color": null,
+     "inNetWorth": true,
+     "countsAsLiquid": true,
+     "bucket": "cash",
+     "balance": "11302.40",
+     "previous": "11545.84",
+     "series": [
+      "9434.38",
+      "11545.84",
+      "11302.40"
+     ],
+     "estimated": [
+      false,
+      false,
+      false
+     ],
+     "seriesChange": [
+      {
+       "amount": null,
+       "fraction": null
+      },
+      {
+       "amount": "2111.46",
+       "fraction": 0.2238048499212455
+      },
+      {
+       "amount": "-243.44",
+       "fraction": -0.021084650402222793
+      }
+     ],
+     "held": [
+      "9434.38",
+      "11545.84",
+      "11302.40"
+     ],
+     "display": {
+      "balance": "11302.40",
+      "previous": "11545.84",
+      "held": [
+       "9434.38",
+       "11545.84",
+       "11302.40"
+      ]
+     },
+     "missingRate": false,
+     "stale": false,
+     "change": {
+      "amount": "-243.44",
+      "fraction": -0.021084650402222793
+     },
+     "yoy": {
+      "amount": null,
+      "fraction": null
+     },
+     "share": 0.2585095628227824,
+     "lastSyncedAt": null,
+     "service": null,
+     "investmentGroup": null,
+     "sourceState": null,
+     "formerSource": null,
+     "stoppedSince": null
+    },
+    {
+     "id": "<id-4>",
+     "name": "Revolut Saving",
+     "type": "savings",
+     "currency": "EUR",
+     "origin": "manual",
+     "state": "active",
+     "color": null,
+     "inNetWorth": true,
+     "countsAsLiquid": true,
+     "bucket": "savings",
+     "balance": "12050.00",
+     "previous": "12000.00",
+     "series": [
+      "11500.00",
+      "12000.00",
+      "12050.00"
+     ],
+     "estimated": [
+      false,
+      false,
+      false
+     ],
+     "seriesChange": [
+      {
+       "amount": null,
+       "fraction": null
+      },
+      {
+       "amount": "500.00",
+       "fraction": 0.043478260869565216
+      },
+      {
+       "amount": "50.00",
+       "fraction": 0.004166666666666667
+      }
+     ],
+     "held": [
+      "11500.00",
+      "12000.00",
+      "12050.00"
+     ],
+     "display": {
+      "balance": "12050.00",
+      "previous": "12000.00",
+      "held": [
+       "11500.00",
+       "12000.00",
+       "12050.00"
+      ]
+     },
+     "missingRate": false,
+     "stale": false,
+     "change": {
+      "amount": "50.00",
+      "fraction": 0.004166666666666667
+     },
+     "yoy": {
+      "amount": null,
+      "fraction": null
+     },
+     "share": 0.27560874079969994,
+     "lastSyncedAt": null,
+     "service": null,
+     "investmentGroup": null,
+     "sourceState": null,
+     "formerSource": null,
+     "stoppedSince": null
+    },
+    {
+     "id": "<id-5>",
+     "name": "Directa",
+     "type": "investment",
+     "currency": "EUR",
+     "origin": "manual",
+     "state": "active",
+     "color": null,
+     "inNetWorth": true,
+     "countsAsLiquid": false,
+     "bucket": "investments",
+     "balance": "12650.00",
+     "previous": "10300.00",
+     "series": [
+      "10300.00",
+      "10300.00",
+      "12650.00"
+     ],
+     "estimated": [
+      false,
+      false,
+      false
+     ],
+     "seriesChange": [
+      {
+       "amount": null,
+       "fraction": null
+      },
+      {
+       "amount": "0.00",
+       "fraction": 0
+      },
+      {
+       "amount": "2350.00",
+       "fraction": 0.22815533980582525
+      }
+     ],
+     "held": [
+      "10300.00",
+      "10300.00",
+      "12650.00"
+     ],
+     "display": {
+      "balance": "12650.00",
+      "previous": "10300.00",
+      "held": [
+       "10300.00",
+       "10300.00",
+       "12650.00"
+      ]
+     },
+     "missingRate": false,
+     "stale": false,
+     "change": {
+      "amount": "2350.00",
+      "fraction": 0.22815533980582525
+     },
+     "yoy": {
+      "amount": null,
+      "fraction": null
+     },
+     "share": 0.2893319976030045,
+     "lastSyncedAt": null,
+     "service": null,
+     "investmentGroup": "stocks_crypto",
+     "sourceState": null,
+     "formerSource": null,
+     "stoppedSince": null
+    },
+    {
+     "id": "<id-6>",
+     "name": "Fideuram Piano Accumulo",
+     "type": "pension",
+     "currency": "EUR",
+     "origin": "manual",
+     "state": "active",
+     "color": null,
+     "inNetWorth": true,
+     "countsAsLiquid": false,
+     "bucket": "investments",
+     "balance": "7719.00",
+     "previous": "7719.00",
+     "series": [
+      "7023.00",
+      "7719.00",
+      "7719.00"
+     ],
+     "estimated": [
+      false,
+      false,
+      false
+     ],
+     "seriesChange": [
+      {
+       "amount": null,
+       "fraction": null
+      },
+      {
+       "amount": "696.00",
+       "fraction": 0.09910294745835113
+      },
+      {
+       "amount": "0.00",
+       "fraction": 0
+      }
+     ],
+     "held": [
+      "7023.00",
+      "7719.00",
+      "7719.00"
+     ],
+     "display": {
+      "balance": "7719.00",
+      "previous": "7719.00",
+      "held": [
+       "7023.00",
+       "7719.00",
+       "7719.00"
+      ]
+     },
+     "missingRate": false,
+     "stale": false,
+     "change": {
+      "amount": "0.00",
+      "fraction": 0
+     },
+     "yoy": {
+      "amount": null,
+      "fraction": null
+     },
+     "share": 0.17654969877451318,
+     "lastSyncedAt": null,
+     "service": null,
+     "investmentGroup": "pension_funds",
+     "sourceState": null,
+     "formerSource": null,
+     "stoppedSince": null
+    }
+   ]
+  }
+ },
+ "get_net_worth_daily": {
+  "isError": false,
+  "answer": {
+   "currency": "EUR",
+   "days": [
+    "2031-10-01",
+    "2031-10-02",
+    "2031-10-03"
+   ],
+   "total": [
+    "41564.84",
+    "41564.84",
+    "41564.84"
+   ],
+   "estimated": [
+    false,
+    false,
+    false
+   ],
+   "windowChange": {
+    "amount": "0.00",
+    "fraction": 0
+   },
+   "accounts": [
+    {
+     "id": "<id-3>",
+     "values": [
+      "11545.84",
+      "11545.84",
+      "11545.84"
+     ],
+     "estimated": [
+      false,
+      false,
+      false
+     ]
+    },
+    {
+     "id": "<id-4>",
+     "values": [
+      "12000.00",
+      "12000.00",
+      "12000.00"
+     ],
+     "estimated": [
+      false,
+      false,
+      false
+     ]
+    },
+    {
+     "id": "<id-5>",
+     "values": [
+      "10300.00",
+      "10300.00",
+      "10300.00"
+     ],
+     "estimated": [
+      false,
+      false,
+      false
+     ]
+    },
+    {
+     "id": "<id-6>",
+     "values": [
+      "7719.00",
+      "7719.00",
+      "7719.00"
+     ],
+     "estimated": [
+      false,
+      false,
+      false
+     ]
+    }
+   ]
+  }
+ },
+ "get_spending_breakdown": {
+  "isError": false,
+  "answer": {
+   "total": "3029.98",
+   "groups": [
+    {
+     "id": "<id-21>",
+     "name": "Salary",
+     "color": null,
+     "amount": "2450.00",
+     "signedAmount": "2450.00",
+     "share": 0.8085861952884178,
+     "width": 1,
+     "children": []
+    },
+    {
+     "id": "<id-13>",
+     "name": "Groceries",
+     "color": null,
+     "amount": "385.00",
+     "signedAmount": "-385.00",
+     "share": 0.12706354497389422,
+     "width": 0.15714285714285714,
+     "children": []
+    },
+    {
+     "id": "<id-11>",
+     "name": "Restaurants",
+     "color": null,
+     "amount": "96.00",
+     "signedAmount": "-96.00",
+     "share": 0.03168337744803596,
+     "width": 0.03918367346938775,
+     "children": []
+    },
+    {
+     "id": "<id-15>",
+     "name": "Transport",
+     "color": null,
+     "amount": "73.00",
+     "signedAmount": "-73.00",
+     "share": 0.024092568267777344,
+     "width": 0.02979591836734694,
+     "children": []
+    },
+    {
+     "id": "<id-19>",
+     "name": "Streaming",
+     "color": null,
+     "amount": "25.98",
+     "signedAmount": "-25.98",
+     "share": 0.008574314021874732,
+     "width": 0.010604081632653061,
+     "children": []
+    }
+   ]
+  }
+ },
+ "get_spending_series": {
+  "isError": false,
+  "answer": {
+   "total": "579.98",
+   "buckets": [
+    {
+     "bucket": "2031-09-01",
+     "total": "336.54"
+    },
+    {
+     "bucket": "2031-10-01",
+     "total": "243.44"
+    }
+   ],
+   "groups": [
+    {
+     "id": "<id-13>",
+     "name": "Groceries",
+     "color": null,
+     "total": "385.00",
+     "share": 0.6638159936549536,
+     "values": [
+      "239.05",
+      "145.95"
+     ]
+    },
+    {
+     "id": "<id-11>",
+     "name": "Restaurants",
+     "color": null,
+     "total": "96.00",
+     "share": 0.1655229490672092,
+     "values": [
+      "48.00",
+      "48.00"
+     ]
+    },
+    {
+     "id": "<id-15>",
+     "name": "Transport",
+     "color": null,
+     "total": "73.00",
+     "share": 0.12586640918652367,
+     "values": [
+      "36.50",
+      "36.50"
+     ]
+    },
+    {
+     "id": "<id-19>",
+     "name": "Streaming",
+     "color": null,
+     "total": "25.98",
+     "share": 0.04479464809131349,
+     "values": [
+      "12.99",
+      "12.99"
+     ]
+    }
+   ]
+  }
+ },
+ "get_fund_valuations": {
+  "isError": false,
+  "answer": {
+   "fundId": "<id-144>",
+   "period": {
+    "kind": "all",
+    "year": null,
+    "from": null,
+    "to": "2031-10-15",
+    "firstOn": "2030-11-01",
+    "span": {
+     "from": "2030-11-01",
+     "to": "2031-10-15"
+    }
+   },
+   "beforeFirst": false,
+   "lines": [
+    {
+     "on": "2031-09-30",
+     "value": "7719.00",
+     "kind": "stretch",
+     "fromOn": "2031-06-30",
+     "paid": "753.00",
+     "gain": "-57.00",
+     "rate": -0.007330246,
+     "valuationId": "<id-184>"
+    },
+    {
+     "on": "2031-06-30",
+     "value": "7023.00",
+     "kind": "stretch",
+     "fromOn": "2031-03-31",
+     "paid": "753.00",
+     "gain": "155.00",
+     "rate": 0.022568433,
+     "valuationId": "<id-185>"
+    },
+    {
+     "on": "2031-03-31",
+     "value": "6115.00",
+     "kind": "stretch",
+     "fromOn": "2030-12-31",
+     "paid": "753.00",
+     "gain": "82.00",
+     "rate": 0.013591911,
+     "valuationId": "<id-186>"
+    },
+    {
+     "on": "2030-12-31",
+     "value": "5280.00",
+     "kind": "first",
+     "fromOn": null,
+     "paid": "5251.00",
+     "gain": "29.00",
+     "rate": null,
+     "valuationId": "<id-187>"
+    }
+   ],
+   "best": {
+    "on": "2031-06-30",
+    "value": "7023.00",
+    "kind": "stretch",
+    "fromOn": "2031-03-31",
+    "paid": "753.00",
+    "gain": "155.00",
+    "rate": 0.022568433
+   },
+   "worst": {
+    "on": "2031-09-30",
+    "value": "7719.00",
+    "kind": "stretch",
+    "fromOn": "2031-06-30",
+    "paid": "753.00",
+    "gain": "-57.00",
+    "rate": -0.007330246
+   },
+   "recorded": [
+    {
+     "id": "<id-184>",
+     "on": "2031-09-30",
+     "value": "7719.00",
+     "units": null,
+     "note": null
+    },
+    {
+     "id": "<id-185>",
+     "on": "2031-06-30",
+     "value": "7023.00",
+     "units": null,
+     "note": null
+    },
+    {
+     "id": "<id-186>",
+     "on": "2031-03-31",
+     "value": "6115.00",
+     "units": null,
+     "note": null
+    },
+    {
+     "id": "<id-187>",
+     "on": "2030-12-31",
+     "value": "5280.00",
+     "units": null,
+     "note": null
+    }
+   ],
+   "valuesEver": 4,
+   "lastValue": {
+    "on": "2031-09-30",
+    "value": "7719.00"
+   },
+   "lastValueClosesPrevious": false,
+   "notInValue": "251.00",
+   "statements": []
+  }
+ },
+ "get_fund_contributions": {
+  "isError": false,
+  "answer": {
+   "fundId": "<id-144>",
+   "fund": {
+    "id": "<id-144>",
+    "name": "Fideuram Piano Accumulo",
+    "provider": "Fideuram",
+    "compartment": "Bilanciato",
+    "code": "LU0987654321",
+    "startOn": "2030-11-01",
+    "state": "active",
+    "currency": "EUR",
+    "color": null,
+    "accountId": "<id-6>",
+    "accountName": "Fideuram Piano Accumulo"
+   },
+   "period": {
+    "kind": "all",
+    "year": null,
+    "from": null,
+    "to": "2031-10-15",
+    "firstOn": "2030-11-01",
+    "span": {
+     "from": "2030-11-01",
+     "to": "2031-10-15"
+    }
+   },
+   "beforeFirst": false,
+   "operations": [
+    {
+     "id": "<id-188>",
+     "on": "2030-11-01",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "5000.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "0.00",
+     "net": "5000.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-183>",
+     "note": null,
+     "gross": "5000.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-189>",
+     "on": "2030-12-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-182>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-190>",
+     "on": "2031-01-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-181>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-191>",
+     "on": "2031-02-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-180>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-192>",
+     "on": "2031-03-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-178>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-193>",
+     "on": "2031-04-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-177>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-194>",
+     "on": "2031-05-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-176>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-152>",
+     "on": "2031-06-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-153>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-150>",
+     "on": "2031-07-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-151>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-148>",
+     "on": "2031-08-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-149>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-147>",
+     "on": "2031-09-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-26>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    },
+    {
+     "id": "<id-146>",
+     "on": "2031-10-05",
+     "classification": "voluntary",
+     "source": "manual",
+     "worker": "251.00",
+     "employer": "0.00",
+     "tfr": "0.00",
+     "other": "0.00",
+     "fee": "1.00",
+     "net": "250.00",
+     "units": "0",
+     "competence": null,
+     "transactionId": null,
+     "legTransactionId": "<id-16>",
+     "note": null,
+     "gross": "251.00",
+     "origin": "manual"
+    }
+   ],
+   "totals": {
+    "worker": "0.00",
+    "employer": "0.00",
+    "tfr": "0.00",
+    "voluntary": "7761.00",
+    "other": "0.00",
+    "fees": "11.00",
+    "net": "7750.00"
+   },
+   "operationsEver": 12,
+   "fedBySources": true,
+   "payslips": [],
+   "payslipTotals": {
+    "worker": "0.00",
+    "employer": "0.00",
+    "tfr": "0.00",
+    "total": "0.00"
+   },
+   "debits": [
+    {
+     "sourceId": "<id-145>",
+     "state": "active",
+     "amount": "251.00",
+     "frequency": {
+      "count": 1,
+      "unit": "month"
+     },
+     "day": 5,
+     "status": "found",
+     "on": "2031-10-05",
+     "by": null,
+     "accountId": null,
+     "accountName": null,
+     "payeeMatch": "no-movement-carries-this"
+    }
+   ],
+   "setup": {
+    "defaultKind": "voluntary",
+    "defaultFees": {
+     "voluntary": "1.00",
+     "payroll": "0.00"
+    },
+    "periods": [],
+    "pendingPeriod": null
+   },
+   "payroll": null,
+   "accrued": [],
+   "debit": {
+    "sourceId": "<id-145>",
+    "status": "found",
+    "on": "2031-10-05",
+    "amount": "251.00",
+    "accountName": null
+   }
+  }
+ },
+ "get_investments_home": {
+  "isError": false,
+  "answer": {
+   "on": "2031-10-15",
+   "currency": "EUR",
+   "period": {
+    "kind": "all",
+    "year": null,
+    "from": null,
+    "to": "2031-10-15",
+    "span": {
+     "from": "2031-03-01",
+     "to": "2031-10-15"
+    },
+    "firstOn": "2031-03-01"
+   },
+   "totals": {
+    "value": "12650.00",
+    "valuePartial": false,
+    "invested": "12000.00",
+    "gain": "650.00",
+    "simpleReturn": 0.054167,
+    "xirr": 0.097847,
+    "xirrStatus": "ok",
+    "includesExchangeEffect": false
+   },
+   "valueAtEnd": null,
+   "services": [
+    {
+     "kind": "manual_portfolio",
+     "accountId": "<id-5>",
+     "name": "Directa",
+     "category": "broker",
+     "provider": "manual",
+     "origin": "manual",
+     "mode": "total",
+     "currency": "EUR",
+     "value": "12650.00",
+     "displayValue": "12650.00",
+     "change30Days": "2350.00",
+     "invested": "12000.00",
+     "gain": "650.00",
+     "simpleReturn": 0.054167,
+     "xirr": 0.097847,
+     "xirrStatus": "ok",
+     "reliable": true,
+     "reliableFrom": null,
+     "weight": 1,
+     "lastUpdate": null,
+     "color": null,
+     "colorIndex": 2,
+     "warnings": {
+      "conflicts": 0,
+      "pendingZero": false,
+      "missingPrices": 0,
+      "openAdjustments": 0,
+      "alerts": 0
+     },
+     "pnl": {
+      "accountId": "<id-5>",
+      "status": "verified",
+      "reasons": [],
+      "from": "2031-03-01",
+      "to": "2031-10-15",
+      "partial": false,
+      "start": "0.00",
+      "end": "12650.00",
+      "endCash": null,
+      "openPositions": 1,
+      "local": {
+       "pnl": "650.00",
+       "realized": "0.00",
+       "unrealized": "650.00",
+       "income": "0.00",
+       "fees": "0.00",
+       "corrections": "0.00",
+       "fx": "0.00",
+       "unattributed": "0.00",
+       "feesAndFx": "0.00",
+       "beforeFx": "650.00"
+      },
+      "display": {
+       "pnl": "650.00",
+       "realized": "0.00",
+       "unrealized": "650.00",
+       "income": "0.00",
+       "fees": "0.00",
+       "corrections": "0.00",
+       "fx": "0.00",
+       "unattributed": "0.00",
+       "feesAndFx": "0.00",
+       "beforeFx": "650.00"
+      },
+      "localReturn": {
+       "modifiedDietz": 0.060214,
+       "method": "dietz",
+       "xirr": null,
+       "xirrStatus": "unavailable",
+       "largeFlows": true
+      },
+      "displayReturn": {
+       "modifiedDietz": 0.060214,
+       "method": "dietz",
+       "xirr": null,
+       "xirrStatus": "unavailable",
+       "largeFlows": true
+      }
+     },
+     "contribution": {
+      "pnl": "650.00",
+      "bar": 1,
+      "shareOfNet": 1
+     }
+    }
+   ],
+   "pnl": {
+    "status": "verified",
+    "available": false,
+    "parts": {
+     "pnl": "650.00",
+     "realized": "0.00",
+     "unrealized": "650.00",
+     "income": "0.00",
+     "fees": "0.00",
+     "corrections": "0.00",
+     "fx": "0.00",
+     "unattributed": "0.00",
+     "feesAndFx": "0.00",
+     "beforeFx": "650.00"
+    },
+    "transfers": "0.00",
+    "openPositions": 1,
+    "modifiedDietz": 0.060214,
+    "rateReason": "ok",
+    "partial": [],
+    "stale": [],
+    "excluded": []
+   },
+   "chart": {
+    "barGrain": "month",
+    "intervals": [
+     {
+      "from": "2031-03-01",
+      "to": "2031-03-31"
+     },
+     {
+      "from": "2031-04-01",
+      "to": "2031-04-30"
+     },
+     {
+      "from": "2031-05-01",
+      "to": "2031-05-31"
+     },
+     {
+      "from": "2031-06-01",
+      "to": "2031-06-30"
+     },
+     {
+      "from": "2031-07-01",
+      "to": "2031-07-31"
+     },
+     {
+      "from": "2031-08-01",
+      "to": "2031-08-31"
+     },
+     {
+      "from": "2031-09-01",
+      "to": "2031-09-30"
+     },
+     {
+      "from": "2031-10-01",
+      "to": "2031-10-15"
+     }
+    ],
+    "valueGrain": "month",
+    "valueDays": [
+     "2031-03-31",
+     "2031-04-30",
+     "2031-05-31",
+     "2031-06-30",
+     "2031-07-31",
+     "2031-08-31",
+     "2031-09-30",
+     "2031-10-15"
+    ],
+    "services": [
+     {
+      "accountId": "<id-5>",
+      "bars": [
+       null,
+       null,
+       null,
+       "300.00",
+       "-2000.00",
+       "0.00",
+       "0.00",
+       "2350.00"
+      ],
+      "values": [
+       null,
+       null,
+       null,
+       "10300.00",
+       "10300.00",
+       "10300.00",
+       "10300.00",
+       "12650.00"
+      ],
+      "returns": [
+       null,
+       null,
+       null,
+       0.027791,
+       -0.185275,
+       0,
+       0,
+       0.217698
+      ]
+     }
+    ],
+    "bars": [
+     null,
+     null,
+     null,
+     "300.00",
+     "-2000.00",
+     "0.00",
+     "0.00",
+     "2350.00"
+    ],
+    "cumulative": [
+     null,
+     null,
+     null,
+     "300.00",
+     "-1700.00",
+     "-1700.00",
+     "-1700.00",
+     "650.00"
+    ],
+    "values": [
+     null,
+     null,
+     null,
+     "10300.00",
+     "10300.00",
+     "10300.00",
+     "10300.00",
+     "12650.00"
+    ],
+    "returns": [
+     null,
+     null,
+     null,
+     0.027791,
+     -0.185275,
+     0,
+     0,
+     0.217698
+    ],
+    "cumulativeReturns": [
+     null,
+     null,
+     null,
+     0.027791,
+     -0.157484,
+     -0.157484,
+     -0.157484,
+     0.060214
+    ]
+   },
+   "byClass": [
+    {
+     "key": "unclassified",
+     "value": "12650.00",
+     "share": 1
+    }
+   ],
+   "byService": [
+    {
+     "key": "<id-5>",
+     "value": "12650.00",
+     "share": 1
+    }
+   ],
+   "byCurrency": [
+    {
+     "key": "EUR",
+     "value": "12650.00",
+     "share": 1
+    }
+   ],
+   "total": {
+    "value": "20369.00",
+    "valuePartial": false,
+    "paidIn": "19761.00",
+    "gain": "859.00",
+    "rate": 0.050529,
+    "rateReason": "ok"
+   },
+   "groups": [
+    {
+     "id": "stocks_crypto",
+     "kpis": {
+      "value": "12650.00",
+      "valuePartial": false,
+      "paidIn": "12000.00",
+      "gain": "650.00",
+      "rate": 0.060214,
+      "rateReason": "ok"
+     },
+     "rows": [
+      {
+       "kind": "manual_portfolio",
+       "accountId": "<id-5>",
+       "fundId": null,
+       "name": "Directa",
+       "currency": "EUR",
+       "value": "12650.00",
+       "displayValue": "12650.00",
+       "inTotal": true,
+       "valueOnly": true
+      }
+     ]
+    },
+    {
+     "id": "pension_funds",
+     "kpis": {
+      "value": "7719.00",
+      "valuePartial": false,
+      "paidIn": "7761.00",
+      "gain": "209.00",
+      "rate": 0.03368,
+      "rateReason": "ok"
+     },
+     "rows": [
+      {
+       "kind": "pension_fund",
+       "accountId": "<id-6>",
+       "fundId": "<id-144>",
+       "name": "Fideuram Piano Accumulo",
+       "currency": "EUR",
+       "value": "7719.00",
+       "displayValue": "7719.00",
+       "inTotal": true,
+       "valueOnly": false
+      }
+     ]
+    }
+   ]
   }
  }
 }

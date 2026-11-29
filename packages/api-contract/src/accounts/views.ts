@@ -151,6 +151,27 @@ export const getNetWorth = defineRoute({
     accounts: z.array(viewRow),
   }),
   errors: ["invalid"],
+  mcp: {
+    title: "Net worth by month",
+    description:
+      "The net worth by month end, as GET /api/v1/net-worth: the total of each month in the display " +
+      "`currency`, the change from the month before and from the year's start, the totals by bucket " +
+      "(cash, savings, investments, other) and every account with its balance. `months` from 1 to " +
+      `${MAX_MONTHS} (24 when missing), ending with \`through\` (a month's first day; this month when ` +
+      "missing). Amounts are decimal strings. Read only.",
+    arguments: {
+      months: z
+        .number()
+        .int()
+        .min(1)
+        .max(MAX_MONTHS)
+        .optional()
+        .describe("How many months, 24 when missing."),
+      through: monthStart().optional().describe("The last month, as its first day (YYYY-MM-01)."),
+      include_archived: z.enum(["true", "false"]).optional().describe("Also the archived accounts."),
+    },
+    queryArguments: { includeArchived: "include_archived" },
+  },
   example: {
     query: { months: "2", through: "2026-11-01" },
     response: {
@@ -247,6 +268,14 @@ export const getNetWorthDaily = defineRoute({
     ),
   }),
   errors: ["invalid"],
+  mcp: {
+    title: "Net worth by day",
+    description:
+      "The net worth day by day from `from` to `to` (YYYY-MM-DD, both included), as GET " +
+      `/api/v1/net-worth/daily: the total of each day in the display \`currency\` at that day's rate, ` +
+      `whether it is estimated from movements, and each account's values. At most the last ${MAX_NET_WORTH_DAYS} ` +
+      "days of the window, cut at today. Amounts are decimal strings. Read only.",
+  },
   example: {
     query: { from: "2026-11-01", to: "2026-11-02" },
     response: {

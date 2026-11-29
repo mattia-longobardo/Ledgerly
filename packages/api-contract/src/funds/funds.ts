@@ -138,6 +138,20 @@ export const getFundValuations = defineRoute({
   query: periodQuery,
   response: fundValuations,
   errors: ["invalid", "not_found"],
+  mcp: {
+    title: "Fund valuations",
+    description:
+      "One pension fund's valuations in a period (default: the year running; `period` = all, a year, " +
+      "or custom with `from` and `to`), as GET /api/v1/funds/{id}/valuations: each reading against the " +
+      "one before, the best and the worst, the values recorded and the last value. Read only.",
+    arguments: {
+      id: z.uuid().describe("The fund's id, from get_funds."),
+      period: periodQuery.shape.period,
+      from: periodQuery.shape.from,
+      to: periodQuery.shape.to,
+    },
+    pathArguments: { id: "id" },
+  },
   example: {
     params: { id: FUND_ID },
     response: {
@@ -171,6 +185,21 @@ export const getFundContributions = defineRoute({
   query: periodQuery,
   response: fundContributions,
   errors: ["invalid", "not_found"],
+  mcp: {
+    title: "Fund contributions",
+    description:
+      "One pension fund's contributions in a period (default: the year running; `period` = all, a " +
+      "year, or custom with `from` and `to`), as GET /api/v1/funds/{id}/contributions: the register of " +
+      "the money paid in, the payslip periods with what they accrued and what the fund credited, and " +
+      "the months accrued and not received. Read only.",
+    arguments: {
+      id: z.uuid().describe("The fund's id, from get_funds."),
+      period: periodQuery.shape.period,
+      from: periodQuery.shape.from,
+      to: periodQuery.shape.to,
+    },
+    pathArguments: { id: "id" },
+  },
   example: {
     params: { id: FUND_ID },
     response: {

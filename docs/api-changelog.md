@@ -4,6 +4,16 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · The net worth, spending, pension fund and allocation reads on MCP (additive)
+
+- Added seven MCP tools, read only, each answering its route of `/api/v1`. Scope `read`:
+  `get_net_worth` (`GET /net-worth`, with `months`, `through`, `include_archived`),
+  `get_net_worth_daily` (`GET /net-worth/daily`), `get_spending_breakdown`
+  (`GET /transactions/spending/breakdown`), `get_spending_series` (`GET /transactions/spending/series`),
+  `get_fund_valuations` (`GET /funds/{id}/valuations`) and `get_fund_contributions`
+  (`GET /funds/{id}/contributions`). Scope `investments:read`: `get_investments_home`
+  (`GET /investments/home`: totals and allocation by class, service and currency).
+
 ## Unreleased · The investment positions, activity and plan executions on MCP (additive)
 
 - Added three MCP tools, scope `investments:read`, read only, each answering its route of `/api/v1`:

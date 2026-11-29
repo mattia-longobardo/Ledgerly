@@ -18,6 +18,7 @@ const { createApiClient } = await import("../auth/api-clients");
 const { resetRateLimits } = await import("@/platform/api/rate-limit");
 const { saveBalanceEntry } = await import("@domain/modules/accounts/service");
 const { manualService } = await import("../../../../../test/investments");
+const { debitFund } = await import("../../../../../test/funds");
 const { CONTRACT_ROUTES } = await import("@ledgerly/api-contract");
 const { handleMcp } = await import("./handler");
 // The tools of the reads, as `app/api/mcp/route.ts` hands them to the server.
@@ -206,13 +207,19 @@ describe("MCP tools", () => {
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "get_account_balances",
       "get_fund",
+      "get_fund_contributions",
+      "get_fund_valuations",
       "get_funds",
       "get_interest_rule",
+      "get_net_worth",
+      "get_net_worth_daily",
       "get_payroll",
       "get_payslip",
       "get_preferences",
       "get_profile",
       "get_spending",
+      "get_spending_breakdown",
+      "get_spending_series",
       "get_summary",
       "get_time_off",
       "list_accounts",
@@ -309,6 +316,7 @@ describe("MCP tools", () => {
       "get_investment_activity",
       "get_investment_holdings",
       "get_investment_positions",
+      "get_investments_home",
       "list_investment_plan_runs",
       "list_investment_plans",
       "list_investments",
@@ -344,6 +352,61 @@ describe("MCP tools", () => {
       const refused = await callTool(token, name, { account_id: accountId, plan_id: accountId });
       expect(refused.isError, name).toBe(true);
       expect(refused.text, name).not.toContain(accountId);
+    }
+  });
+
+  it("gives a read token the net worth, spending and fund tools, and their data", async () => {
+    const person = await ssoPerson();
+    requestHeaders = person.headers;
+    const ctx = contextFor(person.userId);
+    const mine = await anAccount(ctx, "Mine");
+    await saveBalanceEntry(ctx, mine, { on: "2026-01-15", cents: 123456n, note: "" });
+    const fund = await debitFund(ctx, { name: "Fondo", startOn: "2026-01-01" });
+    const token = await tokenFor(["read"]);
+
+    const netWorth = await callTool(token, "get_net_worth", { months: 2, include_archived: "false" });
+    expect(netWorth.isError).toBe(false);
+    expect(JSON.parse(netWorth.text).accounts.map((account: { id: string }) => account.id)).toContain(mine);
+    const daily = await callTool(token, "get_net_worth_daily", { from: "2026-01-14", to: "2026-01-15" });
+    expect(daily.isError).toBe(false);
+    expect(JSON.parse(daily.text).total.at(-1)).toBe("1234.56");
+    const range = { from: "2026-01-01", to: "2026-01-31" };
+    const breakdown = await callTool(token, "get_spending_breakdown", range);
+    expect(breakdown.isError).toBe(false);
+    expect(JSON.parse(breakdown.text)).toMatchObject({ groups: [] });
+    const series = await callTool(token, "get_spending_series", { ...range, grain: "month" });
+    expect(series.isError).toBe(false);
+    expect(JSON.parse(series.text)).toHaveProperty("buckets");
+    for (const name of ["get_fund_valuations", "get_fund_contributions"]) {
+      const answer = await callTool(token, name, { id: fund.id, period: "all" });
+      expect(answer.isError, name).toBe(false);
+      expect(JSON.parse(answer.text).fundId, name).toBe(fund.id);
+    }
+
+    // The allocation is an Investments read: `read` does not open it.
+    expect((await callTool(token, "get_investments_home")).isError).toBe(true);
+  });
+
+  it("gives get_investments_home to investments:read and the read tools to read only", async () => {
+    const person = await ssoPerson();
+    requestHeaders = person.headers;
+    const ctx = contextFor(person.userId);
+    await manualService(ctx, { name: "Directa", category: "broker", currency: "EUR" });
+    const token = await tokenFor(["investments:read"]);
+    const home = await callTool(token, "get_investments_home", { period: "all" });
+    expect(home.isError).toBe(false);
+    expect(JSON.parse(home.text)).toMatchObject({ currency: "EUR" });
+    for (const name of [
+      "get_net_worth",
+      "get_net_worth_daily",
+      "get_spending_breakdown",
+      "get_spending_series",
+      "get_fund_valuations",
+      "get_fund_contributions",
+    ]) {
+      expect((await callTool(token, name, { from: "2026-01-01", to: "2026-01-31" })).isError, name).toBe(
+        true,
+      );
     }
   });
 

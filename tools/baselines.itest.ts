@@ -268,6 +268,20 @@ describe("the reference user", () => {
       account_id: user.brokerId,
       period: "all",
     });
+    answers.get_net_worth = await tool("get_net_worth", { months: 3 });
+    answers.get_net_worth_daily = await tool("get_net_worth_daily", { from: "2031-10-01", to: "2031-10-03" });
+    answers.get_spending_breakdown = await tool("get_spending_breakdown", {
+      from: "2031-09-01",
+      to: "2031-10-15",
+    });
+    answers.get_spending_series = await tool("get_spending_series", {
+      from: "2031-09-01",
+      to: "2031-10-15",
+      grain: "month",
+    });
+    answers.get_fund_valuations = await tool("get_fund_valuations", { id: firstFund, period: "all" });
+    answers.get_fund_contributions = await tool("get_fund_contributions", { id: firstFund, period: "all" });
+    answers.get_investments_home = await tool("get_investments_home", { period: "all" });
     await expect(repeatable(answers)).toMatchFileSnapshot(join(BASELINES, "contract/mcp.json"));
   });
 });

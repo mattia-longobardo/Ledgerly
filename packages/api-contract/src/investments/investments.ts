@@ -24,7 +24,7 @@ import {
 import { ACCOUNT_ID, ACTIVITY_FAMILIES, byService, holdingsList, investmentsList } from "./shared";
 import { investmentActivity, investmentOverview, investmentsCatalog, investmentsHome } from "./views";
 import { investmentConnection, investmentPositions } from "./tabs";
-import { activityTool, positionsTool } from "./tools";
+import { activityTool, homeTool, positionsTool } from "./tools";
 import { FUND_ID, PORTFOLIO_EXAMPLE, PORTFOLIO_GROUPS, portfolioParts } from "./portfolio";
 
 const civilDateArgument = civilDate("A date as YYYY-MM-DD");
@@ -176,6 +176,7 @@ export const getInvestmentsHome = defineRoute({
   query: homeQuery,
   response: investmentsHome,
   errors: ["invalid"],
+  mcp: homeTool,
   example: {
     query: { period: "2026" },
     response: {
