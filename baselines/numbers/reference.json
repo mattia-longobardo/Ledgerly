@@ -3269,7 +3269,7 @@
      "residual": {
       "countedThrough": "2031-03-01",
       "plannedMinutes": 240,
-      "remainingMinutes": 1720,
+      "remainingMinutes": 1960,
       "snapshotPeriod": "2031-04-01",
       "takenMinutes": 0
      }
@@ -3288,7 +3288,7 @@
      "residual": {
       "countedThrough": "2031-03-01",
       "plannedMinutes": 1440,
-      "remainingMinutes": 1660,
+      "remainingMinutes": 3100,
       "snapshotPeriod": "2031-04-01",
       "takenMinutes": 0
      }

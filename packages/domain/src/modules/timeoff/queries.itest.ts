@@ -118,10 +118,11 @@ describe("the carry-over comes from the payslip (N9)", () => {
     await book([APRIL_DAYS[0]]);
     const view = await timeOffView(ctx, YEAR);
 
-    // RES. 45 h less the one day booked after the month the payslip counted — the 5 h of A.P. are
-    // part of the 45 and are not added again.
+    // RES. 45 h as printed (PERS-753) — the 5 h of A.P. are part of the 45 and are not added again,
+    // and the day booked after the payslip is the forecast's, not the residual's.
     expect(balanceOf(view, types.vacation).residual.basis).toBe("payslip");
-    expect(balanceOf(view, types.vacation).residual.remainingMinutes).toBe(45 * 60 - view.minutesPerDay);
+    expect(balanceOf(view, types.vacation).residual.remainingMinutes).toBe(45 * 60);
+    expect(balanceOf(view, types.vacation).residual.plannedMinutes).toBe(view.minutesPerDay);
   });
 });
 
@@ -135,8 +136,9 @@ describe("the alert waits for the days to be earned (N9)", () => {
     await book(DECEMBER_DAYS.slice(0, overBooked));
 
     const view = await timeOffView(ctx, YEAR);
-    // Past the printed residual, and the card says so plainly…
-    expect(balanceOf(view, types.vacation).residual.remainingMinutes).toBeLessThan(0);
+    // Past the printed residual…
+    const { residual } = balanceOf(view, types.vacation);
+    expect((residual.remainingMinutes as number) - residual.plannedMinutes).toBeLessThan(0);
     // …but nine months of work will have granted far more than ten days by December.
     expect(view.overdrawn).toEqual([]);
   });

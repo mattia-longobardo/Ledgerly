@@ -763,7 +763,7 @@
      "typeId": "<id-31>",
      "residual": {
       "basis": "payslip",
-      "remainingMinutes": 1660,
+      "remainingMinutes": 3100,
       "takenMinutes": 0,
       "plannedMinutes": 1440,
       "snapshotPeriod": "2031-04-01",
@@ -849,7 +849,7 @@
      "typeId": "<id-32>",
      "residual": {
       "basis": "payslip",
-      "remainingMinutes": 1720,
+      "remainingMinutes": 1960,
       "takenMinutes": 0,
       "plannedMinutes": 240,
       "snapshotPeriod": "2031-04-01",
