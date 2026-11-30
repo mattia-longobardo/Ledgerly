@@ -43,7 +43,7 @@ migrations are in `drizzle/`), `packages/api-contract` (the zod primitives of th
 ## Commands
 
 `make help` lists them: `make lint` (format check, ESLint, cleanliness, type check), `make test` (unit tests),
-`make ci` (install, lint and test: what GitHub Actions runs) and `make deploy ID=<release id>`
+`make ci` (install, lint and test, run locally) and `make deploy ID=<release id>`
 (`scripts/release.sh`). The other suites and when they run: [`docs/testing.md`](docs/testing.md).
 
 ## Documentation
