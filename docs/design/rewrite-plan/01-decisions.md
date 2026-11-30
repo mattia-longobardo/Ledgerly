@@ -73,7 +73,7 @@ ST-25, ST-26, ST-27 (stessa sezione), ora decisioni H22-H24. Cosa si toglie nel 
 
 | ID | Decisione | Sostituisce | Rilascio |
 |---|---|---|---|
-| H24 | **ST-25: cancellazione in N6.** I file dei documenti di Cometa già salvati e le loro righe `documents` si cancellano nel rilascio N6. Le operazioni e i valori già letti restano dati del fondo. Prima: dump del database e copia dei file in `projects/ledgerly-dumps/`, con una prova di ripristino. La cancellazione è un passo separato di N6, dopo la prova SN7, con l'OK di Mattia sul SHA (`git-policy` §6 #1 e #2). Rollback: ripristino dalla copia | L'ipotesi ST-25 e il suo default (archiviati fino a R5f); l'alternativa «nessuna cancellazione» | N6 |
+| H24 | **ST-25: cancellazione in N6.** I file dei documenti di Cometa già salvati e le loro righe `documents` si cancellano nel rilascio N6. Le operazioni e i valori già letti restano dati del fondo. Prima: dump del database e copia dei file in `projects/ledgerly-dumps/`, con una prova di ripristino. La cancellazione è un passo separato di N6, dopo la prova SN7, con l'OK di Mattia sul SHA (`deploy-policy` "Criteria that need Mattia's OK" #1 e #2). Rollback: ripristino dalla copia | L'ipotesi ST-25 e il suo default (archiviati fino a R5f); l'alternativa «nessuna cancellazione» | N6 |
 
 Dettaglio del passo: [`11-standardization.md`](11-standardization.md) §11.2.4, passo A4.
 
@@ -158,7 +158,7 @@ Le tre proposte rinviate dalla fase A, tutte con l'opzione A (Mattia, 19/11/2026
 
 ### Limite di `/api/v1` per la sessione del web (decisione del 19/11/2026)
 
-Perimetro di PERS-455 confermato dall'orchestratore il 19/11/2026; OK di Mattia sullo SHA prima del merge (git-policy §6 #4).
+Perimetro di PERS-455 confermato dall'orchestratore il 19/11/2026; OK di Mattia sullo SHA prima del merge (deploy-policy "Criteria that need Mattia's OK" #4).
 
 | ID | Decisione | Sostituisce | Rilascio |
 |---|---|---|---|
@@ -194,7 +194,7 @@ Richiesta di Mattia del 17/11/2026; risposta «ok default» alle 6 domande della
 Mattia ha letto il rapporto sui test (misure, duplicati, legacy, parallelismo, 21 azioni) e ha risposto: «ok pacchetto
 più tutte quelle aggiuntive». Il pacchetto consigliato e le azioni aggiuntive sono approvati; le due azioni che il
 rapporto sconsiglia (seed dei soli utenti necessari, unit senza isolamento) no. La regola operativa è nella skill
-`test-policy` (§6) e in [`../../testing.md`](../../testing.md); i gate sono in [`03-releases.md`](03-releases.md) §3.1.
+`test-policy` ("Release: test only the changed modules") e in [`../../testing.md`](../../testing.md); i gate sono in [`03-releases.md`](03-releases.md) §3.1.
 
 | ID | Decisione | Sostituisce | Rilascio |
 |---|---|---|---|

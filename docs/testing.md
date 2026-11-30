@@ -2,7 +2,7 @@
 
 A release tests the parts that it changed, not the whole application. This page says which tests a
 changed file starts, and when each of them runs. The rules come from the workspace skill
-`test-policy` (§1, §4, §6) and from the gates of the rewrite plan
+`test-policy` ("Choose the checks from the work diff", "Write modular tests", "Release: test only the changed modules") and from the gates of the rewrite plan
 ([`design/rewrite-plan/03-releases.md`](design/rewrite-plan/03-releases.md) §3.1).
 
 ## The short version
@@ -202,7 +202,7 @@ midway can leave data on its user: run `seed` again before the next try.
 - **The image is built one time.** `preview-on-test.sh build` writes the commit on the image when
   the tree is clean. `scripts/release.sh` starts that image for the same commit and builds
   nothing; with no such image it builds the application as before. Remove `ledgerly:preview`
-  after the release (`git-policy` §10).
+  after the release (`deploy-policy` "Docker cleanup").
 
 ### `@smoke` and `@site`
 

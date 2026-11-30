@@ -197,7 +197,7 @@ fatti dopo il rilascio serve il dump `n6.dump`. Fino al passo A4, N6 non tocca l
 Cometa: l'immagine `pre-n6` li legge e li carica come prima.
 
 **Passo A4: cancellazione dei documenti di Cometa (decisione ST-25, H24).** La cancellazione è irreversibile senza la
-copia. Per questo è un passo separato di N6: commit, deploy e OK di Mattia propri (`git-policy` §6 #1 e #2).
+copia. Per questo è un passo separato di N6: commit, deploy e OK di Mattia propri (`deploy-policy` "Criteria that need Mattia's OK" #1 e #2).
 
 1. Condizione: A1 e A2 sono in produzione e stabili. La prova SN7 è uguale prima e dopo N6.
 2. Dump del database e copia dei file dei documenti di Cometa in `projects/ledgerly-dumps/`

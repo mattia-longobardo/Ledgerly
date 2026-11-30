@@ -1,6 +1,6 @@
 // Users and settings · security (rewrite plan R2, 07-apps.md §7.3): the person's sessions, Client
 // APIs and connected apps. Behind the scope `security`, which no self-registered client can ask for
-// and which exists only with the change of the authorization server (git-policy §6 #4): today
+// and which exists only with the change of the authorization server (deploy-policy "Criteria that need Mattia's OK" #4): today
 // nothing under `/api/v1` mints or revokes a credential.
 import { z } from "zod";
 import { defineRoute } from "../route";

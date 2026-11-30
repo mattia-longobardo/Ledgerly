@@ -153,7 +153,7 @@ flowchart LR
 4. **Controllo nel gate.** Un test legge le migrazioni nuove del rilascio e fallisce se trova `DROP`, `RENAME`, `ALTER … TYPE`, `SET NOT NULL` o un `DELETE`/`UPDATE` senza `WHERE`, salvo un'eccezione scritta nel piano (N2 e R5f). Eccezione in più, scritta qui: **un check allargato**. Sostituire un check con uno che accetta tutti i valori di prima più valori nuovi (N6: `rule`) o con un check di formato (vocabolari aperti, regola M13) è compatibile con l'immagine precedente. Il test lo ammette solo se la migrazione crea il check nuovo nella stessa transazione.
 5. **Prova di rollback.** Per ogni rilascio con migrazione: sul database di test, applica le migrazioni nuove, avvia l'immagine `pre-<id>`, esegui gli integration test di quella immagine.
 6. **Modifiche ai dati**: sempre con `WHERE`, sempre in una transazione, sempre con il conteggio delle righe toccate nel commento di deploy. Dump prima.
-7. **Rimozioni**: solo in N2 (una chiave unica) e in R5f. N6 e R5g non rimuovono nulla dallo schema: lasciano il vecchio fermo (N6) o ancora scritto (R5g). OK di Mattia sul SHA (`git-policy` §6 #1). Eccezione scritta qui: **il passo A4 di N6** cancella le righe e i file dei documenti di Cometa (decisione ST-25). Non tocca lo schema. Vuole dump, copia dei file, prova di ripristino e un OK suo sul SHA (`git-policy` §6 #1 e #2).
+7. **Rimozioni**: solo in N2 (una chiave unica) e in R5f. N6 e R5g non rimuovono nulla dallo schema: lasciano il vecchio fermo (N6) o ancora scritto (R5g). OK di Mattia sul SHA (`deploy-policy` "Criteria that need Mattia's OK" #1). Eccezione scritta qui: **il passo A4 di N6** cancella le righe e i file dei documenti di Cometa (decisione ST-25). Non tocca lo schema. Vuole dump, copia dei file, prova di ripristino e un OK suo sul SHA (`deploy-policy` "Criteria that need Mattia's OK" #1 e #2).
 
 ## 6.3 Dump dei rilasci
 
@@ -169,7 +169,7 @@ Percorso confermato da Mattia con l'OK al piano del 14/11/2026 (decisione I1).
 | Verifica | `pg_restore --list` dopo il dump. Per R5f e per il passo A4 di N6: ripristino di prova in un database temporaneo, cancellato dopo. Per il passo A4 anche: numero e impronte dei file copiati uguali a quelli dell'archivio; numero delle righe `documents` dei tipi `cometa_*` nel database ripristinato uguale alla produzione |
 | Conservazione | Gli ultimi 5 rilasci con dump. Il dump del rilascio in produzione e del precedente non si cancellano mai. Il dump di R5f, e il dump con la copia dei file del passo A4 di N6, restano finché Mattia non dice di toglierli |
 | Chi cancella | L'agente del filone server, alla fine di un deploy riuscito, con l'elenco di ciò che toglie nel commento di deploy |
-| Immagini `pre-*` | Stessa finestra: le ultime 5. La pulizia Docker di `git-policy` §10 non le tocca finché un rollback è possibile |
+| Immagini `pre-*` | Stessa finestra: le ultime 5. La pulizia Docker di `deploy-policy` "Docker cleanup" non le tocca finché un rollback è possibile |
 | Segreti | Il dump contiene credenziali cifrate e dati personali: non esce dal server, non entra in allegati o commenti |
 
 Il backup giornaliero dell'app (`database-backup`, su Silo `ledgerly/backups/`) resta com'è: è un'altra cosa.

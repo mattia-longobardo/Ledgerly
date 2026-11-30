@@ -562,7 +562,7 @@ describe("the schedule of a bank's connection", () => {
   });
 });
 
-// R3 parity of the writes that need the browser's session (03-releases.md §R3, criterion 11; §6 #4):
+// R3 parity of the writes that need the browser's session (03-releases.md §R3, criterion 11; `deploy-policy` #4):
 // a Client API and the access to a bank. What the Server Action's use case answered is what the route answers.
 describe("the writes made inside the person's session", () => {
   it("makes a Client API, answers its secret once, and refuses what the action refused", async () => {

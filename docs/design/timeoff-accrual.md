@@ -111,7 +111,7 @@ Scartata: **maturazione inserita a mano per mese**. Ripete un dato che la busta 
 
 Costo accettato: l'avviso di superamento cambia ritmo. È una decisione scritta (domanda D5).
 
-**Rilascio: dopo N5, in fase A**, come rilascio proprio (`N5.1 · Time Off: maturazione`). Motivi: nessuna migrazione e nessun criterio §6; il pannello di N5 ha già la riga «residuo prima → dopo» dove entra U2; la funzione serve ora per pianificare il 2027. In R2 (timeoff) la formula passa nella riscrittura con `residual()`: una funzione pura e una funzione di contratto in più. Vincolo: la logica va in un file nuovo, perché `timeoff/rules.ts` è già nella lista dei file da dividere e i controlli di modularità di N0 non devono peggiorare.
+**Rilascio: dopo N5, in fase A**, come rilascio proprio (`N5.1 · Time Off: maturazione`). Motivi: nessuna migrazione e nessun criterio di `deploy-policy`; il pannello di N5 ha già la riga «residuo prima → dopo» dove entra U2; la funzione serve ora per pianificare il 2027. In R2 (timeoff) la formula passa nella riscrittura con `residual()`: una funzione pura e una funzione di contratto in più. Vincolo: la logica va in un file nuovo, perché `timeoff/rules.ts` è già nella lista dei file da dividere e i controlli di modularità di N0 non devono peggiorare.
 
 Alternativa: farla in R2. Meno codice da portare, ma la funzione arriva dopo tutta la fase A.
 

@@ -1,5 +1,5 @@
 // Users and settings · security and people (rewrite plan R2): behind the scopes `security` and
-// `admin`, which only the first-party clients will be granted (git-policy §6 #4): until then every
+// `admin`, which only the first-party clients will be granted (deploy-policy "Criteria that need Mattia's OK" #4): until then every
 // token is answered 403. A Client API is made inside the person's session (Better Auth): the cookie
 // of the call is the session, as it was for the Server Action.
 import type { Hono } from "hono";

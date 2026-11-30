@@ -600,7 +600,7 @@ describe("parity of users and settings: route = MCP tool", () => {
 });
 
 describe("the routes of security, people and server, behind a guard that lets the person through", () => {
-  // No token has the scopes yet (git-policy §6 #4): the handlers are proved with a guard of the test.
+  // No token has the scopes yet (deploy-policy "Criteria that need Mattia's OK" #4): the handlers are proved with a guard of the test.
   const as = (ctx: Ctx) =>
     apiRoutes({
       ...adapters,

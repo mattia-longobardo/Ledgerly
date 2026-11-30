@@ -57,7 +57,7 @@ flowchart TB
 | Dipendenze ammesse e vietate di ogni pacchetto e di ogni modulo | [`10-modularity.md`](10-modularity.md) §10.2 e §10.3. Il gate G4 le impone |
 | Un plugin importa solo `plugin-contract` | Stesso test |
 | File comuni | `package.json` di radice, `package-lock.json`, `messages/*.json`: modifiche piccole, un commit dedicato, rebase prima del push. Le chiavi di traduzione sono del filone client; il filone server chiede le chiavi che gli servono |
-| Un solo scrittore per branch | `git-policy` §3. Il filone client lavora su `main`; le PR sono solo del filone server, una per volta |
+| Un solo scrittore per branch | `git-policy` "Work on branch + PR". Il filone client lavora su `main`; le PR sono solo del filone server, una per volta |
 | Deploy uno per volta | Lock `/var/lock/deploy-ledgerly.lock`. Lo fa solo il filone server, anche per i commit del filone client |
 
 ## 8.3 Ordine del lavoro
@@ -74,7 +74,7 @@ flowchart TB
 
 Regole di sincronizzazione:
 
-1. Ogni filone fa `git fetch` e `rebase origin/main` prima di ogni push (`git-policy` §2).
+1. Ogni filone fa `git fetch` e `rebase origin/main` prima di ogni push (`git-policy` "Work on main").
 2. Il filone client non parte su un modulo prima che il suo passo R2 sia in produzione.
 3. Una modifica al contratto dopo l'approvazione è additiva. Se non può esserlo, il filone server avvisa l'orchestratore, che ferma il filone client su quel modulo.
 4. Il filone client consegna in `in_review`; il deploy è una sotto-issue del filone server, con l'elenco dei commit da portare in produzione.
@@ -148,8 +148,8 @@ issue to blocked, and stop. The Homelab Homeserver Dev makes that change.
 # Git
 - Follow the git-policy skill. Commit on main in small commits; each commit
   keeps the tests green and production behavior unchanged.
-- Never open a branch or a PR without a git-policy §6 criterion. If your diff
-  touches a §6 criterion, stop and report it: that work belongs to the server
+- Never open a branch or a PR without a deploy-policy "Criteria that need Mattia's OK" criterion. If your diff
+  touches a `deploy-policy` criterion, stop and report it: that work belongs to the server
   stream.
 - Rebase on origin/main before each push.
 
@@ -204,7 +204,7 @@ L'orchestratore verifica, in ordine:
 5. **Comportamento invariato:** `assertions-diff` senza differenze; fotografia dei numeri «prima» = «dopo»; risposte di
    riferimento uguali; e2e verdi.
 6. **Criteri di accettazione** del rilascio, uno per uno, con l'evidenza.
-7. Valutazione `git-policy` §6 sul diff, scritta dallo sviluppatore.
+7. Valutazione `deploy-policy` "Criteria that need Mattia's OK" sul diff, scritta dallo sviluppatore.
 
 Un punto negativo o senza evidenza riporta il lavoro all'autore. L'orchestratore può rilanciare un comando di gate in
 sola lettura per controllare un esito.
@@ -220,7 +220,7 @@ sicurezza. I finding diventano correzioni con il loro rilascio.
 | Perché | Due filoni non possono usare insieme `ledgerly_test`: gli integration test lo ricreano |
 | Chi lo usa | Solo il filone client: integration test e anteprima locale (`scripts/preview-on-test.sh`) |
 | Come | `scripts/test-integration.sh` e l'anteprima leggono il nome del database da una variabile; default `ledgerly_test` |
-| Quando si crea | Con il secondo agente, all'inizio di R2. Lo crea Homelab Homeserver Dev. È una modifica a un servizio condiviso (`git-policy` §6 #6): un OK di Mattia sul comando, e una riga in `/home/mattia/docker/AGENTS.md` |
+| Quando si crea | Con il secondo agente, all'inizio di R2. Lo crea Homelab Homeserver Dev. È una modifica a un servizio condiviso (`deploy-policy` "Criteria that need Mattia's OK" #6): un OK di Mattia sul comando, e una riga in `/home/mattia/docker/AGENTS.md` |
 | Quando si toglie | Con il secondo agente, a fine sviluppo. Contiene solo dati di prova: nessun dump |
 | Produzione | Nessun effetto: `ledgerly` non è toccato |
 
@@ -229,7 +229,7 @@ sicurezza. I finding diventano correzioni con il loro rilascio.
 | Quando | Cosa approva |
 |---|---|
 | Dato il 14/11/2026 | Questo piano e le ipotesi di [`09-risks.md`](09-risks.md) §9.3 |
-| Ogni rilascio con un criterio §6 | Il singolo SHA, prima del deploy |
+| Ogni rilascio con un criterio di `deploy-policy` | Il singolo SHA, prima del deploy |
 | Ogni decisione di prodotto non scritta qui | Prima dello sviluppo |
 | Ogni eccezione alle priorità: velocità che costa modularità o leggibilità ([`10-modularity.md`](10-modularity.md) §10.9.3) | Prima del commit |
 | Ogni numero che cambia fuori dalle decisioni D1-D11 | Prima del commit che lo cambia |

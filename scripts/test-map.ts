@@ -1,4 +1,4 @@
-// scripts/test-map.ts — which tests a changed file starts (docs/testing.md; `test-policy` §1, §4, §6).
+// scripts/test-map.ts — which tests a changed file starts (docs/testing.md; `test-policy` "Choose the checks from the work diff", "Write modular tests", "Release: test only the changed modules").
 //
 // The map is data: `MODULES` (changed files → module → its integration tests, its E2E flows and the
 // modules that use it), `FLOWS` (one E2E flow → its folder `tests/e2e/<flow>/`: the specs of its
@@ -825,7 +825,7 @@ export const MODULES: Module[] = [
   })),
 ];
 
-/** Shared code: a changed file here starts the full suite (`test-policy` §3, point 2). */
+/** Shared code: a changed file here starts the full suite (`test-policy` "Fixed rules", point 2). */
 export const CRITICAL: { files: string[]; why: string }[] = [
   {
     why: "build, runtime and test configuration",

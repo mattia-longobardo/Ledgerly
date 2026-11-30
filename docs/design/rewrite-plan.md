@@ -170,12 +170,12 @@ N6, R5g e il secondo passo di R5d sono della revisione sulla standardizzazione: 
 **Nota del 16/11/2026 (H50).** I «moduli attivabili» di R5a sono la sezione Addons (H52):
 [`13-plugins-addons.md`](rewrite-plan/13-plugins-addons.md). Le righe N1 e R5c non cambiano (H51).
 
-I numeri `#n` sono i criteri di `git-policy` §6. Dettaglio di ogni rilascio: [`03-releases.md`](rewrite-plan/03-releases.md).
+I numeri `#n` sono i criteri di `deploy-policy` "Criteria that need Mattia's OK". Dettaglio di ogni rilascio: [`03-releases.md`](rewrite-plan/03-releases.md).
 
 ## OK richiesti a Mattia
 
 1. **Questo piano.** Sblocca N0. Dato il 14/11/2026.
-2. **Un OK per ogni rilascio con un criterio §6**, sul singolo SHA, prima del deploy (colonna «OK di Mattia»).
+2. **Un OK per ogni rilascio con un criterio di `deploy-policy`**, sul singolo SHA, prima del deploy (colonna «OK di Mattia»).
 3. **Le ipotesi da confermare** di [`09-risks.md`](rewrite-plan/09-risks.md) §9.3. Confermate il 14/11/2026 con il default
    scritto lì: ora sono decisioni ([`01-decisions.md`](rewrite-plan/01-decisions.md) §1.0, H7-H11).
 4. **Passi che solo Mattia può fare:** applicazione Enable Banking di tipo Production e accesso alla banca (N1); chiave

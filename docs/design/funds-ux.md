@@ -350,7 +350,7 @@ Totale: **~6 giorni**. API e MCP non hanno endpoint dei fondi: nessuna modifica.
 `fundsView`, quindi F1 e F5 controllano anche loro.
 
 **Rilascio.** Mai due grafiche, come ha deciso Mattia su Investments, ma senza ramo di integrazione: `git-policy`
-§1 e §2 lo escludono perché il diff non tocca un criterio §6. F1 va su `main` con un suo deploy. F2–F4 vanno su
+"main or branch?" e "Work on main" lo escludono perché il diff non tocca un criterio di `deploy-policy`. F1 va su `main` con un suo deploy. F2–F4 vanno su
 `main` come componenti nuovi non collegati, senza cambiare la produzione. L'ultimo commit collega le pagine e
 toglie la UI vecchia, con un solo deploy.
 

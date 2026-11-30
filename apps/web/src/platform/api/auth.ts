@@ -155,7 +155,7 @@ export function withToken(scope: ContractScope): MiddlewareHandler<ApiEnv> {
       c.header("Retry-After", String(verdict.retryAfter));
       return fail(c, "rate_limited");
     }
-    // `security` and `admin` are granted to no token yet (git-policy §6 #4); the session has them.
+    // `security` and `admin` are granted to no token yet (deploy-policy "Criteria that need Mattia's OK" #4); the session has them.
     if (!identity.scopes.some((granted) => granted === scope)) {
       challenge(c, { error: "insufficient_scope", scope });
       return fail(c, "forbidden");

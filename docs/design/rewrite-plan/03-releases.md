@@ -4,10 +4,10 @@ Indice del piano: [`../rewrite-plan.md`](../rewrite-plan.md). Niente date: solo 
 
 ## 3.1 Regole comuni a ogni rilascio
 
-**Git** (`git-policy` §1, §2, §3, §6):
+**Git** (`git-policy` "main or branch?", "Work on main", "Work on branch + PR"; `deploy-policy` "Criteria that need Mattia's OK"):
 
 - Default: commit diretti su `main`, piccoli, ognuno con i test verdi e senza cambi di comportamento in produzione.
-- Branch + PR solo se il diff tocca un criterio §6. La colonna «Git» di ogni rilascio dice il criterio atteso; la
+- Branch + PR solo se il diff tocca un criterio di `deploy-policy`. La colonna «Git» di ogni rilascio dice il criterio atteso; la
   valutazione vera si fa sul diff, prima del push.
 - Un solo branch e una sola PR aperti per volta. Con i due filoni (da R2) il filone client lavora su `main`; solo il
   filone server apre PR, una per volta.
@@ -51,7 +51,7 @@ loro controllo è «non peggiora»: nessuna violazione nuova rispetto alle liste
 ogni migrazione è compatibile con l'immagine precedente ([`06-data.md`](06-data.md) §6.2). Il dump si ripristina solo
 se una modifica ai dati è sbagliata.
 
-**OK di Mattia:** sul singolo SHA, per ogni rilascio con un criterio §6. La richiesta contiene criterio, cosa cambia,
+**OK di Mattia:** sul singolo SHA, per ogni rilascio con un criterio di `deploy-policy`. La richiesta contiene criterio, cosa cambia,
 piano di recupero, SHA e comando.
 
 ---
@@ -242,7 +242,7 @@ altri dati del conto.
 | Rollback | Immagine `pre-n5` |
 | Test e gate | G1, G2, G3, G6 (`a11y`, `keyboard`, mobile a 400 px), G7, G8. Unit: giorni esclusi, sostituzioni, residuo. Integration: un intervallo scrive tutte le righe o nessuna |
 | Criteri di accettazione | 1) Ogni azione ha un controllo visibile. 2) Cella del giorno ≥ 40 px su mobile. 3) Nessuna scrittura prima di «Conferma». 4) I residui sono uguali a prima a parità di giorni. 5) La sync con Trek funziona come prima; un giorno ROL arriva a Trek senza aspettare la sync successiva. 6) Nessun nome di tipo di assenza scritto nel pannello: i tipi arrivano dall'elenco |
-| OK di Mattia | No (nessun criterio §6 atteso) |
+| OK di Mattia | No (nessun criterio di `deploy-policy` atteso) |
 | Dipende da | N0. Indipendente da N1-N4: si può fare mentre N1 aspetta la banca vera |
 | Dimensione | M |
 
@@ -261,7 +261,7 @@ Fuori dal piano originale: richiesta di Mattia del 14/11/2026, dopo N5. Analisi 
 | Rollback | Immagine `pre-n5-1` |
 | Test e gate | G1, G2, G3, G4, G6 (`timeoff`, `a11y`, `keyboard`, mobile a 400 px, nei due temi), G7, G8, G9. Unit: ritmo, previsto a una data, cambio di anno, avviso. Integration: ritmo da due buste paga, anno senza buste paga, utente senza buste paga in un anno futuro |
 | Criteri di accettazione | 1) Le schede mostrano la maturazione mensile e il previsto al 31/12, con il ritmo delle buste paga. 2) Il pannello mostra il previsto alla data dell'assenza; un valore negativo si vede e si conferma. 3) Senza buste paga: dotazione ÷ 12, con etichetta che lo dice. 4) I residui (`residual()`) sono uguali a prima: la fotografia dei numeri differisce solo nell'avviso di superamento (D5). 5) Un utente senza buste paga e un anno futuro non danno errori. 6) `npm run perf` dà lo stesso esito in 3 esecuzioni di seguito |
-| OK di Mattia | No (nessun criterio §6 atteso). Le decisioni D1-D7 sono del 14/11/2026 |
+| OK di Mattia | No (nessun criterio di `deploy-policy` atteso). Le decisioni D1-D7 sono del 14/11/2026 |
 | Dipende da | N5. Indipendente da N1-N4 e da N6 |
 | Dimensione | M |
 
@@ -283,7 +283,7 @@ Revisione sulla standardizzazione, approvata da Mattia il 14/11/2026. Dettaglio:
 | Test e gate | G1-G9. Prove «stessi numeri» SN1-SN7 ([`11-standardization.md`](11-standardization.md) §11.2.4): fotografia prima e dopo in produzione; parità della copia dentro la migrazione (la migrazione fallisce se conteggio o somme sono diversi); `fundFlows` = `pacFlows` campo per campo; commissioni di Cometa sui 14 periodi maturati; file di riferimento dei calcoli approvati; patrimonio; operazioni e valori già letti dai documenti. Prova di rollback sul database di test con l'immagine `pre-n6`. Passo A4: prova di ripristino del dump e della copia dei file prima della cancellazione; SN7 prima e dopo la cancellazione. Integration: un fondo nuovo senza modello non ha righe di scadenza e di commissione; una voce di busta paga va a un solo fondo; due esecuzioni del job non creano due operazioni; `POST /imports` con un tipo `cometa_*` non salva un file (decisione ST-26); la riconciliazione legge le operazioni registrate, senza documenti. E2E: procedura a 4 passi, dettaglio dei 2 fondi a 400 e 1440 px, nei due temi; nessun riquadro «Deducibile» e nessun import di documenti |
 | Criteri di accettazione | 1) Nessun ramo sul tipo del fondo in pagine, query e servizi: 0 usi di `funds.type` fuori dalla migrazione. 2) Un fondo pensione nuovo si crea dall'interfaccia, con sorgenti e commissioni, senza codice e senza una pagina nuova. 3) Fondo senza Payroll: contributi e valori a mano. 4) Cometa: fotografia dei numeri uguale byte per byte; il «Deducibile» non entra nel confronto (X1). 5) Fideuram: valore, versato, commissioni, guadagno e rendimento uguali; cambia solo X2 (gruppo del conto). 6) Patrimonio totale uguale su Overview, somma dei conti, `GET /summary`, `get_summary`. 7) Nessuna tariffa, scadenza o fonte di un gestore nel codice del modulo: stanno nei dati del fondo o in un modello. 8) Nessuna scrittura nel database a ogni lettura di un fondo. 9) La parola «PAC» non compare nei testi di Funds. 10) Il rollback di prova riporta la fotografia dei numeri di prima. 11) La lista nota di M12 è nel repo e non contiene voci nuove. 12) Nessun riquadro e nessun calcolo «Deducibile»: 0 usi di `deductib` in `src` e in `messages`. 13) Nessun caricamento e nessun lettore di documenti nei fondi: 0 rotte, azioni, pagine e job. Le operazioni e i valori già letti restano, con gli stessi numeri (SN7). 14) Dopo il passo A4: 0 file nelle cartelle di Cometa dell'archivio S3 e 0 righe `documents` dei tipi `cometa_*`; numeri del fondo Cometa invariati (SN1, SN7) |
 | Eccezioni dichiarate a «comportamento invariato» | X1: il riquadro «Deducibile» e il suo calcolo non esistono più, per ogni fondo (H18). X2: il conto di Fideuram passa al gruppo pensione; il subtotale cambia, il patrimonio no. X3: nell'export `kind` vale `pension` per ogni fondo. Ognuna con un commit separato e un test |
-| OK di Mattia | Sì, sul SHA. ST-1, ST-10, ST-11, ST-12, ST-16, ST-17, ST-18, ST-26: decisioni del 14/11/2026, con il default. ST-25: decisione del 14/11/2026 (H24). Il passo A4 ha un OK suo, sul suo SHA, dopo la prova SN7 e la prova di ripristino (`git-policy` §6 #1 e #2) |
+| OK di Mattia | Sì, sul SHA. ST-1, ST-10, ST-11, ST-12, ST-16, ST-17, ST-18, ST-26: decisioni del 14/11/2026, con il default. ST-25: decisione del 14/11/2026 (H24). Il passo A4 ha un OK suo, sul suo SHA, dopo la prova SN7 e la prova di ripristino (`deploy-policy` "Criteria that need Mattia's OK" #1 e #2) |
 | Dipende da | N0 (fotografia dei numeri). Ultimo della fase A: parte dopo N5. Indipendente da N1-N4 |
 | Dimensione | L |
 
@@ -362,7 +362,7 @@ Dettaglio del refactor: [`05-refactor.md`](05-refactor.md).
 | Rollback | Immagine `pre-r0` |
 | Test e gate | G1-G9. Tutti i test esistenti passano senza modifiche alle asserzioni. Fotografia dei numeri uguale byte per byte |
 | Criteri di accettazione | **Priorità 1, modularità.** 1) Ogni pacchetto ha le sole dipendenze di [`10-modularity.md`](10-modularity.md) §10.2: 0 violazioni di M1 e M6 per `domain` e `api-contract`. 2) Ogni modulo ha un `index.ts` con soli export nominati e il suo file di riferimento (M7). 3) 0 import profondi: `apps/web` e ogni modulo importano un altro modulo solo dal suo `index.ts` (M3). 4) 0 cicli tra pacchetti; i cicli tra moduli sono solo quelli della lista nota, non più lunga di quella di N0 (M4). 5) 0 import tra moduli fuori dalla matrice, salvo la lista nota (M2). 6) Un plugin importa solo `plugin-contract` (M9). 7) Righe duplicate non superiori alla misura di N0; le strutture doppie delle primitive (`civilDate`, decimali, date, guardia admin, `buildCtx`) hanno 1 dichiarazione (M11). **Priorità 2, pulizia.** 8) Regole Q1-Q10 nel gate; ogni lista nota è scritta nel repo e non più lunga della misura iniziale. 9) Le voci «residuo» dell'audit senza effetto sullo schema sono chiuse: 0 export senza uso. 10) I file grandi elencati in [`05-refactor.md`](05-refactor.md) §5.3 sono fuori dalla lista di Q6. **Priorità 3, prestazioni.** 11) Nessuna misura di G9 peggiora di oltre il 10%; il numero di query per vista è uguale. **Comportamento invariato.** 12) Test esistenti verdi; `assertions-diff` senza differenze. 13) Fotografia dei numeri uguale byte per byte; risposte di riferimento di API e MCP uguali. 14) L'immagine parte, applica 0 migrazioni, gli e2e completi passano senza modifiche alle attese |
-| OK di Mattia | No (nessun criterio §6 atteso; la valutazione sul diff lo conferma) |
+| OK di Mattia | No (nessun criterio di `deploy-policy` atteso; la valutazione sul diff lo conferma) |
 | Dipende da | N4, N5, N6 |
 | Dimensione | M |
 
@@ -410,7 +410,7 @@ Dettaglio del refactor: [`05-refactor.md`](05-refactor.md).
 | Rollback | Immagine `pre-r3-<modulo>` a ogni passo di modulo |
 | Test e gate | G1-G9 a ogni passo. Parità per modulo prima della cancellazione: valore della pagina vecchia = valore della pagina nuova. E2E completi del modulo, `a11y` nei due temi a 400 e 1440 px. Pagina di riferimento dei componenti. Build statica del pacchetto delle schermate dentro l'involucro Android di prova (da C0) |
 | Criteri di accettazione | **Priorità 1, modularità.** 1) `packages/ui` importa solo `react`, `design-tokens`, `api-client` e i tipi di `api-contract`: 0 import di `next/*` e di `domain` (M1, M6; oggi 19 import di Next e 5 di `@/platform` in `src/ui`). 2) 0 file `"use server"` di dominio (oggi 21) e 0 Server Component che leggono dati nelle schermate (oggi 61 file) (M10). 3) Nessun client calcola totali, P&L, rendimenti o conversioni: ogni numero mostrato è un campo dell'API. 4) 0 voci dell'audit dell'interfaccia di tipo duplicato aperte per il modulo; a fine R3: 0 tabelle scritte due volte (oggi 28), ogni componente condiviso di `audit-ui.md` §16 ha 1 dichiarazione. 5) 0 componenti condivisi dentro la cartella di una route. **Priorità 2, pulizia.** 6) Liste note di Q6-Q8 vuote per `packages/ui` e `apps/web` (oggi 19 file componente oltre 400 righe). 7) 0 valori Tailwind arbitrari fuori da `design-tokens` (oggi 364), salvo una lista di eccezioni scritta. 8) 0 chiavi di traduzione senza uso; una chiave mancante blocca la build. **Priorità 3, prestazioni.** 9) Le voci P3 dell'interfaccia sono chiuse (UI-ACC-7, UI-TOF-2, UI-PAY-1). 10) Il peso del JavaScript iniziale di ogni schermata è misurato e non cresce da un passo al successivo; i tempi delle rotte restano entro il 10%. **Comportamento invariato.** 11) Parità per modulo: valore della pagina vecchia = valore della pagina nuova, prima della cancellazione. 12) E2E completi del modulo senza modifiche alle attese, `a11y` nei due temi a 400 e 1440 px. 13) Le schermate del modulo girano nel pacchetto statico. 14) 0 migrazioni |
-| OK di Mattia | No (nessun criterio §6 atteso) |
+| OK di Mattia | No (nessun criterio di `deploy-policy` atteso) |
 | Dipende da | R2 dello stesso modulo |
 | Dimensione | L |
 

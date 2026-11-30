@@ -14,7 +14,7 @@ import {
 } from "../scripts/test-map";
 import { commands, criticalTable, flowTable, mapTable, siteCommands } from "../scripts/test-select";
 
-// The map of docs/testing.md against the tree (`test-policy` §4): a file that is in no row, a test
+// The map of docs/testing.md against the tree (`test-policy` "Write modular tests"): a file that is in no row, a test
 // that no command starts and a module that is missing from a "Used by" are found here, not at a
 // release.
 

@@ -78,7 +78,7 @@ async function send(path: string, cookie: string, init: { method?: string; body?
 describe("Settings › Security, old page = new screen", () => {
   it("shows the same sessions, Client APIs and connected apps", async () => {
     const { userId, cookie } = await person();
-    // `POST /api-clients` comes with §6 #4: the client is made the way the Server Action makes it.
+    // `POST /api-clients` comes with `deploy-policy` #4: the client is made the way the Server Action makes it.
     await createApiClientWith(await getAuth(), new Headers({ cookie }), {
       name: "Script",
       scopes: ["read", "write"],

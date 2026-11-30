@@ -25,7 +25,7 @@ cancellati, apertura 0,33 USD al 02/11/2025, una voce "Costo di cambio" −43,56
 Binance nessun evento prima del taglio, 4 voci "Differenza di saldo" (−0,06 € il 15/11/2025, +0,08 € il
 19/11/2025, +0,01 € il 03/01/2026, −1,38 € il 10/05/2026).
 
-## Deploy (git-policy §7, `AGENTS.md`)
+## Deploy (deploy-policy "Deploy", `AGENTS.md`)
 
 ```sh
 flock -n /var/lock/deploy-ledgerly.lock -c '
