@@ -1,0 +1,73 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Piani · direzione A</title>
+<link rel="stylesheet" href="plans.css"></head><body><div class="app">
+<aside class="side"><div class="brand"><span class="logo">L</span>Ledgerly</div>
+<div class="navh">FINANCE</div><div class="nav"><i></i>Overview</div><div class="nav"><i></i>Accounts</div><div class="nav"><i></i>Expenses</div><div class="nav"><i></i>Budgets</div><div class="nav"><i></i>Funds</div><div class="nav on"><i></i>Investments</div><div class="nav"><i></i>Pockets</div><div class="nav"><i></i>Subscriptions</div></aside>
+<div class="main"><div class="top"><span class="icon" style="border:0">☰</span><span class="crumb">Investments / Directa / <b>Piani</b></span>
+<span class="sp"></span><span class="search">Search or jump to…</span><span class="icon">◐</span></div>
+<div class="content">
+<div class="row between"><div><div class="sm muted">Portafoglio manuale</div><h1>Directa</h1></div><span class="icon">⋯</span></div>
+<div class="tabs"><span>Panoramica</span><span>Posizioni</span><span>Attività</span><span class="on">Piani</span></div>
+
+<!-- 1. Scelta del piano: un piano alla volta, ?plan= nell'indirizzo -->
+<div class="row between">
+  <nav class="pills" aria-label="Piani">
+    <a class="pill on" aria-current="page">PAC ETF globale <span class="cnt" aria-label="1 da confermare">1</span></a>
+    <a class="pill">Oro fisico <span class="cnt" style="background:var(--warn)" aria-label="1 senza prezzo">!</span></a>
+    <a class="pill ended">Bond 2025 · concluso</a>
+  </nav>
+  <span class="btn">+ Nuovo piano</span>
+</div>
+
+<!-- 2. Il piano scelto -->
+<section class="card" aria-labelledby="plan-h">
+  <div class="ch"><div><div class="row" style="gap:8px"><h2 id="plan-h">PAC ETF globale</h2><span class="badge b-pos">Attivo</span></div>
+    <div class="sm muted">Ogni mese il giorno 5 · dal 5 gen 2026, senza fine</div></div>
+    <div class="row"><span class="btn">Modifica</span><span class="icon" aria-label="Altri comandi di PAC ETF globale">⋯</span></div></div>
+  <dl class="stats">
+    <div><dt>Importo per esecuzione</dt><dd>300,00 €</dd><dd class="n">Commissioni in più: 1,50 € a ordine</dd></div>
+    <div><dt>Prossima esecuzione</dt><dd>5 gen 2027</dd><dd class="n">Proposta dopo la chiusura</dd></div>
+    <div><dt>Resto per la prossima</dt><dd>4,12 €</dd><dd class="n">Non speso finora, si aggiunge</dd></div>
+    <div><dt>Addebito da</dt><dd>Conto Fineco</dd><dd class="n">Per trovare il movimento bancario</dd></div>
+  </dl>
+  <div class="mix">
+    <div class="comp" role="img" aria-label="Composizione: VWCE 70 %, EIMI 20 %, AGGH 10 %"><i style="width:70%;background:var(--c0)"></i><i style="width:20%;background:var(--c1)"></i><i style="width:10%;background:var(--c2)"></i></div>
+    <div style="margin-top:8px">
+      <div class="mixrow" style="grid-template-columns:minmax(0,1fr) 60px"><span class="name" style="font-weight:500"><span class="dot" style="background:var(--c0);border-radius:50%"></span>Vanguard FTSE All-World <span class="sub">VWCE</span></span><span class="r">70 %</span></div>
+      <div class="mixrow" style="grid-template-columns:minmax(0,1fr) 60px"><span class="name" style="font-weight:500"><span class="dot" style="background:var(--c1);border-radius:50%"></span>iShares Core MSCI EM <span class="sub">EIMI</span></span><span class="r">20 %</span></div>
+      <div class="mixrow" style="grid-template-columns:minmax(0,1fr) 60px"><span class="name" style="font-weight:500"><span class="dot" style="background:var(--c2);border-radius:50%"></span>iShares Global Aggregate Bond <span class="sub">AGGH</span></span><span class="r">10 %</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Esecuzioni del piano scelto -->
+<section class="card" aria-labelledby="runs-h">
+  <div class="ch"><h2 id="runs-h">Esecuzioni</h2><span class="sm muted">Le quote sono intere: il non speso passa alla prossima</span></div>
+  <table class="desktop-only">
+    <thead><tr><th>Data</th><th>Stato</th><th>Acquisti</th><th class="num">Speso</th><th class="num">Alla prossima</th><th>Movimento bancario</th><th><span style="position:absolute;left:-9999px">Comandi</span></th></tr></thead>
+    <tbody>
+      <tr class="open"><td><b>5 dic 2026</b></td><td><span class="badge b-acc">Da confermare</span></td><td>VWCE 2 · EIMI 1 · AGGH 1</td><td class="num">295,88 €</td><td class="num">8,24 €</td><td class="muted">—</td><td class="num"><span class="btn primary">Rivedi e conferma</span> <span class="btn ghost">Scarta</span></td></tr>
+    </tbody>
+    <tbody>
+      <tr><td colspan="7" class="sec">Storico</td></tr>
+      <tr><td>5 nov 2026</td><td><span class="badge b-pos">Registrata</span></td><td><details><summary>VWCE 2 · EIMI 1 · AGGH 1</summary><ul class="lines"><li>VWCE: 2 quote · 248,40 € · chiusura 124,20 € del 5 nov</li><li>EIMI: 1 quota · 33,62 €</li><li>AGGH: 1 quota · 5,46 €</li></ul></details></td><td class="num">287,48 €</td><td class="num">4,12 €</td><td><span class="badge b-pos">✓ Collegato</span> <span class="sm muted">6 nov · 291,98 €</span></td><td class="num"><a class="sm">Attività</a></td></tr>
+      <tr><td>5 ott 2026</td><td><span class="badge b-pos">Registrata</span></td><td>VWCE 2 · EIMI 1 · AGGH 1</td><td class="num">289,02 €</td><td class="num">8,40 €</td><td><span class="badge b-warn">Trovato</span> <span class="sm muted">7 ott · 293,52 €</span></td><td class="num"><span class="btn">Collega</span></td></tr>
+      <tr class="quiet"><td>5 set 2026</td><td><span class="badge b-neu">Scartata</span></td><td>Nessun acquisto</td><td class="num">—</td><td class="num">300,00 €</td><td>—</td><td></td></tr>
+      <tr><td>5 ago 2026</td><td><span class="badge b-pos">Registrata</span></td><td>VWCE 2 · EIMI 1 · AGGH 1</td><td class="num">294,10 €</td><td class="num">5,90 €</td><td><span class="sm muted">Nessun movimento trovato</span></td><td class="num"><a class="sm">Attività</a></td></tr>
+    </tbody>
+  </table>
+  <div class="mobile-only">
+    <div class="mrun" style="background:#f4fbfc"><div class="row between"><b>5 dic 2026</b><span class="badge b-acc">Da confermare</span></div>
+      <div class="sm">VWCE 2 · EIMI 1 · AGGH 1</div><div class="sm muted">Speso 295,88 € · alla prossima 8,24 €</div>
+      <div class="row"><span class="btn primary">Rivedi e conferma</span><span class="btn ghost">Scarta</span></div></div>
+    <div class="sec">Storico</div>
+    <div class="mrun" style="border-top:0"><div class="row between"><span>5 nov 2026</span><span class="badge b-pos">Registrata</span></div>
+      <div class="sm">VWCE 2 · EIMI 1 · AGGH 1</div><div class="sm muted">Speso 287,48 € · alla prossima 4,12 €</div><div class="sm"><span class="badge b-pos">✓ Collegato</span> 6 nov · 291,98 €</div></div>
+    <div class="mrun"><div class="row between"><span>5 ott 2026</span><span class="badge b-pos">Registrata</span></div>
+      <div class="sm muted">Speso 289,02 € · alla prossima 8,40 €</div><div class="row between"><span class="sm"><span class="badge b-warn">Trovato</span> 7 ott · 293,52 €</span><span class="btn">Collega</span></div></div>
+    <div class="mrun"><div class="row between"><span class="muted">5 set 2026</span><span class="badge b-neu">Scartata</span></div><div class="sm muted">Nessun acquisto · 300,00 € alla prossima</div></div>
+  </div>
+  <div class="foot"><span class="btn ghost">Mostra tutte le 11 esecuzioni</span></div>
+</section>
+<p class="ann">Mockup PERS-813 · direzione A · dati inventati</p>
+</div></div></div></body></html>
