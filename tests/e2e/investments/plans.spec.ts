@@ -119,6 +119,9 @@ test("to complete: «To do» opens the converted plan, and its amount saved clea
   await page.goto("/");
   await page.getByRole("link", { name: "A purchase plan has no amount yet. Type it." }).click();
   await expect(page).toHaveURL(/\/investments\/[0-9a-f-]+\/plans/);
+  // The pill says the plan waits for its amount; one plan at a time, it is opened from there.
+  await expect(pill(page, "Convertito")).toHaveAccessibleName(/Amount to type/);
+  await choosePlan(page, "Convertito");
   const card = planCard(page);
   await expect(card.getByRole("heading", { name: "Convertito", exact: true })).toBeVisible();
   await expect(card.getByTestId("plan-banner")).toContainText("Amount to type");

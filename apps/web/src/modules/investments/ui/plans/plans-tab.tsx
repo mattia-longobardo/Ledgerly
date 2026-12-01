@@ -34,7 +34,7 @@ function chosenPlan(list: readonly Plan[], wanted: string | null): Plan | null {
 
 const ORDER: Readonly<Record<Plan["state"], number>> = { active: 0, paused: 1, ended: 2 };
 
-/** The plans as pills: active, paused, then ended (quiet); a count of the executions waiting. */
+/** The plans as pills: active, paused, then ended (quiet); what waits: executions, or an amount to type. */
 function PlanPicker({ page, list, chosen }: { page: ServicePage; list: readonly Plan[]; chosen: string }) {
   const text = useTranslations("investments.plans");
   const sorted = [...list].sort((one, other) => ORDER[one.state] - ORDER[other.state]);
@@ -55,7 +55,9 @@ function PlanPicker({ page, list, chosen }: { page: ServicePage; list: readonly 
                     shown: "!",
                     label: text("waitingPrice", { count: plan.waitingPrice }),
                   }
-                : null;
+                : plan.amount === null && plan.state !== "ended"
+                  ? { tone: "bg-warn-bg text-warn", shown: "!", label: text("amountMissing") }
+                  : null;
           return (
             <li key={plan.id} className="shrink-0">
               <Link
