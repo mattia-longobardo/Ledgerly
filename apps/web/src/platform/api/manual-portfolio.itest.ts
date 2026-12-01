@@ -18,6 +18,10 @@ const { apiRoutes } = await import("@ledgerly/api");
 const { refreshPrices, searchInstruments } = await import("@ledgerly/domain/instruments");
 const { createAccount } = await import("@domain/modules/accounts/service");
 const { pricedMarkets, revalueAfterPrices, runDuePlans } = await import("@ledgerly/domain/investments");
+// The money in of a portfolio is a giroconto of its account (PERS-815): no deposit is typed in the module.
+const { typedFlow } = await import("../../../../../test/investments");
+const moneyIn = (accountId: string, cents: bigint) =>
+  typedFlow(alice, accountId, { kind: "deposit", on: todayOn, amountCents: cents });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the answers are read as JSON
 type Json = any;
@@ -104,14 +108,12 @@ describe("a manual portfolio on /api/v1", () => {
   it("keeps cash and positions, and never sells more than it holds", async () => {
     const accountId = await portfolio();
     const ops = `/investments/${accountId}/operations`;
-    // No money yet: a purchase is refused, and the client offers a deposit (D2).
+    // No money yet: a purchase is refused (D2); the money comes in as a giroconto of the account.
     expect(await send(alice, "POST", ops, buy("10", "100"))).toMatchObject({
       status: 409,
       body: { error: "conflict", reason: "negative_cash" },
     });
-    expect((await send(alice, "POST", ops, { kind: "deposit", on: todayOn, amount: "1500.00" })).status).toBe(
-      201,
-    );
+    await moneyIn(accountId, 1_500_00n);
     expect((await send(alice, "POST", ops, buy("10", "100"))).status).toBe(201);
     const holdings = await send(alice, "GET", `/investments/${accountId}/holdings`);
     expect(holdings.body.cash).toBe("498.00");
@@ -154,10 +156,10 @@ describe("a manual portfolio on /api/v1", () => {
     expect(auto).toMatchObject({ status: 409, body: { error: "conflict", reason: "not_editable" } });
   });
 
-  it("edits a purchase and a deposit as new ones, and refuses what a new one is refused (PERS-683)", async () => {
+  it("edits a purchase as a new one, and refuses what a new one is refused (PERS-683)", async () => {
     const accountId = await portfolio();
     const ops = `/investments/${accountId}/operations`;
-    const deposit = await send(alice, "POST", ops, { kind: "deposit", on: todayOn, amount: "1500.00" });
+    await moneyIn(accountId, 1_500_00n);
     const bought = await send(alice, "POST", ops, buy("10", "100"));
     const cash = async () => (await send(alice, "GET", `/investments/${accountId}/holdings`)).body.cash;
     expect(await cash()).toBe("498.00");
@@ -175,15 +177,14 @@ describe("a manual portfolio on /api/v1", () => {
     expect(listed.body.services.find((one: Json) => one.accountId === accountId).value).toBe("1499.00");
 
     const patch = (eventId: string, body: unknown) => send(alice, "PATCH", `${ops}/${eventId}`, body);
-    expect(await patch(deposit.body.id, { kind: "deposit", on: todayOn, amount: "1000.00" })).toEqual({
-      status: 204,
-      body: null,
-    });
-    expect(await cash()).toBe("119.00");
-    // Less money than the purchase spends, another kind, a day in the future, a body that is not one.
-    expect(await patch(deposit.body.id, { kind: "deposit", on: todayOn, amount: "800.00" })).toMatchObject({
+    // More than the cash, another kind, a day in the future, a body that is not one.
+    expect(await patch(bought.body.id, { ...buy("20", "100"), fee: "1.00" })).toMatchObject({
       status: 409,
       body: { reason: "negative_cash" },
+    });
+    expect(await patch(bought.body.id, { kind: "deposit", on: todayOn, amount: "1.00" })).toMatchObject({
+      status: 409,
+      body: { reason: "not_editable" },
     });
     expect(await patch(bought.body.id, { kind: "fee", on: todayOn, amount: "1.00" })).toMatchObject({
       status: 409,
@@ -201,31 +202,18 @@ describe("a manual portfolio on /api/v1", () => {
     ).toBe(404);
     const bob = contextFor((await createTestUser()).id);
     expect((await send(bob, "PATCH", `${ops}/${bought.body.id}`, edited)).status).toBe(404);
-    expect(await cash()).toBe("119.00");
+    expect(await cash()).toBe("619.00");
   });
 
   it("reads each operation as the body of its edit, and that body sent back changes nothing (PERS-695)", async () => {
     const accountId = await portfolio();
-    const bank = await createAccount(alice, { name: "Bank", type: "checking", currency: "EUR" });
     const ops = `/investments/${accountId}/operations`;
     const write = async (body: Json) => {
       const made = await send(alice, "POST", ops, body);
       expect(made.status).toBe(201);
       return made.body.id as string;
     };
-    const deposit = await write({
-      kind: "deposit",
-      on: todayOn,
-      amount: "1500.00",
-      counterpart: { kind: "account", accountId: bank.id },
-      note: "Top up",
-    });
-    const withdrawal = await write({
-      kind: "withdrawal",
-      on: todayOn,
-      amount: "10.00",
-      counterpart: { kind: "none" },
-    });
+    await moneyIn(accountId, 1_490_00n);
     const bought = await write(buy("10", "100"));
     const holdingId = await holdingIdOf(accountId);
     const others = [
@@ -235,21 +223,6 @@ describe("a manual portfolio on /api/v1", () => {
       await write({ kind: "sell", holdingId, on: todayOn, quantity: "2", unitPrice: "105", fee: "1.00" }),
     ];
     const read = (eventId: string) => send(alice, "GET", `${ops}/${eventId}`);
-    expect(await read(deposit)).toEqual({
-      status: 200,
-      body: {
-        kind: "deposit",
-        body: {
-          kind: "deposit",
-          on: todayOn,
-          amount: "1500.00",
-          transactionId: null,
-          counterpart: { kind: "account", accountId: bank.id },
-          note: "Top up",
-        },
-      },
-    });
-    expect((await read(withdrawal)).body.body.counterpart).toEqual({ kind: "none" });
     expect((await read(bought)).body).toEqual({
       kind: "buy",
       body: {
@@ -273,8 +246,7 @@ describe("a manual portfolio on /api/v1", () => {
       movements: (await send(alice, "GET", "/transactions")).body,
     });
     const before = await state();
-    expect(before.rows.every((row: Json) => row.editable)).toBe(true);
-    for (const eventId of [deposit, withdrawal, bought, ...others]) {
+    for (const eventId of [bought, ...others]) {
       const { body } = await read(eventId);
       expect(await send(alice, "PATCH", `${ops}/${eventId}`, body.body)).toEqual({ status: 204, body: null });
       expect((await read(eventId)).body).toEqual(body);
@@ -289,9 +261,7 @@ describe("a manual portfolio on /api/v1", () => {
       currency: "USD",
     });
     const ops = `/investments/${made.body.accountId}/operations`;
-    expect((await send(alice, "POST", ops, { kind: "deposit", on: todayOn, amount: "1000.00" })).status).toBe(
-      201,
-    );
+    await moneyIn(made.body.accountId, 1_000_00n);
     const bought = await send(alice, "POST", ops, { ...buy("1", "100"), fxRate: "1.1" });
     const cash = async () =>
       (await send(alice, "GET", `/investments/${made.body.accountId}/holdings`)).body.cash;
@@ -327,16 +297,17 @@ describe("a manual portfolio on /api/v1", () => {
     });
 
     const accountId = await portfolio();
-    const deposit = await send(alice, "POST", `/investments/${accountId}/operations`, {
-      kind: "deposit",
+    await moneyIn(accountId, 10_00n);
+    const fee = await send(alice, "POST", `/investments/${accountId}/operations`, {
+      kind: "fee",
       on: todayOn,
-      amount: "10.00",
+      amount: "1.00",
     });
-    const path = `/investments/${accountId}/operations/${deposit.body.id}`;
+    const path = `/investments/${accountId}/operations/${fee.body.id}`;
     expect((await send(alice, "GET", path)).status).toBe(200);
-    expect(
-      (await send(alice, "GET", `/investments/${account.id}/operations/${deposit.body.id}`)).status,
-    ).toBe(404);
+    expect((await send(alice, "GET", `/investments/${account.id}/operations/${fee.body.id}`)).status).toBe(
+      404,
+    );
     expect((await send(alice, "GET", `/investments/${accountId}/operations/${rows[0].id}`)).status).toBe(404);
     const bob = contextFor((await createTestUser()).id);
     expect((await send(bob, "GET", path)).status).toBe(404);
@@ -496,11 +467,7 @@ describe("the purchase plans on /api/v1 (R5d, step 2; baskets since PERS-681)", 
   it("lists a plan as the MCP tool does, and writes its execution when the person confirms it", async () => {
     const accountId = await portfolio();
     const base = `/investments/${accountId}/plans`;
-    await send(alice, "POST", `/investments/${accountId}/operations`, {
-      kind: "deposit",
-      on: todayOn,
-      amount: "1000.00",
-    });
+    await moneyIn(accountId, 1_000_00n);
     // The body of R5d is refused.
     expect(await send(alice, "POST", base, plan({ quantity: "1" }))).toMatchObject({ status: 400 });
     const other = await otherInstrument();
@@ -621,11 +588,7 @@ describe("the purchase plans on /api/v1 (R5d, step 2; baskets since PERS-681)", 
     const other = await otherInstrument();
     await closeToday(other.listingId, "40");
     const accountId = await portfolio();
-    await send(alice, "POST", `/investments/${accountId}/operations`, {
-      kind: "deposit",
-      on: todayOn,
-      amount: "1000.00",
-    });
+    await moneyIn(accountId, 1_000_00n);
     const base = `/investments/${accountId}/plans`;
     // Another public example ISIN, on a market with no source of prices.
     const unpriced = (async (input: string | URL | Request) => {
@@ -723,7 +686,7 @@ describe("the first price of a market just entered (PERS-694)", () => {
   async function funded(): Promise<{ accountId: string; ops: string }> {
     const accountId = await portfolio();
     const ops = `/investments/${accountId}/operations`;
-    await send(alice, "POST", ops, { kind: "deposit", on: todayOn, amount: "1000.00" });
+    await moneyIn(accountId, 1_000_00n);
     return { accountId, ops };
   }
 

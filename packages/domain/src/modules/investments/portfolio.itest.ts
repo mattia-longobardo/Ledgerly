@@ -318,8 +318,9 @@ describe("a portfolio's cash (D2: refused below zero)", () => {
     await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 505_00n });
     await addAsset(ctx, accountId, order);
     expect(await valueOf(accountId)).toBe(1_000_00n);
+    // Not a cent left: a fee of its own is refused too.
     await expect(
-      typedFlow(ctx, accountId, { kind: "withdrawal", on: todayOn, amountCents: 1n }),
+      recordOperation(ctx, accountId, { kind: "fee", on: todayOn, amountCents: 1n }),
     ).rejects.toMatchObject({ code: "negative_cash" });
   });
 
@@ -339,20 +340,24 @@ describe("a portfolio's cash (D2: refused below zero)", () => {
     });
   });
 
-  it("refuses to delete a deposit a purchase spends", async () => {
+  it("takes the money in from a giroconto booked before the portfolio's first purchase (PERS-815)", async () => {
     const { accountId } = await createPortfolioWithAccount(ctx, {
       name: "Broker",
       currency: "EUR",
       url: null,
     });
+    // The giroconto is the account's, not an operation of the module: Investments cannot delete it.
     const { eventId } = await typedFlow(ctx, accountId, {
       kind: "deposit",
-      on: todayOn,
+      on: addDays(todayOn, -10),
       amountCents: 1_000_00n,
     });
+    await expect(deleteOperation(ctx, eventId, accountId)).rejects.toMatchObject({ code: "not_found" });
     await addAsset(ctx, accountId, { asset: ETF, on: todayOn, quantity: qty("10"), unitPrice: price("100") });
-    await expect(deleteOperation(ctx, eventId, accountId)).rejects.toMatchObject({ code: "negative_cash" });
     expect(await valueOf(accountId)).toBe(1_000_00n);
+    await expect(
+      addAsset(ctx, accountId, { asset: ETF, on: todayOn, quantity: qty("1"), unitPrice: price("1") }),
+    ).rejects.toMatchObject({ code: "negative_cash" });
   });
 });
 

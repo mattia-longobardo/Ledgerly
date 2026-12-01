@@ -384,7 +384,7 @@ describe("§2.1 the Directa example, end to end", () => {
     ]);
   });
 
-  it("refuses an asset in a total account, and an operation before the first period", async () => {
+  it("refuses an asset in a total account", async () => {
     const accountId = await newService("total");
     await expect(
       addAsset(ctx, accountId, {
@@ -394,12 +394,7 @@ describe("§2.1 the Directa example, end to end", () => {
         unitPrice: price("1"),
       }),
     ).rejects.toMatchObject({ code: "wrong_mode" });
-    await expect(
-      typedFlow(ctx, accountId, { kind: "deposit", on: "2020-01-01", amountCents: eur(1) }),
-    ).rejects.toMatchObject({ code: "before_period" });
-    await expect(
-      typedFlow(ctx, accountId, { kind: "deposit", on: addDays(todayOn, 1), amountCents: eur(1) }),
-    ).rejects.toMatchObject({ code: "future_date" });
+    // The money in and out is the account's movements since PERS-815: Investments no longer checks it.
   });
 });
 

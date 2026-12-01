@@ -138,12 +138,12 @@ describe("a purchase plan", () => {
       .from(investmentOperations)
       .where(eq(investmentOperations.eventId, eventId));
     expect(legs.find((leg) => leg.leg === "main")).toMatchObject({ kind: "buy", planRunId: run.run.id });
-    // Never a deposit (P1 B): 1,000 in, 100 of the ETF and 1 of fee out.
+    // Never a deposit (P1 B): 1,000 in as a giroconto of the account (PERS-815), 100 of the ETF and 1 of fee out.
     const deposits = await getDb()
       .select()
       .from(investmentOperations)
       .where(and(eq(investmentOperations.kind, "deposit")));
-    expect(deposits).toHaveLength(1);
+    expect(deposits).toHaveLength(0);
     expect((await readingsAt(ctx, [accountId], todayOn)).get(accountId)).toBe(999_00n);
     expect((await listPlans(ctx, accountId))[0]).toMatchObject({ toConfirm: 0, waitingPrice: 0 });
   });
@@ -387,9 +387,6 @@ describe("a purchase plan", () => {
         { accountId, planId },
         { runs: [{ dueOn: startOn, on: startOn, quantity: qty("1"), unitPrice: price("40") }] },
       ),
-    ).rejects.toMatchObject({ code: "before_positions" });
-    await expect(
-      typedFlow(ctx, accountId, { kind: "deposit", on: startOn, amountCents: 1_00n }),
     ).rejects.toMatchObject({ code: "before_positions" });
   });
 });

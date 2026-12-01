@@ -213,12 +213,10 @@ export async function loadBook(
     currency,
     ...(view ? { accountBalances: view.balances } : {}),
     ...portfolio.balances,
-    periods: periodRows.map((period) => ({
-      fromOn: period.fromOn,
-      startsAt: period.startsAt,
-      mode: period.mode,
-      origin: period.origin,
-    })),
+    periods: periodRows.map((period) => {
+      const start = period.id === portfolio.opened?.id ? portfolio.opened : period;
+      return { fromOn: start.fromOn, startsAt: start.startsAt, mode: period.mode, origin: period.origin };
+    }),
     events: view
       ? [...events.filter((event) => event.origin !== "manual"), ...view.events].sort(compareEvents)
       : events,
@@ -279,16 +277,38 @@ async function portfolioParts(
     holdingRows: Parameters<typeof marketEvents>[0];
     bookEvents: readonly EventLike[];
   },
-): Promise<{ events: EventLike[]; balances: Pick<Book, "accountBalances" | "balancesUntil"> }> {
+): Promise<{
+  events: EventLike[];
+  balances: Pick<Book, "accountBalances" | "balancesUntil">;
+  opened?: { id: string; fromOn: CivilDate; startsAt: Date };
+}> {
   const { periodRows, holdingRows, bookEvents } = rows;
   if (investment.provider !== PORTFOLIO_PROVIDER) return { events: [], balances: {} };
   const events = await marketEvents(holdingRows, bookEvents);
   const movements = (await movementsByAccount(ctx, [investment.accountId])).get(investment.accountId) ?? [];
-  events.push(...movementEvents(movements, firstDay(periodRows), paidByTrades(movements, bookEvents)));
+  const opened = openedByMovements(periodRows, movements);
+  const from = opened ? { on: opened.fromOn, startsAt: opened.startsAt } : firstDay(periodRows);
+  events.push(...movementEvents(movements, from, paidByTrades(movements, bookEvents)));
   const switchedOn = switchDay(periodRows);
-  if (switchedOn === null) return { events, balances: {} };
+  if (switchedOn === null) return { events, balances: {}, opened };
   const balances = (await balanceDays(ctx, [investment.accountId])).get(investment.accountId) ?? [];
-  return { events, balances: { accountBalances: balances, balancesUntil: switchedOn } };
+  return { events, balances: { accountBalances: balances, balancesUntil: switchedOn }, opened };
+}
+
+/**
+ * A portfolio opened with positions starts, in its book, at its account's first movement when that is
+ * earlier: a giroconto booked before the first purchase is its cash, as a deposit typed here was before
+ * PERS-815 (that one moved the first period back). A portfolio that was a value first keeps its start.
+ */
+function openedByMovements(
+  periodRows: readonly InvestmentPeriod[],
+  movements: readonly { on: CivilDate; occurredAt: Date; cents: bigint }[],
+): { id: string; fromOn: CivilDate; startsAt: Date } | undefined {
+  const first = [...periodRows].sort((one, other) => one.startsAt.getTime() - other.startsAt.getTime())[0];
+  const earliest = movements.find((movement) => movement.cents !== 0n);
+  if (!first || first.mode !== "assets" || first.reason !== "opening" || !earliest) return undefined;
+  if (earliest.on >= first.fromOn) return undefined;
+  return { id: first.id, fromOn: earliest.on, startsAt: earliest.occurredAt };
 }
 
 /** The start of a service's first period, its day and its instant; null with none. */
