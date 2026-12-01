@@ -249,14 +249,16 @@ test("debit of a basket: the bank movement of a recorded execution is found, and
   await expect(run.getByRole("button", { name: /^Link the transaction of/ })).toHaveCount(0);
 });
 
-test("cash error: with no cash «Confirm» is refused, offers a deposit, and writes nothing", async ({
+test("cash error: with no cash «Confirm» is refused, says how the money comes in, and writes nothing", async ({
   page,
 }) => {
   await openPlans(page, "Senza liquidità");
   const dialog = await review(page, "Senza cassa");
   await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Not enough cash on that day");
-  await expect(dialog.getByRole("button", { name: "Record a deposit" })).toBeVisible();
+  // No deposit to type (PERS-815): the money comes in as a giroconto into the account.
+  await expect(dialog.getByRole("button", { name: "Record a deposit" })).toHaveCount(0);
+  await expect(dialog.getByText(/Record a transfer into its account/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(runs(page).first()).toHaveAttribute("data-state", "proposed");
   await page.getByRole("link", { name: "Activity", exact: true }).click();

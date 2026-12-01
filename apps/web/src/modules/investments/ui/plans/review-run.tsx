@@ -6,12 +6,11 @@
 // for a preview (`…/runs/{runId}/preview`, nothing written): the shares of a line whose price changed,
 // what is spent and the carry to the next execution are the server's. «Confirm» writes one purchase
 // per line with shares, all of them or none; a line with no price goes with 0 shares and no price.
-// With no cash the dialog offers «Record a deposit».
+// With no cash the dialog says to record the giroconto into the account first (PERS-815).
 import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useId, useState, useTransition } from "react";
 import { priceText, quantityText } from "@ledgerly/domain/investments/client";
 import { formatDate, formatDecimalText, type NumberFormat } from "@ledgerly/format/format";
-import { Button } from "@ledgerly/ui/button";
 import { FormDialog } from "@ledgerly/ui/form-dialog";
 import { Field } from "@ledgerly/ui/field";
 import { DateField, MoneyField } from "@ledgerly/ui/form-fields";
@@ -257,17 +256,10 @@ function Totals({ run, preview, page }: { run: Run; preview: RunPreview | null; 
   );
 }
 
-/** No cash for the purchases: a deposit first, on the day of the execution (P2 A). */
-function NoCash({ onDeposit }: { onDeposit: () => void }) {
+/** No cash for the purchases: the money comes in as a giroconto into the account first (PERS-815). */
+function NoCash() {
   const text = useTranslations("investments.plans");
-  return (
-    <div className="col-span-full flex flex-col items-start gap-2">
-      <p className="text-sm text-muted">{text("noCash")}</p>
-      <Button size="sm" onClick={onDeposit}>
-        {text("recordDeposit")}
-      </Button>
-    </div>
-  );
+  return <p className="col-span-full text-sm text-muted">{text("noCash")}</p>;
 }
 
 /** The day of the purchases: the latest close of the lines, or the due date. */
@@ -339,14 +331,11 @@ export function ReviewRunDialog({
   plan,
   run,
   onClose,
-  onDeposit,
 }: {
   page: ServicePage;
   plan: Plan;
   run: Run;
   onClose: () => void;
-  /** «Record a deposit» on the day of the purchases: the portfolio has not the cash for them. */
-  onDeposit: (day: string) => void;
 }) {
   const text = useTranslations("investments.plans");
   const id = useId();
@@ -389,7 +378,7 @@ export function ReviewRunDialog({
           {text("review.priceMissing")}
         </p>
       )}
-      {form.noCash && <NoCash onDeposit={() => onDeposit(form.day)} />}
+      {form.noCash && <NoCash />}
     </FormDialog>
   );
 }

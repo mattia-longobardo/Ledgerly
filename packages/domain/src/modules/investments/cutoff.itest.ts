@@ -23,8 +23,8 @@ import {
   investmentOperations,
   investmentReadings,
 } from "./schema";
-import { insertEvent, recordOperation } from "./service";
-import { connectTarget, engineService } from "../../../../../test/investments";
+import { insertEvent } from "./service";
+import { connectTarget, engineService, typedFlow } from "../../../../../test/investments";
 import { connectInvestmentProvider, setSourcesForTests, settleCutoff } from "./sync";
 
 const KEYS = { api_key: "pers145-etoro-api-key-0001", user_key: "pers145-etoro-user-key-0001" };
@@ -221,7 +221,7 @@ describe("settleCutoff (PERS-145)", () => {
       currency: "EUR",
       url: null,
     });
-    await recordOperation(ctx, manual, { kind: "deposit", on: todayOn, amountCents: 50_000n });
+    await typedFlow(ctx, manual, { kind: "deposit", on: todayOn, amountCents: 50_000n });
 
     const { accountId } = await connectInvestmentProvider(
       ctx,

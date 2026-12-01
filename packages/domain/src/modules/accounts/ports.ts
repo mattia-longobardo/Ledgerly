@@ -42,6 +42,11 @@ interface ManagedAccountsPort {
   managedSinceOf(ctx: Pick<Ctx, "userId">, accountId: string): Promise<CivilDate | null>;
   /** The accounts among `accountIds` that are a service of Investments. */
   serviceAccountIds(ctx: Pick<Ctx, "userId">, accountIds: readonly string[]): Promise<Set<string>>;
+  /**
+   * Rewrites the value of the accounts among `accountIds` (all, when undefined) whose movements are
+   * a manual portfolio's money in and out (PERS-815): after any change of their movements.
+   */
+  refreshValues(ctx: Pick<Ctx, "userId" | "timeZone">, accountIds?: readonly string[]): Promise<void>;
 }
 
 interface Ports {

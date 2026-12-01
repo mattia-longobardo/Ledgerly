@@ -100,10 +100,11 @@ export const recordOperation = defineRoute({
   capability: "investments",
   summary:
     "Writes a valuation, a sale, a close or an income on a service (not in the future); on a manual " +
-    "portfolio also a purchase of an instrument, a deposit and a withdrawal (R5d). A sale of more " +
+    "portfolio also a purchase of an instrument and a fee (R5d). A sale of more " +
     "than the quantity held that day, or a change that leaves a later sale short: `409` " +
-    "`quantity_exceeded`. A deposit or a withdrawal of another service, an account valuation or a " +
-    "correction comes from Accounts or the provider: `409` `not_editable`. On a manual portfolio, a day " +
+    "`quantity_exceeded`. A deposit or a withdrawal (from PERS-815 the account's movements are the " +
+    "money in and out), an account valuation or a correction comes from Accounts or the provider: " +
+    "`409` `not_editable`. On a manual portfolio, a day " +
     "before it was made moves its start back to that day (a plan's past instalments, P4); `400` " +
     "`before_positions` when its days before were a value only. Answers the event's id.",
   actions: [],
@@ -222,13 +223,13 @@ export const getOperation = defineRoute({
   summary:
     "An operation of a manual portfolio as «Edit» shows it (PERS-695): `body` is the body of PATCH " +
     "/investments/{accountId}/operations/{eventId} for its `kind`, and sent back unchanged it changes " +
-    "nothing. A deposit or a withdrawal names its bank movement (`transactionId`) or, without one, the " +
-    "side of its leg in the account as `counterpart` (`null` while the rules decide it). `404` for an " +
+    "nothing. A deposit or a withdrawal is no operation to edit (its account's movements are the money " +
+    "in and out): `409` `not_editable`. `404` for an " +
     "event of another service; `409` `not_editable` where the edit refuses it, as the PATCH does.",
   actions: [],
   params: byEvent,
   response: z.object({
-    kind: z.enum(["buy", "deposit", "withdrawal", "fee", "valuation", "sell", "close", "income"]),
+    kind: z.enum(["buy", "fee", "valuation", "sell", "close", "income"]),
     body: operationBody,
   }),
   errors: INVESTMENT_ERRORS,

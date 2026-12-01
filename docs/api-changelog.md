@@ -4,6 +4,20 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · A manual portfolio's money in and out are its account's movements
+
+- `POST` and `PATCH /investments/{accountId}/operations` with `kind` `deposit` or `withdrawal`: now
+  `409` `not_editable` on every service. A manual portfolio's money in and out are the movements of its
+  account in Accounts (a giroconto into the account, or what a bank reads), as a manual service's
+  already were; a synced service's are its provider's. The body keeps its shape, so the document only
+  adds; the change of behaviour is the one exception to "additive" here.
+- `GET /investments/{accountId}/operations/{eventId}`: `kind` no longer answers `deposit` or
+  `withdrawal`; such an event is `409` `not_editable`.
+- Added to `GET /investments/{accountId}/activity` (`source: "events"`): `movements`, on a manual
+  portfolio only, the movements of its account in the period, newest first; `sums.deposits` and
+  `sums.withdrawals` add them up there. A deposit or a withdrawal typed before stays stored and is no
+  row of the Activity.
+
 ## Unreleased · The net worth, spending, pension fund and allocation reads on MCP (additive)
 
 - Added seven MCP tools, read only, each answering its route of `/api/v1`. Scope `read`:

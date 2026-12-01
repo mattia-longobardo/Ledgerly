@@ -15,11 +15,8 @@ import type { ServicePage } from "../service/service-view";
 import { amountText, isOpen, type Plan, type Run } from "./plan-words";
 
 const ReviewRunDialog = lazy(() => import("./review-run").then((one) => ({ default: one.ReviewRunDialog })));
-const RecordOperationDialog = lazy(() =>
-  import("../portfolio/record-operation").then((one) => ({ default: one.RecordOperationDialog })),
-);
 
-type RunDialog = { kind: "review" | "skip" | "link" } | { kind: "deposit"; day: string };
+type RunDialog = { kind: "review" | "skip" | "link" };
 
 interface DialogProps {
   page: ServicePage;
@@ -81,15 +78,7 @@ function RunDialogs({
     return <RunQuestion {...props} close={close} kind={open.kind} />;
   return (
     <Suspense fallback={null}>
-      {open.kind === "deposit" ? (
-        <RecordOperationDialog
-          onClose={close}
-          context={props.page.context}
-          start={{ kind: "deposit", day: open.day }}
-        />
-      ) : (
-        <ReviewRunDialog {...props} onClose={close} onDeposit={(day) => setOpen({ kind: "deposit", day })} />
-      )}
+      <ReviewRunDialog {...props} onClose={close} />
     </Suspense>
   );
 }

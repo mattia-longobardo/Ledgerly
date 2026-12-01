@@ -2,8 +2,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getAccount } from "../../accounts";
-import { getTransaction, transferSideOf } from "../../transactions/queries";
-import type { Ctx } from "../../../platform/context";
 import { type CivilDate } from "../../../shared/dates";
 import { getDb, type Tx } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
@@ -32,27 +30,11 @@ import { clearTransferGroup } from "./transfers";
 import { type InvestmentAccount, InvestmentError, notFuture, translated, type WriteCtx } from "./types";
 import { startPortfolioBy } from "./periods";
 
-/** The other side of a deposit's leg, as the person chose it (PERS-651). */
-const counterpartSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("account"), accountId: z.uuid() }),
-  z.object({ kind: z.literal("outside") }),
-  z.object({ kind: z.literal("none") }),
-]);
-
+/**
+ * What a person types on a service. No deposit and no withdrawal (PERS-815): a service's money in and
+ * out are its account's movements in Accounts.
+ */
 export const operationInputSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.enum(["deposit", "withdrawal"]),
-    on: civilDate(),
-    amountCents: positive,
-    transactionId: z.uuid().nullable().default(null),
-    /**
-     * The other side of the account's leg (PERS-651), as the person chose it: one of their accounts,
-     * one outside, or "not a giroconto". `null`: the bank movement `transactionId` names, else the
-     * rules of the giroconti, else an account outside.
-     */
-    counterpart: counterpartSchema.nullable().default(null),
-    note: optionalNote,
-  }),
   z.object({
     kind: z.literal("account_valuation"),
     on: civilDate(),
@@ -103,24 +85,8 @@ export const operationInputSchema = z.discriminatedUnion("kind", [
 ]);
 export type OperationInput = z.input<typeof operationInputSchema>;
 
-/**
- * A bank movement may document a deposit or a withdrawal only when it is the person's own and goes
- * the same way: money out of the account for a deposit, into it for a withdrawal.
- */
-async function requireLinkable(
-  ctx: Pick<Ctx, "userId">,
-  transactionId: string | null,
-  kind: "deposit" | "withdrawal",
-): Promise<void> {
-  if (transactionId === null) return;
-  const transaction = await getTransaction(ctx, transactionId);
-  if (!transaction || transaction.amountCents === 0n) throw new InvestmentError("invalid_transaction");
-  if ((kind === "deposit") !== transaction.amountCents < 0n) throw new InvestmentError("invalid_transaction");
-}
-
 /** The legs of an operation the person typed, checked against the book of its day. */
 async function legsOf(
-  ctx: Pick<Ctx, "userId">,
   book: LoadedBook,
   input: z.output<typeof operationInputSchema>,
   account: { currency: string },
@@ -128,19 +94,6 @@ async function legsOf(
   const period = periodOn(book, input.on);
   if (period === null) throw new InvestmentError("before_period");
   switch (input.kind) {
-    case "deposit":
-    case "withdrawal":
-      await requireLinkable(ctx, input.transactionId, input.kind);
-      return {
-        legs: [
-          {
-            leg: "main",
-            kind: input.kind,
-            amountCents: input.kind === "deposit" ? input.amountCents : -input.amountCents,
-          },
-        ],
-        transactionId: input.transactionId,
-      };
     case "account_valuation":
       if (period.mode !== "total" || period.origin !== "manual") throw new InvestmentError("wrong_mode");
       return {
@@ -241,12 +194,12 @@ export async function recordOperation(
   notFuture(ctx, parsed.on);
   const account = await getAccount(ctx, accountId);
   if (!account) throw new InvestmentError("not_found");
-  const { eventId, cash } = await getDb().transaction(async (tx) => {
+  return getDb().transaction(async (tx) => {
     const locked = await lockInvestmentAccount(ctx, accountId, tx);
     refuseValueChange(locked);
     const investment = await startPortfolioBy(ctx, locked, parsed.on, tx);
     const book = await loadBook(ctx, investment, account.currency, tx);
-    const { legs, transactionId } = await legsOf(ctx, book, parsed, account);
+    const { legs, transactionId } = await legsOf(book, parsed, account);
     const event = await insertEvent(ctx, tx, investment.id, {
       on: parsed.on,
       occurredAt: new Date(),
@@ -257,30 +210,8 @@ export async function recordOperation(
     });
     await checkPortfolio(ctx, investment, account.currency, tx);
     await rebuild(ctx, investment, account.currency, parsed.on, tx);
-    return {
-      eventId: event.id,
-      cash: await cashLegsOf(ctx, tx, parsed, { investment, currency: account.currency, eventId: event.id }),
-    };
+    return { eventId: event.id };
   });
-  if (cash) await cashLegs().settleLegs(ctx, cash);
-  return { eventId };
-}
-
-/**
- * The account's legs after a deposit or a withdrawal changed, in its transaction (PERS-651), with
- * the side the person chose for the leg of `eventId`; `null` for any other operation.
- */
-async function cashLegsOf(
-  ctx: WriteCtx,
-  trx: Tx,
-  parsed: z.output<typeof operationInputSchema>,
-  target: { investment: InvestmentAccount; currency: string; eventId: string },
-) {
-  if (parsed.kind !== "deposit" && parsed.kind !== "withdrawal") return null;
-  const { written, legOf } = await writeCashLegs(ctx, trx, target.investment, target.currency);
-  const legId = legOf.get(target.eventId);
-  if (legId !== undefined && parsed.counterpart !== null) written.choices.set(legId, parsed.counterpart);
-  return written;
 }
 
 /**
@@ -296,44 +227,19 @@ export async function updateOperation(
   input: OperationInput,
   ofAccount?: string,
 ): Promise<void> {
-  const parsed = await keepingSide(ctx, eventId, operationInputSchema.parse(input));
-  const cash = await rewriteEvent(
+  const parsed = operationInputSchema.parse(input);
+  await rewriteEvent(
     ctx,
     { eventId, ofAccount, kind: parsed.kind, on: parsed.on },
     {
       legsFor: async (edit) => {
         refuseValueChange(edit.investment);
-        const { legs, transactionId } = await legsOf(ctx, edit.book, parsed, edit.account);
+        const { legs, transactionId } = await legsOf(edit.book, parsed, edit.account);
         return { legs, note: parsed.note, transactionId };
       },
-      after: (tx, investment, currency) => cashLegsOf(ctx, tx, parsed, { investment, currency, eventId }),
+      after: async () => null,
     },
   );
-  if (cash) await cashLegs().settleLegs(ctx, cash);
-}
-
-/**
- * The side a deposit's leg has already is no new choice (PERS-695): sent back as «Edit» read it, it
- * leaves the leg's pair alone instead of choosing it again.
- */
-async function keepingSide(
-  ctx: WriteCtx,
-  eventId: string,
-  parsed: z.output<typeof operationInputSchema>,
-): Promise<z.output<typeof operationInputSchema>> {
-  if ((parsed.kind !== "deposit" && parsed.kind !== "withdrawal") || parsed.counterpart === null)
-    return parsed;
-  const [event] = await getDb()
-    .select({ legTransactionId: investmentEvents.legTransactionId })
-    .from(investmentEvents)
-    .where(and(eq(investmentEvents.id, eventId), userScoped(ctx).owns(investmentEvents)));
-  if (!event?.legTransactionId) return parsed;
-  const side = await transferSideOf(ctx, event.legTransactionId);
-  const chosen = parsed.counterpart;
-  const same =
-    side?.kind === chosen.kind &&
-    (side.kind !== "account" || (chosen.kind === "account" && side.accountId === chosen.accountId));
-  return same ? { ...parsed, counterpart: null } : parsed;
 }
 
 /**

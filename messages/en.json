@@ -5341,7 +5341,7 @@
       "fundDescription": "The fund, how you pay in and its fees, in four steps.",
       "back": "Back",
       "portfolio": "Manual portfolio",
-      "portfolioDescription": "Securities and cash you record by hand: purchases, sales, deposits. Prices update by themselves where a market has them."
+      "portfolioDescription": "Securities you record by hand: purchases and sales. The cash is the account's transactions. Prices update by themselves where a market has them."
     },
     "portfolio": {
       "chips": "Groups",
@@ -5370,7 +5370,7 @@
     },
     "portfolioForm": {
       "title": "Manual portfolio",
-      "description": "A new account, or an investment account of Accounts. Its value is its cash plus its positions: record a deposit first, then the purchases."
+      "description": "A new account, or an investment account of Accounts. Its value is its cash plus its positions: the cash is the account's transactions, so move the money in with a transfer to the account first, then record the purchases."
     },
     "portfolioOps": {
       "title": "Record operation · {name}",
@@ -5378,15 +5378,11 @@
       "kinds": {
         "buy": "Purchase",
         "sell": "Sale",
-        "deposit": "Deposit",
-        "withdrawal": "Withdrawal",
         "income": "Dividend"
       },
       "descriptions": {
         "buy": "An instrument bought on a market: the cost and the fee come out of the cash.",
         "sell": "Part of a position sold: the proceeds go to the cash.",
-        "deposit": "Money that came into the portfolio's cash.",
-        "withdrawal": "Money that left the portfolio's cash.",
         "income": "A dividend or a coupon paid into the cash."
       },
       "instrument": "Instrument",
@@ -5407,26 +5403,12 @@
       "total": "Total",
       "fxRate": "Exchange rate {to} per {from}",
       "fxRateHint": "Optional: empty, the ECB rate of that day.",
-      "recordDeposit": "Record a deposit",
       "priceAuto": "Automatic price",
       "priceManual": "Manual price",
       "priceOn": "{mode} · {date}",
       "priceSwitch": "Automatic price · {name}",
       "priceSaved": "Price mode of {name} saved",
       "stale": "To update",
-      "counterpart": {
-        "from": "From account",
-        "to": "To account",
-        "hint": "Ledgerly records the transaction in the account too. Automatic: the one matching bank transaction, else an account outside.",
-        "automatic": "Automatic",
-        "movements": "Bank transactions around that day",
-        "accounts": "Your accounts",
-        "outside": "An account outside Ledgerly",
-        "noneIn": "None: an income",
-        "noneOut": "None: a spending",
-        "movementOption": "{date} · {payee} · {amount} · {account}",
-        "noPayee": "No payee"
-      },
       "editTitle": "Edit operation · {name}",
       "currentInstrument": "Now: {name} ({mic}). Search to change it.",
       "readFailed": "Couldn't read the operation."
@@ -5502,7 +5484,7 @@
       "runsTitle": "Executions · {name}",
       "noRuns": "No execution yet: the first comes on its date.",
       "reasons": {
-        "negative_cash": "Not enough cash. Record a deposit, then confirm it.",
+        "negative_cash": "Not enough cash. Record a transfer into the account, then confirm it.",
         "quantity_exceeded": "The quantity is more than you can buy: check it, then confirm.",
         "wrong_mode": "The position is kept by value: confirm it by hand.",
         "before_period": "The day is before the period you can change: correct the day, then confirm.",
@@ -5519,8 +5501,7 @@
       },
       "debitFound": "Found: {date} · {amount} · {payee}",
       "debitLinked": "Linked: {date} · {amount} · {payee}",
-      "noCash": "The portfolio has not enough cash for these purchases. Record a deposit, then confirm.",
-      "recordDeposit": "Record a deposit",
+      "noCash": "The portfolio has not enough cash for these purchases. Record a transfer into its account, then confirm.",
       "skip": {
         "title": "Discard the execution of {date}?",
         "description": "Nothing is bought. Its whole budget passes to the next execution.",
@@ -6596,7 +6577,7 @@
       "transfers_to_confirm": "{count, plural, one {# transfer} other {# transfers}} to confirm",
       "fund_to_verify": "A fund to check after its end date",
       "plan_run_to_confirm": "A plan instalment of {date} to confirm",
-      "plan_run_no_cash": "A plan instalment of {date} has no cash. Record a deposit, then confirm it.",
+      "plan_run_no_cash": "A plan instalment of {date} has no cash. Record a transfer into the account, then confirm it.",
       "plan_run_price_missing": "A plan instalment of {date} has no price yet. Type it.",
       "plan_amount_missing": "A purchase plan has no amount yet. Type it.",
       "account_low_balance": "An account is below its threshold",

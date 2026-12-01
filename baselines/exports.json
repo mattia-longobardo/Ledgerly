@@ -704,6 +704,7 @@
     "readOperation",
     "reconcileHolding",
     "recordOperation",
+    "refreshPortfolioValues",
     "replaceKey",
     "revalueAfterPrices",
     "runDuePlans",

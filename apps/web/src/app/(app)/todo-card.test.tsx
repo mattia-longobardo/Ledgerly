@@ -62,7 +62,7 @@ describe("«To do» of Overview", () => {
     ]);
   });
 
-  it("tells a plan's instalment with no cash to record a deposit first (R5d, P2)", async () => {
+  it("tells a plan's instalment with no cash to record a transfer into the account first (PERS-815)", async () => {
     serve([
       {
         ...ITEM,
@@ -85,7 +85,7 @@ describe("«To do» of Overview", () => {
     const links = await screen.findAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       [
-        "A plan instalment of 5 Dec 2026 has no cash. Record a deposit, then confirm it.Open",
+        "A plan instalment of 5 Dec 2026 has no cash. Record a transfer into the account, then confirm it.Open",
         "/investments/0190c3c2-7a3e-7c1a-9f4e-2b3c4d5e6f74/plans",
       ],
       [

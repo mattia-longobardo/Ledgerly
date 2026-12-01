@@ -1,5 +1,5 @@
 // Reading an account's book (docs/design/investments.md §2): the book, its rates, its value and the points rebuild writes.
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { balanceDays, getAccount, replacePortfolioPoints } from "../../accounts";
 import { movementsByAccount } from "../../transactions/queries";
 import type { Ctx } from "../../../platform/context";
@@ -16,6 +16,9 @@ import {
   compareEvents,
   computePoints,
   type EventLike,
+  isTypedFlow,
+  movementEvents,
+  paidByTrades,
   type OperationLike,
   PRICE_SCALE,
   QUANTITY_SCALE,
@@ -196,6 +199,10 @@ export async function loadBook(
   }));
   const holdingRows = holdingJoin.map((row) => ({ ...row.holding, asset: row.asset }));
   const portfolio = await portfolioParts(ctx, investment, { periodRows, holdingRows, bookEvents: events });
+  if (investment.provider === PORTFOLIO_PROVIDER) {
+    // The account's movements are the money in and out (PERS-815): a typed one stays stored, unread.
+    events.splice(0, events.length, ...events.filter((event) => !isTypedFlow(event)));
+  }
   if (portfolio.events.length > 0) {
     events.push(...portfolio.events);
     events.sort(compareEvents);
@@ -259,8 +266,10 @@ export async function loadBook(
 }
 
 /**
- * What a manual portfolio adds to its book (R5d): the closes of its automatic assets; and, for one
- * kept by value before (D4), its account's balances and movements up to the switch.
+ * What a manual portfolio adds to its book (R5d): the closes of its automatic assets; its account's
+ * movements as the money in and out (PERS-815) — the ones a trade typed here paid left out, the
+ * deposits and withdrawals once typed in the module no longer counted; and, for one kept by value
+ * before (D4), its account's balances up to the switch.
  */
 async function portfolioParts(
   ctx: Pick<Ctx, "userId" | "timeZone">,
@@ -274,13 +283,20 @@ async function portfolioParts(
   const { periodRows, holdingRows, bookEvents } = rows;
   if (investment.provider !== PORTFOLIO_PROVIDER) return { events: [], balances: {} };
   const events = await marketEvents(holdingRows, bookEvents);
+  const movements = (await movementsByAccount(ctx, [investment.accountId])).get(investment.accountId) ?? [];
+  events.push(...movementEvents(movements, firstDay(periodRows), paidByTrades(movements, bookEvents)));
   const switchedOn = switchDay(periodRows);
   if (switchedOn === null) return { events, balances: {} };
-  const before = await accountView(ctx, investment, periodRows);
-  return {
-    events: [...events, ...before.events.filter((event) => event.on < switchedOn)],
-    balances: { accountBalances: before.balances, balancesUntil: switchedOn },
-  };
+  const balances = (await balanceDays(ctx, [investment.accountId])).get(investment.accountId) ?? [];
+  return { events, balances: { accountBalances: balances, balancesUntil: switchedOn } };
+}
+
+/** The first day of a service's first period; null with none. */
+function firstDay(periodRows: readonly InvestmentPeriod[]): CivilDate | null {
+  return periodRows.reduce<CivilDate | null>(
+    (min, period) => (min === null || period.fromOn < min ? period.fromOn : min),
+    null,
+  );
 }
 
 /**
@@ -311,34 +327,10 @@ async function accountView(
     balanceDays(ctx, [investment.accountId]),
     movementsByAccount(ctx, [investment.accountId]),
   ]);
-  const first = periodRows.reduce<CivilDate | null>(
-    (min, period) => (min === null || period.fromOn < min ? period.fromOn : min),
-    null,
-  );
-  const events: EventLike[] = (movements.get(investment.accountId) ?? [])
-    .filter((movement) => first !== null && movement.on >= first && movement.cents !== 0n)
-    .map((movement) => ({
-      id: movement.id,
-      on: movement.on,
-      occurredAt: movement.occurredAt,
-      seq: 0n,
-      origin: "provider" as const,
-      transferGroupId: movement.transferGroupId,
-      operations: [
-        {
-          leg: "main" as const,
-          holdingId: null,
-          kind: movement.cents > 0n ? ("deposit" as const) : ("withdrawal" as const),
-          quantity: null,
-          unitPrice: null,
-          priceCurrency: null,
-          amountCents: movement.cents,
-          fxRate: null,
-          validUntil: null,
-        },
-      ],
-    }));
-  return { balances: balances.get(investment.accountId) ?? [], events };
+  return {
+    balances: balances.get(investment.accountId) ?? [],
+    events: movementEvents(movements.get(investment.accountId) ?? [], firstDay(periodRows)),
+  };
 }
 
 /** The rates a book's values need: its account currency and every asset's quote currency. */
@@ -414,4 +406,25 @@ export async function rebuildAll(ctx: WriteCtx, accountId: string): Promise<void
       .limit(1);
     if (first) await rebuild(ctx, investment, account.currency, first.fromOn, tx);
   });
+}
+
+/**
+ * The value of each manual portfolio among `accountIds` (every one of the person's, when undefined)
+ * rewritten from its first day: its cash is its account's movements (PERS-815), so a change of them —
+ * by hand, by a source's reading, by a written twin — moves it. Accounts calls it after each.
+ */
+export async function refreshPortfolioValues(ctx: WriteCtx, accountIds?: readonly string[]): Promise<void> {
+  if (accountIds !== undefined && accountIds.length === 0) return;
+  const rows = await getDb()
+    .select({ accountId: investmentAccounts.accountId })
+    .from(investmentAccounts)
+    .where(
+      and(
+        userScoped(ctx).owns(investmentAccounts),
+        eq(investmentAccounts.provider, PORTFOLIO_PROVIDER),
+        accountIds === undefined ? undefined : inArray(investmentAccounts.accountId, [...accountIds]),
+      ),
+    )
+    .orderBy(asc(investmentAccounts.accountId));
+  for (const row of rows) await rebuildAll(ctx, row.accountId);
 }

@@ -1,6 +1,7 @@
 # Versamenti e prelievi di Investments come movimenti nei conti (PERS-651)
 
-Stato: **approvata da Mattia il 26/11/2026 (§5, decisioni), parte server implementata (PERS-655).** Stage 1 di
+Stato: **approvata da Mattia il 26/11/2026 (§5, decisioni), parte server implementata (PERS-655). Per i
+portafogli manuali superata da PERS-815 (§6): niente più deposit/withdrawal digitati.** Stage 1 di
 PERS-651 (PERS-652): proposta; stage 2 (PERS-655): server; stage 3: client.
 Base: `main` a `cee7a120` (`v0.78.1`), produzione `v0.78.0`. Dati di produzione: solo conteggi, nessun importo o nome.
 
@@ -308,3 +309,27 @@ proposta. In produzione (26/11/2026, sola lettura) non ci sono servizi eToro o B
 depositi/prelievi: 0 casi con valuta diversa oggi.
 
 Rollback: nessuna modifica allo schema; lo script `investments-cash-movements-rollback.sql` resta valido.
+
+## 6. Movimenti del conto come unica fonte (PERS-815, 01/12/2026)
+
+Richiesta di Mattia (PERS-812): Deposit e Withdrawal in Investments non esistono più; il versato viene da entrate,
+uscite e giroconti dei conti. Sostituisce §3–§5 per i **portafogli manuali**; i servizi sincronizzati restano come in
+§5.2.
+
+| Punto | Regola |
+|---|---|
+| Portafoglio manuale (`provider = portfolio`) | Cassa, valore, versato netto, P&L e XIRR leggono i **movimenti del suo conto** dal primo giorno del servizio (`movementsByAccount`): entrata = versamento, uscita = prelievo, come il servizio manuale di PERS-342 (`movementEvents`). I deposit/withdrawal digitati prima restano in tabella e non contano (`isTypedFlow`) |
+| Come entra il denaro | Un giroconto verso il conto del portafoglio: da un conto a mano scrive la gamba sul portafoglio (PERS-733), da una banca la legge la sorgente. Nessuna gamba di origine `investments` |
+| Trade pagato dal conto | Un'entrata o un'uscita (mai un giroconto) dello stesso importo della cassa di un'operazione digitata (acquisto, vendita, chiusura, provento, commissione), entro ±5 giorni (`PAYMENT_DAYS`: T+2 sul fine settimana), anche gamba per gamba se la banca addebita a parte la commissione, la più vicina: è il pagamento del trade, non un flusso; la cassa la muove l'operazione (`paidByTrades`). Evita il doppio conteggio sui conti letti da una banca |
+| Conto sincronizzato | Un portafoglio si può creare su un conto letto da una sorgente (Enable Banking, Wallet). Da `managed_since` il saldo della sorgente non si scrive (`saveProviderBalance`): il valore è solo il punto `portfolio` (cassa dai movimenti + posizioni) |
+| Saldo dei movimenti a mano | Un movimento a mano su un conto gestito da Investments, da `managed_since`, non genera righe `movement` (`unmanagedMovements`): conta nella cassa del portafoglio, non sopra il suo valore |
+| Ricalcolo | Ogni cambio dei movimenti passa da `rebuildDerivedBalances`, che chiama la porta `refreshValues` (`refreshPortfolioValues`): i punti del portafoglio si riscrivono |
+| Servizi sincronizzati (eToro, Binance) | Invariati: i loro depositi e prelievi sono eventi del provider (il conto è scritto solo dal provider, non ha movimenti propri) e hanno la gamba di §5.2 |
+| Fondi | Fuori da questa modifica: i versamenti volontari restano `fund_operations` con la loro gamba; il payroll non crea movimenti |
+| API | `deposit`/`withdrawal` → `409 not_editable`; Activity del portafoglio con `movements` (`docs/api-changelog.md`) |
+
+**Migrazione `0087_portfolio_account_flows`.** Le gambe dei deposit/withdrawal digitati su un portafoglio passano
+da origine `investments` a `manual` (stesso importo, giorno, coppia) e il deposit non le nomina più. Stessi
+importi negli stessi giorni: cassa, valore, versato e patrimonio non cambiano. In produzione (01/12/2026): 4 gambe
+su Fineco; le 11 gambe dei fondi (Fideuram) restano. Recupero: `investments-account-flows-rollback.sql` (prova a
+secco in una transazione annullata: 4 → 0 → 4).

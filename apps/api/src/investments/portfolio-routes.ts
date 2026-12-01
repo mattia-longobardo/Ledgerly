@@ -1,5 +1,5 @@
 // Investments · the routes of the manual portfolio (rewrite plan R5d): the search of the registry, a
-// purchase and the money in and out of a portfolio, the price mode of a holding, «Switch to positions».
+// purchase and a fee of a portfolio, the price mode of a holding, «Switch to positions».
 import type { Hono } from "hono";
 import type { z } from "zod";
 import { INVESTMENTS } from "@ledgerly/api-contract";
@@ -36,12 +36,14 @@ interface PricesQueue {
 
 type OperationBody = z.output<typeof register.recordOperation.body>;
 type BuyBody = Extract<OperationBody, { kind: "buy" }>;
-type MoneyBody = Extract<OperationBody, { kind: "deposit" | "withdrawal" }>;
 type ReadBody = z.input<typeof register.getOperation.response>["body"];
 
-/** The money in and out of the account a service reads or a provider writes: not the person's to type. */
-const NOT_TYPED = new Set(["account_valuation", "adjustment"]);
-const PORTFOLIO_ONLY = new Set(["buy", "deposit", "withdrawal", "fee"]);
+/**
+ * Not the person's to type: the value and a correction come from Accounts or a provider, and so do the
+ * money in and out — a service's deposits and withdrawals are its account's movements (PERS-815).
+ */
+const NOT_TYPED = new Set(["account_valuation", "adjustment", "deposit", "withdrawal"]);
+const PORTFOLIO_ONLY = new Set(["buy", "fee"]);
 
 function buyOf(body: BuyBody) {
   const quantity = decimal(body.quantity, QUANTITY_SCALE);
@@ -57,22 +59,10 @@ function buyOf(body: BuyBody) {
   };
 }
 
-function moneyOf(body: MoneyBody) {
-  if (body.on === undefined || body.amount === undefined) throw new ApiRefusal("invalid");
-  return {
-    kind: body.kind,
-    on: body.on,
-    amountCents: parseCents(body.amount),
-    transactionId: body.transactionId ?? null,
-    counterpart: body.counterpart ?? null,
-    note: body.note ?? null,
-  };
-}
-
 /**
- * «Record operation» (R5d): a purchase of an instrument and the money in and out of a manual
- * portfolio here; every other kind goes to `other`. On a service that is not a portfolio, a purchase
- * and the money in and out are not the person's to write.
+ * «Record operation» (R5d): a purchase of an instrument and a fee of a manual portfolio here; every
+ * other kind goes to `other`. On a service that is not a portfolio, a purchase is not the person's to
+ * write.
  */
 export async function writeOperation(
   ctx: Ctx,
@@ -84,8 +74,6 @@ export async function writeOperation(
   if (!PORTFOLIO_ONLY.has(body.kind)) return other(body);
   if (!(await isPortfolio(ctx, accountId))) throw new ApiRefusal("conflict", "not_editable");
   if (body.kind === "buy") return addAsset(ctx, accountId, buyOf(body));
-  if (body.kind === "deposit" || body.kind === "withdrawal")
-    return recordOperation(ctx, accountId, moneyOf(body));
   if (body.kind === "fee") {
     return recordOperation(ctx, accountId, {
       kind: "fee",
@@ -152,8 +140,6 @@ async function editOperation(
   if (NOT_TYPED.has(body.kind) || !(await isPortfolio(ctx, accountId)))
     throw new ApiRefusal("conflict", "not_editable");
   if (body.kind === "buy") return updateBuy(ctx, eventId, buyOf(body), accountId);
-  if (body.kind === "deposit" || body.kind === "withdrawal")
-    return updateOperation(ctx, eventId, moneyOf(body), accountId);
   if (body.kind === "fee") {
     return updateOperation(
       ctx,
@@ -182,16 +168,6 @@ function bodyOf(found: OperationForEdit): ReadBody {
         amount: maybe(found.totalCents),
         fee: found.feeCents === 0n ? null : money(found.feeCents),
         fxRate: plain(found.fxRate, RATE_SCALE),
-        note,
-      };
-    case "deposit":
-    case "withdrawal":
-      return {
-        kind: found.kind,
-        on,
-        amount: money(found.amountCents),
-        transactionId: found.transactionId,
-        counterpart: found.counterpart,
         note,
       };
     case "fee":

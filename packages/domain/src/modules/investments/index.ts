@@ -55,6 +55,7 @@ export {
 export {
   InvestmentError,
   confirmZeroReading,
+  refreshPortfolioValues,
   createManualService,
   createManualServiceWithAccount,
   backfillPlan,

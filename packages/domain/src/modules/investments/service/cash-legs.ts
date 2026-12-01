@@ -1,23 +1,23 @@
-// The account's legs of a service's deposits and withdrawals (PERS-651,
+// The account's legs of a synced service's deposits and withdrawals (PERS-651,
 // docs/design/investments-cash-movements.md): each one a giroconto of origin `investments` on the
-// service's account, paired with the bank's movement. Written in the transaction that changes an
-// operation, after a pass of the provider, and once for the history (`--link-investment-legs`).
+// service's account, paired with the bank's movement. Written after a pass of the provider, and once
+// for the history (`--link-investment-legs`).
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { getAccount } from "../../accounts";
 import { getDb, type Tx } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
 import { wantedLegOf, type WrittenLegs } from "../../../shared/cash-legs";
-import { MANUAL_PROVIDER } from "../catalog";
+import { MANUAL_PROVIDER, PORTFOLIO_PROVIDER } from "../catalog";
 import { cashLegs } from "../ports";
 import { investmentAccounts, investmentEvents, investmentOperations } from "../schema";
 import { lockInvestmentAccount } from "./book";
 import type { InvestmentAccount, WriteCtx } from "./types";
 
 /**
- * Writes the legs of every deposit and withdrawal of the service — the person's and the provider's —
- * inside `trx`, and keeps each event's `leg_transaction_id`. A manual service writes none: its money
- * in and out are the account's own movements (PERS-342); the legs of a service disconnected stay as
- * they were. Returns what `settleLegs` takes after the commit, and the leg of each event.
+ * Writes the legs of every deposit and withdrawal a provider read for the service inside `trx`, and
+ * keeps each event's `leg_transaction_id`. A manual service and a manual portfolio write none: their
+ * money in and out are the account's own movements (PERS-342, PERS-815); the legs of a service
+ * disconnected stay as they were. Returns what `settleLegs` takes after the commit, and the leg of each event.
  */
 export async function writeCashLegs(
   ctx: WriteCtx,
@@ -25,7 +25,7 @@ export async function writeCashLegs(
   investment: InvestmentAccount,
   currency: string,
 ): Promise<{ written: WrittenLegs; legOf: Map<string, string> }> {
-  if (investment.provider === MANUAL_PROVIDER)
+  if (investment.provider === MANUAL_PROVIDER || investment.provider === PORTFOLIO_PROVIDER)
     return { written: { legIds: [], touched: [], choices: new Map(), twinAccounts: [] }, legOf: new Map() };
   const events = await trx
     .select({

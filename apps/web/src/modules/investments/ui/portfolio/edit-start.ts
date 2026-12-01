@@ -1,12 +1,12 @@
 // What «Edit» of an operation opens on (PERS-693): the body `GET …/operations/{eventId}` reads back,
 // as the person would type it in «Record operation». Nothing is computed: decimals change only their
-// separator, a deposit's side becomes the select's value.
+// separator.
 import type { NumberFormat } from "@ledgerly/format/format";
-import { AUTOMATIC, choiceOf, type StoredOperation, typedOf } from "../../calls";
+import { type StoredOperation, typedOf } from "../../calls";
 import type { PickedInstrument } from "./instrument-field";
 
 /** The kinds «Record operation» writes, and so the ones its «Edit» opens on. */
-export const KINDS = ["buy", "sell", "deposit", "withdrawal", "income"] as const;
+export const KINDS = ["buy", "sell", "income"] as const;
 export type Kind = (typeof KINDS)[number];
 
 export const isFormKind = (kind: string): kind is Kind => KINDS.some((one) => one === kind);
@@ -22,11 +22,10 @@ interface TypedOperation {
   fee: string;
   fxRate: string;
   note: string;
-  counterpart: string;
 }
 
 /**
- * The kind and the day the form opens on: a purchase today, or the deposit an instalment asks for (P2).
+ * The kind and the day the form opens on: a purchase today.
  * With `eventId`, the «Edit» of that operation: its kind stays, its fields come typed.
  */
 export interface OperationStart {
@@ -53,7 +52,6 @@ export const EMPTY: TypedOperation = {
   fee: "",
   fxRate: "",
   note: "",
-  counterpart: AUTOMATIC,
 };
 
 /** The price or the amount of a purchase or a sale, and its fee. */
@@ -106,12 +104,6 @@ export function editStartOf(
       return opened("income", body.on, body.note, {
         holdingId: body.holdingId ?? "",
         amount: typedOf(body.amount, format),
-      });
-    case "deposit":
-    case "withdrawal":
-      return opened(body.kind, body.on, body.note, {
-        amount: typedOf(body.amount, format),
-        counterpart: choiceOf(body),
       });
     default:
       return null;

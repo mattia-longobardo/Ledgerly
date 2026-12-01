@@ -5341,7 +5341,7 @@
       "fundDescription": "Il fondo, come versi e le commissioni, in quattro passi.",
       "back": "Indietro",
       "portfolio": "Portafoglio manuale",
-      "portfolioDescription": "Titoli e liquidità che registri tu: acquisti, vendite, versamenti. I prezzi si aggiornano da soli dove un mercato li ha."
+      "portfolioDescription": "Titoli che registri tu: acquisti e vendite. La liquidità sono i movimenti del conto. I prezzi si aggiornano da soli dove un mercato li ha."
     },
     "portfolio": {
       "chips": "Gruppi",
@@ -5370,7 +5370,7 @@
     },
     "portfolioForm": {
       "title": "Portafoglio manuale",
-      "description": "Un conto nuovo, o un conto di investimento di Conti. Il suo valore è la liquidità più le posizioni: registra prima un versamento, poi gli acquisti."
+      "description": "Un conto nuovo, o un conto di investimento di Conti. Il suo valore è la liquidità più le posizioni: la liquidità sono i movimenti del conto, quindi registra prima un giroconto verso il conto, poi gli acquisti."
     },
     "portfolioOps": {
       "title": "Registra operazione · {name}",
@@ -5378,15 +5378,11 @@
       "kinds": {
         "buy": "Acquisto",
         "sell": "Vendita",
-        "deposit": "Versamento",
-        "withdrawal": "Prelievo",
         "income": "Dividendo"
       },
       "descriptions": {
         "buy": "Uno strumento comprato su un mercato: il costo e la commissione escono dalla liquidità.",
         "sell": "Parte di una posizione venduta: il ricavo va nella liquidità.",
-        "deposit": "Denaro entrato nella liquidità del portafoglio.",
-        "withdrawal": "Denaro uscito dalla liquidità del portafoglio.",
         "income": "Un dividendo o una cedola pagati nella liquidità."
       },
       "instrument": "Strumento",
@@ -5407,26 +5403,12 @@
       "total": "Totale",
       "fxRate": "Cambio {to} per {from}",
       "fxRateHint": "Facoltativo: vuoto, il cambio BCE di quel giorno.",
-      "recordDeposit": "Registra un versamento",
       "priceAuto": "Prezzo automatico",
       "priceManual": "Prezzo manuale",
       "priceOn": "{mode} · {date}",
       "priceSwitch": "Prezzo automatico · {name}",
       "priceSaved": "Modo del prezzo di {name} salvato",
       "stale": "Da aggiornare",
-      "counterpart": {
-        "from": "Dal conto",
-        "to": "Verso il conto",
-        "hint": "Ledgerly registra il movimento anche nel conto. Automatico: il solo movimento della banca corrispondente, altrimenti un conto esterno.",
-        "automatic": "Automatico",
-        "movements": "Movimenti della banca di quei giorni",
-        "accounts": "I tuoi conti",
-        "outside": "Un conto esterno a Ledgerly",
-        "noneIn": "Nessuno: un'entrata",
-        "noneOut": "Nessuno: una spesa",
-        "movementOption": "{date} · {payee} · {amount} · {account}",
-        "noPayee": "Nessun beneficiario"
-      },
       "editTitle": "Modifica operazione · {name}",
       "currentInstrument": "Ora: {name} ({mic}). Cerca per cambiarlo.",
       "readFailed": "Impossibile leggere l'operazione."
@@ -5502,7 +5484,7 @@
       "runsTitle": "Esecuzioni · {name}",
       "noRuns": "Nessuna esecuzione per ora: la prima arriva alla sua data.",
       "reasons": {
-        "negative_cash": "Liquidità insufficiente. Registra un versamento, poi confermala.",
+        "negative_cash": "Liquidità insufficiente. Registra un giroconto verso il conto, poi confermala.",
         "quantity_exceeded": "La quantità supera quella che puoi comprare: controllala, poi conferma.",
         "wrong_mode": "La posizione è tenuta per valore: confermala a mano.",
         "before_period": "Il giorno è prima del periodo che puoi modificare: correggi il giorno, poi conferma.",
@@ -5519,8 +5501,7 @@
       },
       "debitFound": "Trovato: {date} · {amount} · {payee}",
       "debitLinked": "Collegato: {date} · {amount} · {payee}",
-      "noCash": "Il portafoglio non ha liquidità sufficiente per questi acquisti. Registra un versamento, poi conferma.",
-      "recordDeposit": "Registra un versamento",
+      "noCash": "Il portafoglio non ha liquidità sufficiente per questi acquisti. Registra un giroconto verso il suo conto, poi conferma.",
       "skip": {
         "title": "Scartare l'esecuzione del {date}?",
         "description": "Non si compra niente. Tutto il suo budget passa all'esecuzione dopo.",
@@ -6596,7 +6577,7 @@
       "transfers_to_confirm": "{count, plural, one {# giroconto} other {# giroconti}} da confermare",
       "fund_to_verify": "Un fondo da verificare dopo la scadenza",
       "plan_run_to_confirm": "La rata di un piano del {date} è da confermare",
-      "plan_run_no_cash": "La rata di un piano del {date} non ha liquidità. Registra un versamento, poi confermala.",
+      "plan_run_no_cash": "La rata di un piano del {date} non ha liquidità. Registra un giroconto verso il conto, poi confermala.",
       "plan_run_price_missing": "La rata di un piano del {date} non ha ancora un prezzo. Scrivilo tu.",
       "plan_amount_missing": "Un piano di acquisto non ha ancora un importo. Inseriscilo.",
       "account_low_balance": "Un conto è sotto la sua soglia",

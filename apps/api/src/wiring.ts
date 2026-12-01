@@ -4,7 +4,12 @@
 // test: the web server (`instrumentation.ts`), the worker, the test projects and the scripts.
 import { wireAccounts } from "@ledgerly/domain/accounts";
 import { payrollSource, valuationAccountIds, wireFunds } from "@ledgerly/domain/funds";
-import { linkedPayeeKeys, managedAccountsOfInvestments, wireInvestments } from "@ledgerly/domain/investments";
+import {
+  linkedPayeeKeys,
+  managedAccountsOfInvestments,
+  refreshPortfolioValues,
+  wireInvestments,
+} from "@ledgerly/domain/investments";
 import { wireSubscriptions } from "@ledgerly/domain/subscriptions";
 import {
   closesUpTo,
@@ -45,7 +50,10 @@ const payslips: Parameters<typeof wireFunds>[0]["payslips"] = {
 
 export function wireDomain(): void {
   wireAuth({ userCreated: startOnboarding });
-  wireAccounts({ movements: movementsOfAccounts, managed: managedAccountsOfInvestments });
+  wireAccounts({
+    movements: movementsOfAccounts,
+    managed: { ...managedAccountsOfInvestments, refreshValues: refreshPortfolioValues },
+  });
   wireSource({ open: openSource });
   wireCalendar({ open: openCalendar });
   wireSinks({ movements: movementsSink, leave: leaveSink });

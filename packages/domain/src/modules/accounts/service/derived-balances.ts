@@ -5,7 +5,7 @@ import { getDb, type Tx } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
 import { syncsTransactions } from "../../../platform/integrations/rules";
 import { type Cents } from "../../../shared/money";
-import { movements } from "../ports";
+import { managedAccounts, movements } from "../ports";
 import {
   accountMode,
   type BeforeOpening,
@@ -119,6 +119,8 @@ export async function rebuildDerivedBalances(
           })),
         )
       : new Map<string, BeforeOpening>();
+  // A manual portfolio's cash is its account's movements (PERS-815): its value follows them.
+  await managedAccounts().refreshValues(ctx, accountIds);
   return { ...monthEnds, beforeOpening };
 }
 
@@ -170,7 +172,7 @@ async function rebuildMovementBalances(
   wanted: readonly { id: string; marked: boolean; kept: boolean }[],
 ): Promise<Map<string, BeforeOpening>> {
   const ids = wanted.map((account) => account.id);
-  const manual = await movements().manualMovementsByAccount(ctx, ids);
+  const manual = await unmanagedMovements(ctx, await movements().manualMovementsByAccount(ctx, ids));
   const basis = await movementBasis(ctx, [...manual.keys()]);
   const beforeOpening = new Map<string, BeforeOpening>();
   for (const account of wanted.filter((one) => one.kept)) {
@@ -222,6 +224,24 @@ async function rebuildMovementBalances(
     }
   });
   return beforeOpening;
+}
+
+/**
+ * The manual movements without the ones of the days Investments writes the account's value (from
+ * `managed_since`): there a manual portfolio counts them in its cash (PERS-815), and a balance after
+ * them would stand on the value and count them twice.
+ */
+async function unmanagedMovements<T extends { on: CivilDate }>(
+  ctx: Pick<Ctx, "userId">,
+  manual: Map<string, T[]>,
+): Promise<Map<string, T[]>> {
+  const kept = new Map<string, T[]>();
+  for (const [accountId, rows] of manual) {
+    const since = await managedAccounts().managedSinceOf(ctx, accountId);
+    const left = since === null ? rows : rows.filter((row) => row.on < since);
+    if (left.length > 0) kept.set(accountId, left);
+  }
+  return kept;
 }
 
 async function rebuildMonthEnds(

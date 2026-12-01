@@ -202,56 +202,25 @@ export function recordOperation(
   return writeOperation(accountId, eventId, () => operationBody(input));
 }
 
-/** What «Record operation» of a manual portfolio writes besides a sale and an income (R5d). */
-export type PortfolioOperationForm =
-  | {
-      kind: "buy";
-      instrumentId: string;
-      mic: string | null;
-      on: string;
-      quantity: string;
-      /** By price: a quantity at a unit price; by amount: the total only, in the instrument's currency. */
-      how: "price" | "amount";
-      unitPrice: string;
-      amount: string;
-      fee: string;
-      fxRate: string;
-      note: string;
-    }
-  | {
-      kind: "deposit" | "withdrawal";
-      on: string;
-      amount: string;
-      note: string;
-      /** The «From account»/«To account» choice as the select holds it (`counterpartOf`). */
-      counterpart: string;
-    };
-
-/** The empty choice: the server pairs the leg by its own rule (PERS-651). */
-export const AUTOMATIC = "";
-
-/**
- * The other side of a deposit's or a withdrawal's leg, from the select's value: `tx:<id>` a bank
- * movement, `acc:<id>` one of the person's accounts, `outside`, `none` (an income or a spending), or
- * the automatic rule (`""`): neither field is sent.
- */
-export function counterpartOf(choice: string) {
-  if (choice.startsWith("tx:")) return { transactionId: choice.slice(3) };
-  if (choice.startsWith("acc:"))
-    return { counterpart: { kind: "account" as const, accountId: choice.slice(4) } };
-  if (choice === "outside") return { counterpart: { kind: "outside" as const } };
-  if (choice === "none") return { counterpart: { kind: "none" as const } };
-  return {};
-}
+/** What «Record operation» of a manual portfolio writes besides a sale and an income (R5d): a purchase. */
+export type PortfolioOperationForm = {
+  kind: "buy";
+  instrumentId: string;
+  mic: string | null;
+  on: string;
+  quantity: string;
+  /** By price: a quantity at a unit price; by amount: the total only, in the instrument's currency. */
+  how: "price" | "amount";
+  unitPrice: string;
+  amount: string;
+  fee: string;
+  fxRate: string;
+  note: string;
+};
 
 async function portfolioBody(input: PortfolioOperationForm) {
   const format = await formatOf();
   const note = input.note.trim() === "" ? null : input.note;
-  if (input.kind !== "buy") {
-    const amount = amountOf(input.amount, format);
-    if (amount === null) throw new RangeError("amount");
-    return { kind: input.kind, on: input.on, amount, note, ...counterpartOf(input.counterpart) };
-  }
   const byPrice = input.how === "price";
   return {
     kind: "buy" as const,
@@ -282,17 +251,6 @@ export type StoredOperation = RouteOutput<typeof register.getOperation>["body"];
 /** A wire decimal as a person types it back: their decimal separator, no grouping; null is empty. */
 export function typedOf(value: string | null | undefined, format: NumberFormat): string {
   return value == null ? "" : value.replace(".", numberSeparators(format).decimal);
-}
-
-/** The select's value for the side a deposit or a withdrawal has now: the inverse of `counterpartOf`. */
-export function choiceOf(body: {
-  transactionId?: string | null;
-  counterpart?: { kind: "account"; accountId: string } | { kind: "outside" | "none" } | null;
-}): string {
-  if (body.transactionId) return `tx:${body.transactionId}`;
-  const side = body.counterpart;
-  if (!side) return AUTOMATIC;
-  return side.kind === "account" ? `acc:${side.accountId}` : side.kind;
 }
 
 /** Where a holding's price comes from: the market's daily close, or the person (R5d). */

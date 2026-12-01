@@ -10,7 +10,7 @@ import { createTestUser } from "../../../../../test/users";
 import { ACTIVITY_PAGE_SIZE, investmentsPnl, serviceActivity, servicePnlView } from "./queries";
 import type { OperationKind } from "./rules";
 import { investmentAccountPeriods, investmentAccounts, investmentOperations } from "./schema";
-import { assetsService } from "../../../../../test/investments";
+import { assetsService, typedFlow } from "../../../../../test/investments";
 import { addDays, today } from "../../shared/dates";
 import {
   createPortfolioWithAccount,
@@ -184,12 +184,14 @@ describe("the Activity of a manual portfolio (PERS-695)", () => {
   it("lists by the day of the operation, newest first, and on one day the last written first", async () => {
     const { accountId } = await broker();
     const todayOn = today(ctx.timeZone);
+    // The money in is the account's movement (PERS-815), no row here: the fees are the operations.
+    await typedFlow(ctx, accountId, { kind: "deposit", on: addDays(todayOn, -11), amountCents: 100_00n });
     const deposit = async (days: number) =>
       (
         await recordOperation(ctx, accountId, {
-          kind: "deposit",
+          kind: "fee",
           on: addDays(todayOn, -days),
-          amountCents: 10_00n,
+          amountCents: 1_00n,
         })
       ).eventId;
     // Written in this order, typed with days out of order: two of them on the same day.
@@ -210,7 +212,8 @@ describe("the Activity of a manual portfolio (PERS-695)", () => {
   it("says «Edit» only where the edit rewrites: the person's operation on a manual portfolio", async () => {
     const { accountId, investmentId } = await broker();
     const todayOn = today(ctx.timeZone);
-    const own = await recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 10_00n });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 10_00n });
+    const own = await recordOperation(ctx, accountId, { kind: "fee", on: todayOn, amountCents: 1_00n });
     await getDb().transaction((tx) =>
       insertEvent(ctx, tx, investmentId, {
         on: todayOn,
@@ -226,7 +229,7 @@ describe("the Activity of a manual portfolio (PERS-695)", () => {
     const before = await editable();
     expect(before.get(own.eventId)).toBe(true);
     expect([...before.values()].filter((one) => !one)).toHaveLength(1);
-    await expect(readOperation(ctx, accountId, own.eventId)).resolves.toMatchObject({ kind: "deposit" });
+    await expect(readOperation(ctx, accountId, own.eventId)).resolves.toMatchObject({ kind: "fee" });
 
     // The same operation on a service a provider syncs: no «Edit», and the read refuses it.
     await getDb()
@@ -241,7 +244,7 @@ describe("the Activity of a manual portfolio (PERS-695)", () => {
 describe("the class of a correction (§4.9, migration 0040)", () => {
   it("is stored on the leg, `data` by default, and a capital one is a flow, not P&L", async () => {
     const { accountId } = await serviceFrom("2026-01-01");
-    await recordOperation(ctx, accountId, { kind: "deposit", on: "2026-01-02", amountCents: eur(1000) });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: "2026-01-02", amountCents: eur(1000) });
     await recordOperation(ctx, accountId, {
       kind: "adjustment",
       on: "2026-03-01",
