@@ -54,6 +54,16 @@ function PartsList({
   );
 }
 
+/** The bar and the list of a composition without its card, inside another card; one part draws no bar. */
+export function CompositionParts({ parts, muted = 1 }: { parts: readonly CompositionPart[]; muted?: 0 | 1 }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {parts.length > 1 && <CompositionBar parts={parts} />}
+      <PartsList parts={parts} muted={muted} tall={false} />
+    </div>
+  );
+}
+
 export function CompositionCard({
   title,
   actions,

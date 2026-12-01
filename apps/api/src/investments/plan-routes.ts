@@ -170,6 +170,7 @@ function runOut({ run, currency, proposal, eventId, debit, lines }: RunView) {
     budget: cents2(run.budgetCents),
     carryIn: cents2(run.carryInCents),
     carryOut: cents2(run.carryOutCents),
+    spent: lines.length === 0 ? null : centsToDecimal(lines.reduce((sum, line) => sum + line.spentCents, 0n)),
     lines: lines.map(lineOut),
   };
 }

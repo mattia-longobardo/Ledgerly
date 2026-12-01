@@ -1,20 +1,21 @@
 "use client";
 
-// The purchase plans of a manual portfolio (rewrite plan R5d, step 2; 11-standardization.md §11.3): each
-// plan with its schedule, its state and its next instalment, and the instalments of the plan chosen —
+// The purchase plans of a manual portfolio (R5d; plans UX §3, direction A): one plan at a time — a pill
+// for each plan, then the card of the plan chosen and its executions. The plan chosen is the address's,
 // by default the first with one waiting, where «Da fare» sends the person. Read from
 // `GET /investments/{accountId}/plans` and `…/plans/{planId}/runs`; every figure is the server's.
 import { useTranslations } from "next-intl";
 import { lazy, Suspense, useRef, useState } from "react";
 import { plans } from "@ledgerly/api-contract/investments";
 import { Button } from "@ledgerly/ui/button";
-import { Card, CardHeader } from "@ledgerly/ui/card";
+import { cn } from "@ledgerly/ui/cn";
 import { useApi } from "@ledgerly/ui/data";
 import { Loaded } from "@ledgerly/ui/loaded";
+import { Link } from "@ledgerly/ui/router";
 import { EmptyState } from "@ledgerly/ui/states";
 import type { ServicePage } from "../service/service-view";
 import { ToOverview } from "../service/to-overview";
-import { PlanList } from "./plan-list";
+import { PlanCard } from "./plan-card";
 import { PlanRuns } from "./plan-runs";
 import type { Plan } from "./plan-words";
 
@@ -28,6 +29,58 @@ function chosenPlan(list: readonly Plan[], wanted: string | null): Plan | null {
     list.find((plan) => plan.toConfirm + plan.waitingPrice > 0) ??
     list[0] ??
     null
+  );
+}
+
+const ORDER: Readonly<Record<Plan["state"], number>> = { active: 0, paused: 1, ended: 2 };
+
+/** The plans as pills: active, paused, then ended (quiet); a count of the executions waiting. */
+function PlanPicker({ page, list, chosen }: { page: ServicePage; list: readonly Plan[]; chosen: string }) {
+  const text = useTranslations("investments.plans");
+  const sorted = [...list].sort((one, other) => ORDER[one.state] - ORDER[other.state]);
+  return (
+    <nav aria-label={text("picker")} className="min-w-0 flex-1">
+      <ul className="flex gap-2 overflow-x-auto pb-1">
+        {sorted.map((plan) => {
+          const waiting =
+            plan.toConfirm > 0
+              ? {
+                  tone: "bg-soft text-accent",
+                  shown: String(plan.toConfirm),
+                  label: text("toConfirm", { count: plan.toConfirm }),
+                }
+              : plan.waitingPrice > 0
+                ? {
+                    tone: "bg-warn-bg text-warn",
+                    shown: "!",
+                    label: text("waitingPrice", { count: plan.waitingPrice }),
+                  }
+                : null;
+          return (
+            <li key={plan.id} className="shrink-0">
+              <Link
+                href={page.href("plans", { plan: plan.id })}
+                aria-current={plan.id === chosen ? "page" : undefined}
+                data-testid="plan-pill"
+                className={cn(
+                  "focus-ring inline-flex min-h-8 items-center gap-2 rounded-full border border-border px-3 text-sm whitespace-nowrap hover:bg-sel",
+                  "aria-[current=page]:border-fg aria-[current=page]:bg-sel aria-[current=page]:font-semibold",
+                  plan.state === "ended" && "text-muted",
+                )}
+              >
+                {plan.state === "ended" ? text("pickerEnded", { name: plan.name }) : plan.name}
+                {waiting && (
+                  <span className={cn("rounded-full px-1.5 text-xs font-semibold", waiting.tone)}>
+                    <span aria-hidden>{waiting.shown}</span>
+                    <span className="sr-only">{waiting.label}</span>
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
@@ -65,14 +118,15 @@ function PlansView({ page, list }: { page: ServicePage; list: readonly Plan[] })
         actions={<NewPlan page={page} primary />}
       />
     );
-  const chosen = chosenPlan(list, page.search.get("plan"));
+  const chosen = chosenPlan(list, page.search.get("plan")) ?? list[0];
   return (
     <>
-      <Card>
-        <CardHeader title={text("title")} actions={<NewPlan page={page} />} />
-        <PlanList page={page} list={list} chosen={chosen?.id ?? null} />
-      </Card>
-      {chosen && <PlanRuns key={chosen.id} page={page} plan={chosen} />}
+      <div className="flex flex-wrap items-start justify-between gap-2 max-md:flex-col">
+        {list.length > 1 ? <PlanPicker page={page} list={list} chosen={chosen.id} /> : <span />}
+        <NewPlan page={page} />
+      </div>
+      <PlanCard key={`card-${chosen.id}`} page={page} plan={chosen} />
+      <PlanRuns key={chosen.id} page={page} plan={chosen} />
     </>
   );
 }

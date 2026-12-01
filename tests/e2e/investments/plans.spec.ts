@@ -21,18 +21,23 @@ async function openPlans(page: Page, portfolio: string): Promise<void> {
   await expect(page.getByRole("heading", { name: portfolio, level: 1 })).toBeVisible();
 }
 
-const planRow = (page: Page, name: string): Locator =>
-  page.getByTestId("plans-table").getByRole("row").filter({ hasText: name });
+/** The card of the plan chosen (plans UX §3, direction A: one plan at a time). */
+const planCard = (page: Page): Locator => page.getByTestId("plan-card");
+
+/** The pill of a plan in the picker. */
+const pill = (page: Page, name: string): Locator =>
+  page.getByRole("navigation", { name: "Plans" }).getByRole("link", { name: new RegExp(`^${name}`) });
+
+/** «Confirm 2 purchases»: the dialog's submit, whatever the count. */
+const CONFIRM = /^Confirm \d+ purchases?$/;
 
 /** The executions shown: the table's rows at this width. */
 const runs = (page: Page): Locator => page.getByTestId("plan-run").filter({ visible: true });
 
 async function choosePlan(page: Page, name: string): Promise<void> {
-  await page
-    .getByTestId("plans-table")
-    .getByRole("link", { name: new RegExp(`^${name}`) })
-    .click();
-  await expect(page.getByRole("heading", { name: `Executions · ${name}` })).toBeVisible();
+  await pill(page, name).click();
+  await expect(pill(page, name)).toHaveAttribute("aria-current", "page");
+  await expect(planCard(page).getByRole("heading", { name, exact: true })).toBeVisible();
 }
 
 /** «Review» of the plan's open proposal, and its dialog once the server's preview answered. */
@@ -40,7 +45,7 @@ async function review(page: Page, plan: string): Promise<Locator> {
   await choosePlan(page, plan);
   await runs(page)
     .first()
-    .getByRole("button", { name: /^Review the proposal of/ })
+    .getByRole("button", { name: /^Review and confirm the execution of/ })
     .click();
   const dialog = page.getByRole("dialog", { name: new RegExp(`^Review the proposal of .* · ${plan}$`) });
   await expect(dialog.getByTestId("review-carry")).not.toContainText("…");
@@ -95,11 +100,17 @@ test("active plan: a plan of 2 instruments shows its percentages, amount, cadenc
   await dialog.getByLabel("Day of the month").fill("10");
   await dialog.getByRole("button", { name: "Create" }).click();
   await expect(dialog).toBeHidden();
-  const row = planRow(page, "PAC mensile");
-  await expect(row).toContainText("Alfa World ETF 60 % · Beta Bond ETF 40 %");
-  await expect(row).toContainText(money("150.00"));
-  await expect(row).toContainText("every month on day 10");
-  await expect(row).toContainText(/\d{1,2} \w{3} \d{4}/);
+  await choosePlan(page, "PAC mensile");
+  const card = planCard(page);
+  await expect(card.getByTestId("plan-instrument").filter({ hasText: "Alfa World ETF" })).toContainText(
+    "60 %",
+  );
+  await expect(card.getByTestId("plan-instrument").filter({ hasText: "Beta Bond ETF" })).toContainText(
+    "40 %",
+  );
+  await expect(card).toContainText(money("150.00"));
+  await expect(card).toContainText("every month on day 10");
+  await expect(card).toContainText(/Next execution\s*\d{1,2} \w{3} \d{4}/);
 });
 
 test("to complete: «To do» opens the converted plan, and its amount saved clears the warning", async ({
@@ -108,21 +119,24 @@ test("to complete: «To do» opens the converted plan, and its amount saved clea
   await page.goto("/");
   await page.getByRole("link", { name: "A purchase plan has no amount yet. Type it." }).click();
   await expect(page).toHaveURL(/\/investments\/[0-9a-f-]+\/plans/);
-  const row = planRow(page, "Convertito");
-  await expect(row).toContainText("Amount to type");
-  await row.getByRole("button", { name: "Set the amount of Convertito" }).click();
+  const card = planCard(page);
+  await expect(card.getByRole("heading", { name: "Convertito", exact: true })).toBeVisible();
+  await expect(card.getByTestId("plan-banner")).toContainText("Amount to type");
+  await card.getByRole("button", { name: "Set the amount of Convertito" }).click();
   const dialog = page.getByRole("dialog", { name: "Edit Convertito" });
   await dialog.getByLabel("Amount of each execution").fill("50");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
-  await expect(row).not.toContainText("Amount to type");
-  await expect(row).toContainText(money("50.00"));
+  await expect(card).not.toContainText("Amount to type");
+  await expect(card).toContainText(money("50.00"));
 });
 
 test("proposal: the shares and the carry are the design's example 1, run 1; a share too dear is skipped", async ({
   page,
 }) => {
   await openPlans(page, "Piani");
+  // The pill says what waits: «1 to confirm», not by colour only.
+  await expect(pill(page, "Tre ETF")).toHaveAccessibleName(/to confirm/);
   let dialog = await review(page, "Tre ETF");
   await expect(shares(dialog, "Alfa World ETF")).toHaveValue("2");
   await expect(shares(dialog, "Beta Bond ETF")).toHaveValue("3");
@@ -159,9 +173,9 @@ test("whole shares: a fraction stays on its field and blocks «Confirm»", async
   await field.fill("2,5");
   await expect(dialog.getByText("Shares are whole: type a number with no decimals.")).toBeVisible();
   await expect(field).toHaveAttribute("aria-invalid", "true");
-  await expect(dialog.getByRole("button", { name: "Confirm", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: CONFIRM })).toBeDisabled();
   await field.fill("2");
-  await expect(dialog.getByRole("button", { name: "Confirm", exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: CONFIRM })).toBeEnabled();
 });
 
 test("skipped line: a line confirmed with 0 shares buys nothing and says so", async ({ page }) => {
@@ -178,12 +192,12 @@ test("skipped line: a line confirmed with 0 shares buys nothing and says so", as
   await expect(fee).toHaveValue("");
   await expect(dialog.getByText("No fee: 0 shares.")).toBeVisible();
   await expect(dialog.getByTestId("review-carry")).toContainText(money("70.00"));
-  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+  await dialog.getByRole("button", { name: CONFIRM }).click();
   await expect(dialog).toBeHidden();
   const run = runs(page).first();
   await expect(run).toHaveAttribute("data-state", "recorded");
   await expect(run).toContainText("Delta Europe ETF: Not bought: confirmed with 0 shares");
-  await expect(run.getByTestId("run-budget")).toContainText(money("70.00"));
+  await expect(run.getByTestId("run-carry").filter({ visible: true })).toContainText(money("70.00"));
 });
 
 test("price missing: the line to type buys nothing until its price is there; with shares and no price «Confirm» waits; another plan waits", async ({
@@ -193,7 +207,7 @@ test("price missing: the line to type buys nothing until its price is there; wit
   const dialog = await review(page, "Prezzo mancante");
   const zeta = dialog.getByTestId("review-line").filter({ hasText: "Zeta Small Cap ETF" });
   await expect(zeta).toContainText("Price to type");
-  const confirm = dialog.getByRole("button", { name: "Confirm", exact: true });
+  const confirm = dialog.getByRole("button", { name: CONFIRM });
   // 0 shares and no price: the line buys nothing, and needs no price (PERS-720).
   await expect(shares(dialog, "Zeta Small Cap ETF")).toHaveValue("0");
   await expect(confirm).toBeEnabled();
@@ -225,11 +239,11 @@ test("no price, 0 shares: «Confirm» buys the line priced, and the other's part
   );
   // Alfa's 50 € buy 1 share at 41,30 €: 58,70 € to the next.
   await expect(dialog.getByTestId("review-carry")).toContainText(money("58.70"));
-  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+  await dialog.getByRole("button", { name: CONFIRM }).click();
   await expect(dialog).toBeHidden();
   const run = runs(page).first();
   await expect(run).toHaveAttribute("data-state", "recorded");
-  await expect(run.getByTestId("run-budget")).toContainText(money("58.70"));
+  await expect(run.getByTestId("run-carry").filter({ visible: true })).toContainText(money("58.70"));
 });
 
 test("debit of a basket: the bank movement of a recorded execution is found, and «Link» links it", async ({
@@ -239,13 +253,14 @@ test("debit of a basket: the bank movement of a recorded execution is found, and
   await choosePlan(page, "Con addebito");
   const run = runs(page).first();
   await expect(run).toHaveAttribute("data-state", "recorded");
-  await expect(run).toContainText(/Found: .* · .*176[.,]35.* · BROKER PIANO/);
-  await run.getByRole("button", { name: /^Link the transaction of the instalment of/ }).click();
+  await expect(run.getByTestId("run-debit")).toContainText(/Found.* · .*176[.,]35/);
+  await expect(run.getByTestId("run-debit")).toHaveAttribute("title", "BROKER PIANO");
+  await run.getByRole("button", { name: /^Link the transaction of the execution of/ }).click();
   const question = page.getByRole("dialog", { name: "Link the bank transaction?" });
   await expect(question).toContainText(money("176.35"));
   await question.getByRole("button", { name: "Link", exact: true }).click();
   await expect(question).toBeHidden();
-  await expect(run).toContainText(/Linked: .* · .*176[.,]35.* · BROKER PIANO/);
+  await expect(run.getByTestId("run-debit")).toContainText(/Linked.* · .*176[.,]35/);
   await expect(run.getByRole("button", { name: /^Link the transaction of/ })).toHaveCount(0);
 });
 
@@ -254,11 +269,11 @@ test("cash error: with no cash «Confirm» is refused, says how the money comes 
 }) => {
   await openPlans(page, "Senza liquidità");
   const dialog = await review(page, "Senza cassa");
-  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toContainText("Not enough cash on that day");
-  // No deposit to type (PERS-815): the money comes in as a giroconto into the account.
+  await dialog.getByRole("button", { name: CONFIRM }).click();
+  await expect(dialog.getByRole("alert").filter({ hasText: "Not enough cash on that day" })).toBeVisible();
+  // No deposit to type (PERS-815): the money comes from the transfers of the debit account.
   await expect(dialog.getByRole("button", { name: "Record a deposit" })).toHaveCount(0);
-  await expect(dialog.getByText(/Record a transfer into its account/)).toBeVisible();
+  await expect(dialog.getByTestId("review-no-cash")).toContainText("Record or sync the transfer");
   await page.keyboard.press("Escape");
   await expect(runs(page).first()).toHaveAttribute("data-state", "proposed");
   await page.getByRole("link", { name: "Activity", exact: true }).click();
@@ -272,13 +287,13 @@ test("confirmed: «Confirm» records two purchases, shown in Activity, and the p
   const dialog = await review(page, "Da confermare");
   // 100 € each: 2 × 41,30 and 5 × 18,75 = 176,35 €; 23,65 € to the next.
   await expect(dialog.getByTestId("review-carry")).toContainText(money("23.65"));
-  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+  await dialog.getByRole("button", { name: CONFIRM }).click();
   await expect(dialog).toBeHidden();
   const run = runs(page).first();
   await expect(run).toHaveAttribute("data-state", "recorded");
   await expect(run).toContainText("Recorded");
-  await expect(run.getByTestId("run-budget")).toContainText(money("23.65"));
-  await expect(planRow(page, "Da confermare")).toContainText(money("23.65"));
+  await expect(run.getByTestId("run-carry").filter({ visible: true })).toContainText(money("23.65"));
+  await expect(planCard(page)).toContainText(money("23.65"));
 
   await run.getByRole("link", { name: "See the operations in Activity" }).click();
   const bought = page
@@ -296,18 +311,19 @@ test("discarded: «Discard» closes the execution and passes its whole budget on
   await page.getByRole("dialog").getByRole("button", { name: "Discard", exact: true }).click();
   await expect(run).toHaveAttribute("data-state", "skipped");
   await expect(run).toContainText("Discarded");
-  await expect(run.getByTestId("run-budget")).toContainText(/Budget .*100[.,]00.* · to the next .*100[.,]00/);
+  await expect(run.getByTestId("run-carry").filter({ visible: true })).toContainText(money("100.00"));
 });
 
 test.describe("below md", () => {
   test.use({ viewport: { width: 400, height: 860 } });
 
-  test("the plans are a list with the same commands", async ({ page }) => {
+  test("the plans are pills, the executions a list with the same commands", async ({ page }) => {
     await openPlans(page, "Piani");
-    await expect(page.getByTestId("plans-table")).toBeHidden();
-    const list = page.getByTestId("plans-list");
+    await choosePlan(page, "Tre ETF");
+    await expect(planCard(page).getByRole("button", { name: "Commands of Tre ETF" })).toBeVisible();
+    await expect(page.getByTestId("plan-runs-table")).toBeHidden();
+    const list = page.getByTestId("plan-runs-list");
     await expect(list).toBeVisible();
-    await expect(list.getByRole("button", { name: "Commands of Tre ETF" })).toBeVisible();
-    await expect(list.getByRole("button", { name: "Set the amount of Convertito" })).toHaveCount(0);
+    await expect(list.getByRole("button", { name: /^Review and confirm the execution of/ })).toBeVisible();
   });
 });

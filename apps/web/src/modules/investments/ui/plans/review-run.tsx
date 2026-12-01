@@ -11,11 +11,15 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useId, useState, useTransition } from "react";
 import { priceText, quantityText } from "@ledgerly/domain/investments/client";
 import { formatDate, formatDecimalText, type NumberFormat } from "@ledgerly/format/format";
+import { accounts as accountRoutes } from "@ledgerly/api-contract/accounts";
+import { Banner } from "@ledgerly/ui/banner";
+import { useApi } from "@ledgerly/ui/data";
 import { FormDialog } from "@ledgerly/ui/form-dialog";
 import { Field } from "@ledgerly/ui/field";
 import { DateField, MoneyField } from "@ledgerly/ui/form-fields";
 import { Input } from "@ledgerly/ui/input";
 import { StatusBadge } from "@ledgerly/ui/status-badge";
+import { Link } from "@ledgerly/ui/router";
 import { notify } from "@ledgerly/ui/toast";
 import { confirmRun, type LineTyped, previewRun, type RunPreview } from "../../plan-calls";
 import { useErrorText } from "../dialog-kit";
@@ -256,10 +260,33 @@ function Totals({ run, preview, page }: { run: Run; preview: RunPreview | null; 
   );
 }
 
-/** No cash for the purchases: the money comes in as a giroconto into the account first (PERS-815). */
-function NoCash() {
+/** No cash for the purchases: the money comes from the debit account's transfers (PERS-815), linked here. */
+function NoCash({ plan }: { plan: Plan }) {
   const text = useTranslations("investments.plans");
-  return <p className="col-span-full text-sm text-muted">{text("noCash")}</p>;
+  const list = useApi(accountRoutes.listAccounts, { query: {} }).data?.accounts;
+  const account = list?.find((one) => one.id === plan.debitAccountId);
+  return (
+    <div className="col-span-full">
+      <Banner
+        tone="warn"
+        alert
+        testId="review-no-cash"
+        title={text("noCashTitle")}
+        action={
+          account && (
+            <Link
+              href={`/accounts/${account.id}`}
+              className="focus-ring inline-flex min-h-6 items-center rounded-sm text-sm underline hover:no-underline"
+            >
+              {text("openAccount", { account: account.name })}
+            </Link>
+          )
+        }
+      >
+        {account ? text("noCash", { account: account.name }) : text("noCashAny")}
+      </Banner>
+    </div>
+  );
 }
 
 /** The day of the purchases: the latest close of the lines, or the due date. */
@@ -323,6 +350,8 @@ function useConfirm(page: ServicePage, plan: Plan, run: Run, onClose: () => void
     preview,
     error,
     noCash: refused === "negative_cash",
+    // The purchases «Confirm» writes: the lines with shares.
+    purchases: typed.filter((line) => !noShares(sharesOf(line), format)).length,
   };
 }
 
@@ -351,7 +380,7 @@ export function ReviewRunDialog({
       error={form.error}
       pending={form.pending || form.blocked}
       cancelLabel={text("form.cancel")}
-      submitLabel={text("review.submit")}
+      submitLabel={text("review.submit", { count: form.purchases })}
     >
       <DateField
         id={`${id}-on`}
@@ -378,7 +407,7 @@ export function ReviewRunDialog({
           {text("review.priceMissing")}
         </p>
       )}
-      {form.noCash && <NoCash />}
+      {form.noCash && <NoCash plan={plan} />}
     </FormDialog>
   );
 }

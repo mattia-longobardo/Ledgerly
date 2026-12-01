@@ -38194,6 +38194,17 @@
                               }
                             ]
                           },
+                          "spent": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^-?\\d+\\.\\d{2}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "lines": {
                             "type": "array",
                             "items": {
@@ -38300,6 +38311,7 @@
                           "budget",
                           "carryIn",
                           "carryOut",
+                          "spent",
                           "lines"
                         ]
                       }

@@ -34,10 +34,8 @@ export function Stat({
 }
 
 /** The figures of a detail card side by side: two per row on a phone, `columns` past 3xl. */
-export function StatGrid({ columns, children }: { columns: 3 | 5; children: ReactNode }) {
-  return (
-    <dl className={cn("grid grid-cols-2 gap-3", columns === 3 ? "@3xl:grid-cols-3" : "@3xl:grid-cols-5")}>
-      {children}
-    </dl>
-  );
+const COLUMNS = { 3: "@3xl:grid-cols-3", 4: "@3xl:grid-cols-4", 5: "@3xl:grid-cols-5" } as const;
+
+export function StatGrid({ columns, children }: { columns: keyof typeof COLUMNS; children: ReactNode }) {
+  return <dl className={cn("grid grid-cols-2 gap-3", COLUMNS[columns])}>{children}</dl>;
 }

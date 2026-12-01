@@ -4,6 +4,11 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · The spending of a plan's execution (additive)
+
+- Added to `GET /investments/{accountId}/plans/{planId}/runs`: `spent` on each execution, what its
+  lines buy (the sum of their `spent`, fees outside), null while it has no lines.
+
 ## Unreleased · A manual portfolio's money in and out are its account's movements
 
 - `POST` and `PATCH /investments/{accountId}/operations` with `kind` `deposit` or `withdrawal`: now

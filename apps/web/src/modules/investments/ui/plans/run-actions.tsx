@@ -107,7 +107,7 @@ export function RunActions({ page, plan, run }: { page: ServicePage; plan: Plan;
         .map((command) => (
           <Button
             key={command.kind}
-            size="xs"
+            size="sm"
             variant={command.variant}
             aria-label={text(command.of, { date: day })}
             onClick={() => setOpen({ kind: command.kind })}

@@ -50,13 +50,6 @@ export function scheduleText(plan: Pick<Plan, "frequency" | "interval" | "day">,
   return text(`every.${plan.frequency}`, { interval: plan.interval, day });
 }
 
-/** The instruments of a basket with their weight: «A 50 % · B 30 % · C 20 %». */
-export function instrumentsText(plan: Pick<Plan, "instruments">, format: NumberFormat): string {
-  return plan.instruments
-    .map((one) => `${one.name} ${formatDecimalText(one.weight, format, { min: 0, max: 2 })} %`)
-    .join(" · ");
-}
-
 /** The refusal of a basket the form gives before any write (§7), or null when it can be sent. */
 export function basketProblem(
   rows: readonly Pick<PlanInstrument, "weight" | "assetId" | "instrumentId">[],

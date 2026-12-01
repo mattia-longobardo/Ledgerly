@@ -127,7 +127,7 @@ test.describe("the purchase plans (PERS-681)", () => {
       .first();
     await page.goto(`${await service.getAttribute("href")}/plans`);
     const confirm = page
-      .getByRole("button", { name: /^Review the proposal of/ })
+      .getByRole("button", { name: /^Review and confirm the execution of/ })
       .filter({ visible: true })
       .first();
     await focusOn(confirm);

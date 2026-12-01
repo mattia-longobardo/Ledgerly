@@ -672,7 +672,7 @@ describe("the purchase plans on /api/v1 (R5d, step 2; baskets since PERS-681)", 
     });
     expect(confirmed).toMatchObject({ status: 201, body: { ids: [expect.any(String)] } });
     const [recorded] = (await send(alice, "GET", `${base}/${planId}/runs`)).body.runs;
-    expect(recorded).toMatchObject({ state: "recorded", carryOut: "60.00" });
+    expect(recorded).toMatchObject({ state: "recorded", spent: "40.00", carryOut: "60.00" });
   });
 
   it("refuses a fee on a line with 0 shares, and takes a fee of 0 (PERS-729)", async () => {

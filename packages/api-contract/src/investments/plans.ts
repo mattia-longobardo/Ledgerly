@@ -166,6 +166,7 @@ export const listPlanRuns = defineRoute({
           budget: "224.75",
           carryIn: "24.75",
           carryOut: null,
+          spent: "222.72",
           lines: [
             {
               assetId: "091a2b3c-4d5e-4f60-9172-1a2b3c4d5e6f",

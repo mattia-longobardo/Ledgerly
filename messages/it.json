@@ -5423,22 +5423,18 @@
     },
     "plans": {
       "new": "Nuovo piano",
-      "title": "Piani di acquisto",
       "emptyTitle": "Nessun piano di acquisto",
-      "emptyDescription": "Un piano compra uno o più strumenti a quote intere a ogni data, per un importo diviso in percentuali. Ogni acquisto aspetta la tua conferma.",
+      "emptyDescription": "Un piano compra a quote intere a ogni scadenza, diviso in percentuali tra gli strumenti. Ogni acquisto aspetta la tua conferma. Il denaro arriva dai giroconti dei conti collegati.",
       "toConfirm": "{count, plural, one {# da confermare} other {# da confermare}}",
       "waitingPrice": "{count, plural, one {# senza prezzo} other {# senza prezzo}}",
       "columns": {
-        "plan": "Piano",
-        "next": "Prossima esecuzione",
         "state": "Stato",
         "actions": "Comandi",
-        "due": "Scadenza",
-        "purchase": "Acquisto",
+        "due": "Data",
+        "purchase": "Acquisti",
         "debit": "Movimento bancario",
-        "amount": "Importo",
-        "schedule": "Cadenza",
-        "carry": "Resto"
+        "spent": "Speso",
+        "carryOut": "Alla prossima"
       },
       "states": {
         "active": "Attivo",
@@ -5481,10 +5477,10 @@
       "confirmed": "Acquisto registrato",
       "skipped": "Esecuzione scartata",
       "linked": "Movimento collegato",
-      "runsTitle": "Esecuzioni · {name}",
-      "noRuns": "Nessuna esecuzione per ora: la prima arriva alla sua data.",
+      "runsTitle": "Esecuzioni",
+      "noRuns": "Nessuna esecuzione per ora: la prima arriva il {date}.",
       "reasons": {
-        "negative_cash": "Liquidità insufficiente. Registra un giroconto verso il conto, poi confermala.",
+        "negative_cash": "Liquidità insufficiente: registra o sincronizza il giroconto dal conto di addebito, poi conferma.",
         "quantity_exceeded": "La quantità supera quella che puoi comprare: controllala, poi conferma.",
         "wrong_mode": "La posizione è tenuta per valore: confermala a mano.",
         "before_period": "Il giorno è prima del periodo che puoi modificare: correggi il giorno, poi conferma.",
@@ -5492,16 +5488,14 @@
         "amount_missing": "Il piano non ha ancora un importo: inseriscilo."
       },
       "runStates": {
-        "pending": "In scadenza",
-        "waiting_price": "Senza prezzo",
-        "proposed": "Da rivedere",
+        "pending": "In attesa",
+        "waiting_price": "Prezzo mancante",
+        "proposed": "Da confermare",
         "recorded": "Registrata",
         "skipped": "Scartata",
         "expired": "Scaduta"
       },
-      "debitFound": "Trovato: {date} · {amount} · {payee}",
-      "debitLinked": "Collegato: {date} · {amount} · {payee}",
-      "noCash": "Il portafoglio non ha liquidità sufficiente per questi acquisti. Registra un giroconto verso il suo conto, poi conferma.",
+      "noCash": "La liquidità del portafoglio arriva dai giroconti di {account}. Registra o sincronizza il giroconto, poi conferma.",
       "skip": {
         "title": "Scartare l'esecuzione del {date}?",
         "description": "Non si compra niente. Tutto il suo budget passa all'esecuzione dopo.",
@@ -5514,9 +5508,9 @@
         "submit": "Collega"
       },
       "skipRun": "Scarta",
-      "linkRun": "Collega il movimento",
+      "linkRun": "Collega",
       "skipOf": "Scarta l'esecuzione del {date}",
-      "linkOf": "Collega il movimento della rata del {date}",
+      "linkOf": "Collega il movimento dell'esecuzione del {date}",
       "form": {
         "newTitle": "Nuovo piano di acquisto · {name}",
         "editTitle": "Modifica {name}",
@@ -5580,11 +5574,9 @@
         "price_missing": "Prezzo da inserire",
         "skipped": "Non comprato: confermato con 0 quote"
       },
-      "budget": "Budget {budget}",
-      "budgetCarry": "Budget {budget} · alla prossima {carry}",
       "toActivity": "Vedi le operazioni in Attività",
-      "reviewRun": "Rivedi",
-      "reviewOf": "Rivedi la proposta del {date}",
+      "reviewRun": "Rivedi e conferma",
+      "reviewOf": "Rivedi e conferma l'esecuzione del {date}",
       "review": {
         "title": "Rivedi la proposta del {date} · {name}",
         "description": "Quote intere alla chiusura trovata. Correggi prezzi, quote o commissioni che il broker ha eseguito, poi conferma: gli acquisti si registrano tutti insieme.",
@@ -5600,11 +5592,46 @@
         "budget": "Budget",
         "spentTotal": "Spesa",
         "carry": "Alla prossima esecuzione",
-        "submit": "Conferma",
+        "submit": "Conferma {count, plural, one {# acquisto} other {# acquisti}}",
         "priceMissing": "Scrivi il prezzo di ogni riga con quote per confermare, o metti a 0 le sue quote.",
         "changed": "Il piano è cambiato in un'altra scheda: chiudi e riapri la proposta.",
         "wholeShares": "Le quote sono intere: scrivi un numero senza decimali."
-      }
+      },
+      "runsNote": "Le quote sono intere: il non speso passa alla prossima.",
+      "noRunsYet": "Nessuna esecuzione per ora.",
+      "noCashAny": "La liquidità del portafoglio arriva dai giroconti dei conti collegati. Registra o sincronizza il giroconto, poi conferma.",
+      "noCashTitle": "Liquidità insufficiente.",
+      "openAccount": "Apri {account}",
+      "history": "Storico",
+      "showAll": "Mostra tutte le {count} esecuzioni",
+      "noPurchase": "Nessun acquisto",
+      "debitNone": "Nessun movimento trovato",
+      "debitBadge": {
+        "linked": "Collegato",
+        "found": "Trovato"
+      },
+      "debitShort": "{date} · {amount}",
+      "purchaseShort": "{name} {quantity}",
+      "picker": "Piani",
+      "pickerEnded": "{name} · concluso",
+      "stats": {
+        "amount": "Importo per esecuzione",
+        "next": "Prossima esecuzione",
+        "carry": "Resto per la prossima",
+        "debit": "Addebito da",
+        "carryNote": "Non speso finora, si aggiunge",
+        "nextNote": "Proposta dopo la chiusura",
+        "debitNote": "Per trovare il movimento bancario",
+        "debitNone": "Nessun conto",
+        "debitChoose": "Scegli un conto",
+        "fee": "Commissione {fee}",
+        "noFee": "Nessuna commissione"
+      },
+      "since": "dal {date}",
+      "until": "al {date}",
+      "pausedNote": "In pausa: nessuna nuova esecuzione. Il resto di {carry} resta per quando riprendi.",
+      "amountMissingNote": "Il piano non ha un importo. Finché manca non nasce nessuna esecuzione.",
+      "lines": "Dettaglio"
     }
   },
   "payroll": {

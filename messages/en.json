@@ -5423,22 +5423,18 @@
     },
     "plans": {
       "new": "New plan",
-      "title": "Purchase plans",
       "emptyTitle": "No purchase plan yet",
-      "emptyDescription": "A plan buys one or more instruments in whole shares at each date, for an amount split by percentage. Each purchase waits for you to confirm it.",
+      "emptyDescription": "A plan buys whole shares at each due date, split by percentage among its instruments. Each purchase waits for you to confirm it. The money comes from the transfers of the linked accounts.",
       "toConfirm": "{count, plural, one {# to confirm} other {# to confirm}}",
       "waitingPrice": "{count, plural, one {# with no price} other {# with no price}}",
       "columns": {
-        "plan": "Plan",
-        "next": "Next execution",
         "state": "State",
         "actions": "Commands",
-        "due": "Due date",
-        "purchase": "Purchase",
+        "due": "Date",
+        "purchase": "Purchases",
         "debit": "Bank transaction",
-        "amount": "Amount",
-        "schedule": "Frequency",
-        "carry": "Carry"
+        "spent": "Spent",
+        "carryOut": "To the next"
       },
       "states": {
         "active": "Active",
@@ -5481,10 +5477,10 @@
       "confirmed": "Purchase recorded",
       "skipped": "Execution discarded",
       "linked": "Transaction linked",
-      "runsTitle": "Executions · {name}",
-      "noRuns": "No execution yet: the first comes on its date.",
+      "runsTitle": "Executions",
+      "noRuns": "No execution yet: the first comes on {date}.",
       "reasons": {
-        "negative_cash": "Not enough cash. Record a transfer into the account, then confirm it.",
+        "negative_cash": "Not enough cash: record or sync the transfer from the debit account, then confirm.",
         "quantity_exceeded": "The quantity is more than you can buy: check it, then confirm.",
         "wrong_mode": "The position is kept by value: confirm it by hand.",
         "before_period": "The day is before the period you can change: correct the day, then confirm.",
@@ -5492,16 +5488,14 @@
         "amount_missing": "The plan has no amount yet: type it."
       },
       "runStates": {
-        "pending": "Due",
-        "waiting_price": "No price yet",
-        "proposed": "To review",
+        "pending": "Waiting",
+        "waiting_price": "Price missing",
+        "proposed": "To confirm",
         "recorded": "Recorded",
         "skipped": "Discarded",
         "expired": "Expired"
       },
-      "debitFound": "Found: {date} · {amount} · {payee}",
-      "debitLinked": "Linked: {date} · {amount} · {payee}",
-      "noCash": "The portfolio has not enough cash for these purchases. Record a transfer into its account, then confirm.",
+      "noCash": "The portfolio's cash comes from the transfers of {account}. Record or sync the transfer, then confirm.",
       "skip": {
         "title": "Discard the execution of {date}?",
         "description": "Nothing is bought. Its whole budget passes to the next execution.",
@@ -5514,9 +5508,9 @@
         "submit": "Link"
       },
       "skipRun": "Discard",
-      "linkRun": "Link the transaction",
+      "linkRun": "Link",
       "skipOf": "Discard the execution of {date}",
-      "linkOf": "Link the transaction of the instalment of {date}",
+      "linkOf": "Link the transaction of the execution of {date}",
       "form": {
         "newTitle": "New purchase plan · {name}",
         "editTitle": "Edit {name}",
@@ -5580,11 +5574,9 @@
         "price_missing": "Price to type",
         "skipped": "Not bought: confirmed with 0 shares"
       },
-      "budget": "Budget {budget}",
-      "budgetCarry": "Budget {budget} · to the next {carry}",
       "toActivity": "See the operations in Activity",
-      "reviewRun": "Review",
-      "reviewOf": "Review the proposal of {date}",
+      "reviewRun": "Review and confirm",
+      "reviewOf": "Review and confirm the execution of {date}",
       "review": {
         "title": "Review the proposal of {date} · {name}",
         "description": "Whole shares at the close found. Correct the prices, the shares or the fees your broker executed, then confirm: every purchase is recorded together.",
@@ -5600,11 +5592,46 @@
         "budget": "Budget",
         "spentTotal": "Spent",
         "carry": "To the next execution",
-        "submit": "Confirm",
+        "submit": "Confirm {count, plural, one {# purchase} other {# purchases}}",
         "priceMissing": "Type the price of every line with shares to confirm, or set its shares to 0.",
         "changed": "The plan changed in another tab: close and open the proposal again.",
         "wholeShares": "Shares are whole: type a number with no decimals."
-      }
+      },
+      "runsNote": "Shares are whole: what is not spent goes to the next.",
+      "noRunsYet": "No execution yet.",
+      "noCashAny": "The portfolio's cash comes from the transfers of the linked accounts. Record or sync the transfer, then confirm.",
+      "noCashTitle": "Not enough cash.",
+      "openAccount": "Open {account}",
+      "history": "History",
+      "showAll": "Show all {count} executions",
+      "noPurchase": "No purchase",
+      "debitNone": "No transaction found",
+      "debitBadge": {
+        "linked": "Linked",
+        "found": "Found"
+      },
+      "debitShort": "{date} · {amount}",
+      "purchaseShort": "{name} {quantity}",
+      "picker": "Plans",
+      "pickerEnded": "{name} · ended",
+      "stats": {
+        "amount": "Amount per execution",
+        "next": "Next execution",
+        "carry": "Carry to the next",
+        "debit": "Debited from",
+        "carryNote": "Not spent so far, it adds up",
+        "nextNote": "Proposed after the close",
+        "debitNote": "To find the bank transaction",
+        "debitNone": "No account",
+        "debitChoose": "Choose an account",
+        "fee": "Fee {fee}",
+        "noFee": "No fee"
+      },
+      "since": "from {date}",
+      "until": "to {date}",
+      "pausedNote": "Paused: no new execution. The carry of {carry} stays for when you resume.",
+      "amountMissingNote": "The plan has no amount. Until it has one, no execution is made.",
+      "lines": "Detail"
     }
   },
   "payroll": {

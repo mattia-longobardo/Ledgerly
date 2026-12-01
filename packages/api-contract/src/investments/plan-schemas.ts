@@ -281,6 +281,8 @@ const basketRunOut = z.object({
   budget: money().nullable(),
   carryIn: money().nullable(),
   carryOut: money().nullable(),
+  /** What the lines buy, the sum of their `spent` (fees are outside the budget, D1); null with no lines. */
+  spent: money().nullable(),
   lines: z.array(runLineOut),
 });
 

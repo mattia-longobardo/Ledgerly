@@ -98,10 +98,19 @@ async function plansTab(page: Page, portfolio: string) {
 }
 
 /** A command of a plan's `⋯` menu. */
-async function planCommand(page: Page, command: string) {
+/** Opens a plan from its pill (plans UX §3, one plan at a time). */
+async function openPlan(page: Page, plan: string) {
   await plansTab(page, "Piani");
-  await page.getByRole("button", { name: "Commands of Tre ETF" }).filter({ visible: true }).click();
-  await page.getByRole("menuitem", { name: command, exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Plans" })
+    .getByRole("link", { name: new RegExp(`^${plan}`) })
+    .click();
+  await expect(page.getByTestId("plan-card").getByRole("heading", { name: plan, exact: true })).toBeVisible();
+}
+
+async function planEdit(page: Page) {
+  await openPlan(page, "Tre ETF");
+  await page.getByTestId("plan-card").getByRole("button", { name: "Edit", exact: true }).click();
   await settledDialog(page);
 }
 
@@ -212,7 +221,7 @@ const OVERLAYS: Screen[] = [
     name: "the edit plan dialog",
     session: "plans",
     roots: ['[role="dialog"]'],
-    open: (page) => planCommand(page, "Edit"),
+    open: (page) => planEdit(page),
   },
   // «Review the proposal» with a line skipped, and with a line whose price is to type.
   ...(["Due ETF", "Prezzo mancante"] as const).map((plan) => ({
@@ -220,15 +229,10 @@ const OVERLAYS: Screen[] = [
     session: "plans" as const,
     roots: ['[role="dialog"]'],
     open: async (page: Page) => {
-      await plansTab(page, "Piani");
-      await page
-        .getByRole("link", { name: new RegExp(`^${plan}`) })
-        .filter({ visible: true })
-        .click();
       // The executions of the plan chosen, not of the one open before.
-      await expect(page.getByRole("heading", { name: `Executions · ${plan}` })).toBeVisible();
+      await openPlan(page, plan);
       await page
-        .getByRole("button", { name: /^Review the proposal of/ })
+        .getByRole("button", { name: /^Review and confirm the execution of/ })
         .filter({ visible: true })
         .first()
         .click();
