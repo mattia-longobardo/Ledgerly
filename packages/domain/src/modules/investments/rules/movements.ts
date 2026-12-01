@@ -16,8 +16,8 @@ export interface AccountMovementLike {
   type: "income" | "expense" | "transfer";
 }
 
-/** How far from its trade the movement that paid it may fall: a bank books a trade on settlement. */
-export const PAYMENT_DAYS = 3;
+/** How far from its trade the movement that paid it may fall: settlement T+2 over a weekend is 4 days. */
+export const PAYMENT_DAYS = 5;
 
 /** What a bank debits or credits for a trade typed in the portfolio. */
 const TRADE_KINDS: ReadonlySet<OperationKind> = new Set(["buy", "sell", "close", "income", "fee"]);
@@ -26,7 +26,8 @@ const TRADE_KINDS: ReadonlySet<OperationKind> = new Set(["buy", "sell", "close",
  * The movements a trade typed in the portfolio already paid (PERS-815): on an account a bank reads,
  * the debit of a purchase is a movement too, and counting both would take the money out twice. An
  * income or an expense — never a giroconto, which is money moved in or out — of exactly the trade's
- * cash, at most {@link PAYMENT_DAYS} away; the nearest one, then the oldest. Each pairs once.
+ * cash, or of each of its legs when the bank books the fee apart, at most {@link PAYMENT_DAYS} away;
+ * the nearest one, then the oldest. Each pairs once.
  */
 export function paidByTrades(
   movements: readonly AccountMovementLike[],
@@ -34,21 +35,26 @@ export function paidByTrades(
 ): Set<string> {
   const paid = new Set<string>();
   const candidates = movements.filter((movement) => movement.type !== "transfer" && movement.cents !== 0n);
-  for (const event of events) {
-    if (event.origin !== "manual" || !event.operations.some((one) => TRADE_KINDS.has(one.kind))) continue;
-    const cash = event.operations.reduce<Cents>((sum, one) => sum + cashEffect(one), 0n);
-    if (cash === 0n) continue;
+  const take = (cents: Cents, day: CivilDate): boolean => {
     let best: AccountMovementLike | null = null;
     let bestApart = Infinity;
     for (const movement of candidates) {
-      if (paid.has(movement.id) || movement.cents !== cash) continue;
-      const apart = Math.abs(daysBetween(movement.on, event.on));
+      if (paid.has(movement.id) || movement.cents !== cents) continue;
+      const apart = Math.abs(daysBetween(movement.on, day));
       if (apart <= PAYMENT_DAYS && apart < bestApart) {
         best = movement;
         bestApart = apart;
       }
     }
     if (best !== null) paid.add(best.id);
+    return best !== null;
+  };
+  for (const event of events) {
+    if (event.origin !== "manual" || !event.operations.some((one) => TRADE_KINDS.has(one.kind))) continue;
+    const cash = event.operations.reduce<Cents>((sum, one) => sum + cashEffect(one), 0n);
+    if (cash === 0n || take(cash, event.on)) continue;
+    // A bank may book the trade and its fee as two movements: each leg then pairs on its own.
+    for (const one of event.operations) if (cashEffect(one) !== 0n) take(cashEffect(one), event.on);
   }
   return paid;
 }

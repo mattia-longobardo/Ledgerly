@@ -77,6 +77,25 @@ describe("the account's movements of a manual portfolio (PERS-815)", () => {
     expect([...paid].sort()).toEqual(["credit", "debit"]);
   });
 
+  it("pair a trade and its fee booked apart, settled T+2 over a weekend", () => {
+    const buy = trade("buy", "2026-11-05", "buy", -1_000_00n);
+    const withFee: EventLike = {
+      ...buy,
+      operations: [
+        ...buy.operations,
+        { ...buy.operations[0], leg: "fee", kind: "fee", holdingId: null, amountCents: -2_95n },
+      ],
+    };
+    const paid = paidByTrades(
+      [
+        movement("debit", "2026-11-09", -1_000_00n, "expense"),
+        movement("fee", "2026-11-09", -2_95n, "expense"),
+      ],
+      [withFee],
+    );
+    expect([...paid].sort()).toEqual(["debit", "fee"]);
+  });
+
   it("pair no movement with a deposit typed before, which no longer counts", () => {
     const typed = trade("typed", "2026-11-11", "deposit", 8_000_00n);
     expect(isTypedFlow(typed)).toBe(true);
