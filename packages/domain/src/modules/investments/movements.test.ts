@@ -6,6 +6,7 @@ import {
   flowsOn,
   isTypedFlow,
   movementEvents,
+  negativeCash,
   paidByTrades,
   valueAt,
 } from "./rules";
@@ -52,7 +53,7 @@ describe("the account's movements of a manual portfolio (PERS-815)", () => {
         movement("out", "2026-11-19", -2_006_21n),
         movement("zero", "2026-11-20", 0n),
       ],
-      "2026-11-11",
+      { on: "2026-11-11", startsAt: new Date("2026-11-11T00:00:00Z") },
     );
     expect(
       events.map((event) => [event.id, event.operations[0].kind, event.operations[0].amountCents]),
@@ -60,6 +61,26 @@ describe("the account's movements of a manual portfolio (PERS-815)", () => {
       ["in", "deposit", 8_000_00n],
       ["out", "withdrawal", -2_006_21n],
     ]);
+  });
+
+  it("count a movement of the first day booked before the hour the portfolio was opened", () => {
+    // Opened at 20:00, the giroconto booked at noon of the same day: its cash pays the purchase.
+    const startsAt = new Date("2026-11-11T20:00:00Z");
+    const flows = movementEvents([movement("in", "2026-11-11", 1_000_00n)], { on: "2026-11-11", startsAt });
+    expect(flows[0].occurredAt).toEqual(startsAt);
+    const book: Book = {
+      currency: "EUR",
+      periods: [{ fromOn: "2026-11-11", startsAt, mode: "assets", origin: "manual" }],
+      events: [
+        ...flows,
+        { ...trade("buy", "2026-11-11", "buy", -1_000_00n), occurredAt: new Date("2026-11-11T20:05:00Z") },
+      ],
+      holdings: [],
+      readings: [],
+      reconciliations: [],
+    };
+    expect(negativeCash(book)).toBeNull();
+    expect(valueAt(book, "2026-11-11", new Map()).cashCents).toBe(0n);
   });
 
   it("leave out the debit of a purchase the bank booked: the nearest, of the same amount, once", () => {
@@ -105,7 +126,7 @@ describe("the account's movements of a manual portfolio (PERS-815)", () => {
   it("make the cash, the value and the net deposits of the book", () => {
     const flows = movementEvents(
       [movement("in", "2026-11-11", 8_000_00n), movement("debit", "2026-11-12", -1_000_00n, "expense")],
-      "2026-11-11",
+      { on: "2026-11-11", startsAt: new Date("2026-11-11T00:00:00Z") },
       new Set(["debit"]),
     );
     const book: Book = {

@@ -60,21 +60,25 @@ export function paidByTrades(
 }
 
 /**
- * The movements from `from` on as events of the book: money in a deposit, money out a withdrawal,
- * a movement in `skip` (paid by a trade) left out. `from` null: none (a service with no period).
+ * The movements from the first period on as events of the book: money in a deposit, money out a
+ * withdrawal, a movement in `skip` (paid by a trade) left out. `from` null: none (a service with no
+ * period). A movement counts by its day: one of the first day booked before the hour the service
+ * was opened is moved to that hour, or the book would leave it out of every period.
  */
 export function movementEvents(
   movements: readonly AccountMovementLike[],
-  from: CivilDate | null,
+  from: { on: CivilDate; startsAt: Date } | null,
   skip: ReadonlySet<string> = new Set(),
 ): EventLike[] {
+  if (from === null) return [];
   return movements
-    .filter((movement) => from !== null && movement.on >= from && movement.cents !== 0n)
+    .filter((movement) => movement.on >= from.on && movement.cents !== 0n)
     .filter((movement) => !skip.has(movement.id))
     .map((movement) => ({
       id: movement.id,
       on: movement.on,
-      occurredAt: movement.occurredAt,
+      occurredAt:
+        movement.on === from.on && movement.occurredAt < from.startsAt ? from.startsAt : movement.occurredAt,
       seq: 0n,
       origin: "provider" as const,
       transferGroupId: movement.transferGroupId,

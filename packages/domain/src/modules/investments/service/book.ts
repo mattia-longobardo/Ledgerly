@@ -291,10 +291,13 @@ async function portfolioParts(
   return { events, balances: { accountBalances: balances, balancesUntil: switchedOn } };
 }
 
-/** The first day of a service's first period; null with none. */
-function firstDay(periodRows: readonly InvestmentPeriod[]): CivilDate | null {
-  return periodRows.reduce<CivilDate | null>(
-    (min, period) => (min === null || period.fromOn < min ? period.fromOn : min),
+/** The start of a service's first period, its day and its instant; null with none. */
+function firstDay(periodRows: readonly InvestmentPeriod[]): { on: CivilDate; startsAt: Date } | null {
+  return periodRows.reduce<{ on: CivilDate; startsAt: Date } | null>(
+    (first, period) =>
+      first === null || period.startsAt < first.startsAt
+        ? { on: period.fromOn, startsAt: period.startsAt }
+        : first,
     null,
   );
 }
