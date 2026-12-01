@@ -4,6 +4,7 @@
 // line example 2; a correction asks the server's preview; a discard passes the whole budget on (D2);
 // fees are outside the amount (D1). The client computes none of them.
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { settled } from "../_shared/a11y";
 import { sessionState } from "../_shared/env";
 
 // Its own user (scripts/seed-e2e/investments.ts, seedPlans): «Piani», «Altri piani», «Senza liquidità»,
@@ -332,5 +333,32 @@ test.describe("below md", () => {
     const list = page.getByTestId("plan-runs-list");
     await expect(list).toBeVisible();
     await expect(list.getByRole("button", { name: /^Review and confirm the execution of/ })).toBeVisible();
+  });
+});
+
+// Screens of the redesign (plans UX §3, direction A) on the screen-check user, which no test writes:
+// the plan chosen with a proposal to confirm, one waiting for its price, and a portfolio with no plan.
+test.describe("screens", () => {
+  test.use({ storageState: sessionState("plans") });
+
+  test("the plans at 1440 and 375 px, with an execution to confirm, a price missing and no plan", async ({
+    page,
+  }) => {
+    const shot = async (name: string) => {
+      await settled(page);
+      await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
+    };
+    await openPlans(page, "Piani");
+    await choosePlan(page, "Tre ETF");
+    await shot("plans-1440");
+    await page.setViewportSize({ width: 375, height: 812 });
+    await shot("plans-375");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await choosePlan(page, "In attesa");
+    await expect(runs(page).first()).toHaveAttribute("data-state", "waiting_price");
+    await shot("price-missing-1440");
+    await openPlans(page, "Vuoto");
+    await expect(page.getByText("No purchase plan yet")).toBeVisible();
+    await shot("empty-1440");
   });
 });
