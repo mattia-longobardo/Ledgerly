@@ -163,17 +163,12 @@ export const MODULES: Module[] = [
       "e2e:transactions",
       "e2e:investments",
       "e2e:funds",
-      "e2e:budgets",
-      "e2e:subscriptions",
       "e2e:api",
       "e2e:categories",
       "e2e:interests",
-      "users",
       "admin",
       "categories",
-      "e2e:pockets",
       "fx",
-      "payroll",
     ],
   },
   {
@@ -208,7 +203,6 @@ export const MODULES: Module[] = [
       "e2e:accounts",
       "e2e:subscriptions",
       "admin",
-      "e2e:funds",
       "e2e:api",
     ],
   },
@@ -233,7 +227,6 @@ export const MODULES: Module[] = [
       "api",
       "accounts",
       "e2e:categories",
-      "e2e:pockets",
       "e2e:accounts",
       "e2e:transactions",
     ],
@@ -245,6 +238,7 @@ export const MODULES: Module[] = [
     flows: ["pockets"],
     // "Move to another section" counts the expenses a pocket uses (N3.3).
     usedBy: [
+      "e2e:interests",
       "export",
       "jobs",
       "accounts",
@@ -294,7 +288,6 @@ export const MODULES: Module[] = [
       "api",
       "connections",
       "pockets",
-      "funds",
       "export",
       "jobs",
       "accounts",
@@ -309,17 +302,7 @@ export const MODULES: Module[] = [
     files: ["apps/web/src/modules/funds/**", "packages/domain/src/modules/funds/**", page("funds")],
     integration: ["apps/web/src/modules/funds", "packages/domain/src/modules/funds"],
     flows: ["funds"],
-    usedBy: [
-      "investments",
-      "payroll",
-      "export",
-      "jobs",
-      "accounts",
-      "api",
-      "e2e:accounts",
-      "e2e:shell",
-      "e2e:investments",
-    ],
+    usedBy: ["payroll", "export", "jobs", "accounts", "api", "e2e:accounts", "e2e:shell", "e2e:investments"],
   },
   {
     id: "investments",
@@ -341,7 +324,6 @@ export const MODULES: Module[] = [
       "accounts",
       "export",
       "jobs",
-      "e2e:funds",
       "e2e:connections",
       "e2e:accounts",
       "e2e:api",
@@ -638,6 +620,8 @@ export const MODULES: Module[] = [
       "packages/domain/src/platform/integrations/rules.ts",
     ],
     usedBy: [
+      "e2e:budgets",
+      "e2e:subscriptions",
       "integration:*",
       "e2e:accounts",
       "e2e:transactions",
@@ -812,7 +796,170 @@ export const MODULES: Module[] = [
   {
     id: "leg-link",
     files: ["apps/web/src/platform/leg-link.tsx"],
-    usedBy: ["investments", "funds", "e2e:investments", "e2e:funds"],
+    usedBy: ["e2e:investments", "e2e:funds"],
+  },
+  // ——— Out of the critical list: their "Used by" is the rows that import them (PERS-819) ———
+  // The contract of one domain (packages/api-contract/src/<domain>/): the screens that call its
+  // routes, `apps/api` that serves them (module `api`), and the contract's folders that import it.
+  {
+    id: "contract-accounts",
+    // funds/shared.ts and investments/portfolio.ts, shared.ts: accounts/ imports them.
+    files: [
+      "packages/api-contract/src/accounts/**",
+      "packages/api-contract/src/funds/shared.ts",
+      "packages/api-contract/src/investments/portfolio.ts",
+      "packages/api-contract/src/investments/shared.ts",
+    ],
+    usedBy: [
+      "accounts",
+      "api",
+      "categories",
+      "connections",
+      "funds",
+      "investments",
+      "transactions",
+      "e2e:accounts",
+      "e2e:api",
+      "e2e:categories",
+      "e2e:connections",
+      "e2e:funds",
+      "e2e:interests",
+      "e2e:investments",
+      "e2e:transactions",
+    ],
+  },
+  {
+    id: "contract-budgets",
+    files: ["packages/api-contract/src/budgets/**"],
+    usedBy: ["budgets", "api", "categories", "transactions", "e2e:budgets", "e2e:categories", "e2e:api"],
+  },
+  {
+    id: "contract-funds",
+    files: ["packages/api-contract/src/funds/**"],
+    usedBy: ["funds", "api", "e2e:funds", "e2e:api"],
+  },
+  {
+    id: "contract-imports",
+    files: ["packages/api-contract/src/imports/**"],
+    usedBy: ["imports", "api", "payroll", "e2e:api"],
+  },
+  {
+    id: "contract-interests",
+    files: ["packages/api-contract/src/interests/**"],
+    usedBy: ["interests", "api", "e2e:interests", "e2e:connections", "e2e:api"],
+  },
+  {
+    id: "contract-investments",
+    files: ["packages/api-contract/src/investments/**"],
+    usedBy: ["investments", "api", "e2e:investments", "e2e:api"],
+  },
+  {
+    id: "contract-payroll",
+    // payroll/shared.ts: funds/ imports it.
+    files: ["packages/api-contract/src/payroll/**"],
+    usedBy: ["payroll", "api", "funds", "e2e:payroll", "e2e:funds", "e2e:api"],
+  },
+  {
+    id: "contract-pockets",
+    files: ["packages/api-contract/src/pockets/**"],
+    usedBy: ["pockets", "api", "interests", "e2e:pockets", "e2e:api"],
+  },
+  {
+    id: "contract-subscriptions",
+    files: ["packages/api-contract/src/subscriptions/**"],
+    usedBy: ["subscriptions", "api", "e2e:subscriptions", "e2e:api"],
+  },
+  {
+    id: "contract-timeoff",
+    // timeoff/shared.ts: payroll/ imports it.
+    files: ["packages/api-contract/src/timeoff/**"],
+    usedBy: ["timeoff", "api", "payroll", "funds", "e2e:timeoff", "e2e:payroll", "e2e:funds", "e2e:api"],
+  },
+  {
+    id: "contract-transactions",
+    files: ["packages/api-contract/src/transactions/**"],
+    usedBy: [
+      "transactions",
+      "api",
+      "accounts",
+      "categories",
+      "e2e:transactions",
+      "e2e:accounts",
+      "e2e:categories",
+      "e2e:api",
+    ],
+  },
+  // A file of packages/domain/src/shared/ that few modules import.
+  {
+    id: "shared-cash-legs",
+    files: ["packages/domain/src/shared/cash-legs*"],
+    usedBy: ["funds", "investments", "transactions"],
+  },
+  {
+    id: "shared-collections",
+    files: ["packages/domain/src/shared/collections*"],
+    usedBy: ["accounts", "pockets", "subscriptions", "transactions"],
+  },
+  {
+    id: "shared-country",
+    files: ["packages/domain/src/shared/country*"],
+    usedBy: ["api", "payroll", "timeoff", "users"],
+  },
+  // A table's schema imports it: every integration test, as for a schema.
+  {
+    id: "shared-fees",
+    files: ["packages/domain/src/shared/fees*"],
+    usedBy: ["integration:*", "funds", "e2e:funds"],
+  },
+  {
+    id: "shared-inputs",
+    files: ["packages/domain/src/shared/inputs*"],
+    usedBy: [
+      "accounts",
+      "funds",
+      "interests",
+      "investments",
+      "pockets",
+      "subscriptions",
+      "timeoff",
+      "transactions",
+    ],
+  },
+  {
+    id: "shared-returns",
+    files: [
+      "packages/domain/src/shared/period*",
+      "packages/domain/src/shared/returns*",
+      "packages/domain/src/shared/return-*",
+    ],
+    usedBy: ["funds", "investments"],
+  },
+  // A fixture of test/ that few modules' tests import (the integration tests, the seeds, the times).
+  {
+    id: "fixture-bank-plugin",
+    files: ["test/bank-plugin.ts"],
+    usedBy: ["api", "connections", "e2e:connections"],
+  },
+  { id: "fixture-clock", files: ["test/clock.ts"], usedBy: ["investments", "jobs"] },
+  // Unit tests only: they always run.
+  { id: "fixture-color-scheme", files: ["test/color-scheme.ts"] },
+  { id: "fixture-documents", files: ["test/documents.ts"], usedBy: ["payroll"] },
+  { id: "fixture-zip", files: ["test/zip.ts"], usedBy: ["export"] },
+  // The reference users of Funds and Investments, with their seeds (scripts/seed-e2e/layout.ts too).
+  {
+    id: "fixture-funds",
+    files: ["test/funds.ts", "test/funds-reference.ts"],
+    usedBy: ["accounts", "api", "export", "funds", "investments", "payroll", "perf", "e2e:*"],
+  },
+  {
+    id: "fixture-investments",
+    files: ["test/investments.ts", "test/reference-user.ts"],
+    usedBy: ["api", "connections", "investments", "perf", "e2e:connections", "e2e:investments"],
+  },
+  {
+    id: "fixture-leave-types",
+    files: ["test/leave-types.ts"],
+    usedBy: ["api", "connections", "payroll", "timeoff", "perf", "e2e:*"],
   },
   // A changed file of a flow's folder starts the whole folder: its journeys and its screens.
   ...FLOWS.filter((flow) => flow.id !== "screens").map((flow) => ({
@@ -879,9 +1026,18 @@ export const CRITICAL: { files: string[]; why: string }[] = [
   {
     why: "used by almost every module",
     files: [
-      "packages/domain/src/shared/**",
+      // Imported by nearly every file of every module.
+      "packages/domain/src/shared/dates*",
+      "packages/domain/src/shared/money*",
       "packages/format/**",
-      "packages/api-contract/**",
+      // The contract's core: its index, the routes and the OpenAPI document of every domain, errors,
+      // primitives, scopes, session, version (meta), search, add-ons and notifications, and core/.
+      // settings/ and the two shared.ts it imports are in every screen and in packages/ui.
+      "packages/api-contract/src/*",
+      "packages/api-contract/src/core/**",
+      "packages/api-contract/src/settings/**",
+      "packages/api-contract/src/budgets/shared.ts",
+      "packages/api-contract/src/transactions/shared.ts",
       "packages/domain/src/platform/format*",
       "packages/domain/src/platform/ranges.ts",
       "apps/web/src/platform/i18n/**",
@@ -904,7 +1060,16 @@ export const CRITICAL: { files: string[]; why: string }[] = [
       "tests/e2e/_shared/homelab.ts",
       "tests/e2e/_shared/origin.ts",
       "tests/e2e/_shared/totp.ts",
-      "test/*",
+      // The database, the users and the fixtures most integration tests stand on, and what
+      // vitest.config.ts loads into every run.
+      "test/db.ts",
+      "test/users.ts",
+      "test/fixtures.ts",
+      "test/truncate.ts",
+      "test/integration-setup.ts",
+      "test/setup-dom.ts",
+      "test/server-only.ts",
+      "test/wiring.ts",
     ],
   },
 ];
