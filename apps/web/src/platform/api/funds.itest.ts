@@ -187,8 +187,17 @@ describe("the writes of funds", () => {
       ).status,
     ).toBe(204);
 
-    const paid = await send(alice, "POST", `/funds/${id}/operations`, {
+    // A voluntary one is a movement into the fund's account, never typed here (PERS-821).
+    const typed = await send(alice, "POST", `/funds/${id}/operations`, {
       kind: "voluntary",
+      on: "2026-03-10",
+      amount: "100.00",
+      fee: null,
+    });
+    expect(typed).toMatchObject({ status: 409, body: { reason: "not_editable" } });
+    const paid = await send(alice, "POST", `/funds/${id}/operations`, {
+      kind: "other",
+      classification: "transfer_in",
       on: "2026-03-10",
       amount: "100.00",
       fee: null,
@@ -197,7 +206,8 @@ describe("the writes of funds", () => {
     expect(
       (
         await send(alice, "PATCH", `/funds/${id}/operations/${paid.body.id}`, {
-          kind: "voluntary",
+          kind: "other",
+          classification: "transfer_in",
           on: "2026-03-10",
           amount: "120.00",
           fee: "1.00",
@@ -205,7 +215,7 @@ describe("the writes of funds", () => {
       ).status,
     ).toBe(204);
     const register = await send(alice, "GET", `/funds/${id}/contributions?period=2026`);
-    expect(register.body.operations).toMatchObject([{ id: paid.body.id, worker: "120.00", fee: "1.00" }]);
+    expect(register.body.operations).toMatchObject([{ id: paid.body.id, other: "120.00", fee: "1.00" }]);
     expect((await send(alice, "DELETE", `/funds/${id}/operations/${paid.body.id}`)).status).toBe(204);
     expect((await send(alice, "DELETE", `/funds/${id}/valuations/${valued.body.id}`)).status).toBe(204);
 

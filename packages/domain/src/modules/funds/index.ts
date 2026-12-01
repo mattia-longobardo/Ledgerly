@@ -43,7 +43,7 @@ export {
   deleteContribution,
   deleteValuation,
   fundsOnAccount,
-  linkAllFundLegs,
+  syncFundContributions,
   matchDebits,
   moveFundAccount,
   moveFundSourceAccount,

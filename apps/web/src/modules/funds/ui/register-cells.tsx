@@ -81,13 +81,15 @@ function Fee({ one, cells }: { one: Operation; cells: Cells }) {
 const feeTone = (one: Operation) => cn(one.fee !== null && !isZero(one.fee) && "text-neg");
 
 /**
- * One written by hand is edited and deleted. One the app found among the movements is only edited —
- * its fee is how an unknown fee becomes known —: it goes when its movement is hidden in Expenses. One
- * read from a document stays as it was read.
+ * One written by hand is edited and deleted. One the app found among the movements, or one that
+ * follows a movement into the fund's account (PERS-821), is only edited — its fee is how an unknown
+ * fee becomes known —: it goes when its movement is hidden or deleted in Expenses. One read from a
+ * document stays as it was read.
  */
 function Actions({ one, cells }: { one: Operation; cells: Cells }) {
   const register = useTranslations("funds.fund.contributions.register");
   const { setup } = cells;
+  const follows = one.legTransactionId !== null;
   const leg = one.legTransactionId !== null && (
     <LegLink
       accountId={cells.accountId}
@@ -105,11 +107,12 @@ function Actions({ one, cells }: { one: Operation; cells: Cells }) {
       <EditContributionButton
         setup={setup}
         form={contributionFormOfRow(one, cells.say.format)}
-        locked={one.source === "rule"}
+        locked={one.source === "rule" || follows}
+        follows={follows}
         label={register("edit")}
         ariaLabel={register("editLabel", { date: cells.long(one.on) })}
       />
-      {one.source === "manual" && (
+      {one.source === "manual" && !follows && (
         <DeleteContributionButton
           fundId={setup.fundId}
           operationId={one.id}

@@ -71,8 +71,10 @@ export const addOperation = defineRoute({
   scope: "write",
   capability: "funds",
   summary:
-    "Writes a contribution (voluntary, tied or not to the movement that paid it; or from the payslip, by " +
-    "component, for a period) or another operation (joining, transfer in, switch, exit). `fee` null: unknown.",
+    "Writes a contribution from the payslip (by component, for a period) or another operation (joining, " +
+    "transfer in, switch, exit). `fee` null: unknown. A voluntary contribution is a movement into the fund's " +
+    "account (a giroconto in Expenses, or what a bank reads) and is not written here: `kind` `voluntary` " +
+    "answers 409 `not_editable`.",
   actions: [],
   params: byFund,
   body: operationBody,
@@ -82,11 +84,11 @@ export const addOperation = defineRoute({
   example: {
     params: { id: FUND_ID },
     body: {
-      kind: "voluntary",
+      kind: "other",
+      classification: "transfer_in",
       on: "2026-11-02",
       amount: "500.00",
       fee: null,
-      transactionId: null,
       note: null,
     },
     response: { id: OPERATION_ID },
@@ -99,7 +101,9 @@ export const updateOperation = defineRoute({
   path: "/funds/{id}/operations/{operationId}",
   scope: "write",
   capability: "funds",
-  summary: "Rewrites an operation written by hand.",
+  summary:
+    "Rewrites an operation written by hand. A voluntary one keeps the day and the amount of its movement " +
+    "into the fund's account: only its fee and its note change.",
   actions: [],
   params: byOperation,
   body: operationBody,

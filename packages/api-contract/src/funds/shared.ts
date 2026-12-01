@@ -67,7 +67,8 @@ export const GAIN_GRAINS = ["month", "year", "stretch"] as const;
  * A refusal of the funds' use cases (`FundError`): `not_found`; `invalid` (`reason` `invalid`,
  * `invalid_account`, `future_date`, `before_start`); `conflict` (`reason` `account_taken`,
  * `duplicate_name`, `archived`, `linked`, `movement_taken`, `component_taken` with the other fund's
- * name in `other`, `payroll_active`, `has_contributions`).
+ * name in `other`, `payroll_active`, `has_contributions`, `not_editable`: a voluntary contribution is
+ * a movement into the fund's account, PERS-821).
  */
 export const FUND_ERRORS = ["invalid", "not_found", "conflict"] as const;
 
@@ -348,7 +349,7 @@ export const operationRow = z.object({
   /** The period the operation is for, counted as the payslip source counts it. */
   competence: z.object({ year: z.number().int(), index: z.number().int() }).nullable(),
   transactionId: id().nullable(),
-  /** A voluntary contribution's leg in the fund's account, a giroconto of origin `investments` (PERS-651). */
+  /** The movement into the fund's account a voluntary contribution follows (PERS-821); null for any other. */
   legTransactionId: id().nullable(),
   note: z.string().nullable(),
 });

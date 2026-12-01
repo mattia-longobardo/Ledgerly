@@ -480,10 +480,8 @@ function oldSetup(detail: Awaited<ReturnType<typeof funds.fundHomeRow>>["detail"
       )[0]
     : undefined;
   return {
-    defaultKind:
-      payroll !== null && !sources.some((source) => source.kind === "bank_debit" || source.kind === "manual")
-        ? "payroll"
-        : "voluntary",
+    // A voluntary contribution is a movement into the fund's account (PERS-821): never the default.
+    defaultKind: "payroll",
     defaultFees: { voluntary: dec(voluntaryFee), payroll: dec(payrollFee) },
     periods,
     pendingPeriod: pending ? { year: pending.year, index: pending.quarter } : null,

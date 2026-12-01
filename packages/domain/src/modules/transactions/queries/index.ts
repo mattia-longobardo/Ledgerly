@@ -12,7 +12,9 @@ export {
   dailyOutflows,
   manualMovementsByAccount,
   movementsByAccount,
+  inflowsByAccount,
 } from "./movements";
+export type { AccountInflow } from "./movements";
 export { monthSpending, findMovements, chargeCandidates, payeeSamples, recurrences } from "./candidates";
 export { matchMovements } from "./matching";
 export {

@@ -7,7 +7,7 @@ import { userScoped } from "@domain/platform/db/scope";
 import type { Ctx } from "@domain/platform/context";
 import { pensionCompetences } from "@domain/modules/funds/schema";
 import { addContribution, recordValuation } from "@domain/modules/funds/service";
-import { addDeposit, debitFund, payrollFund } from "./funds";
+import { addDeposit, debitFund, payrollFund, voluntaryByMovement } from "./funds";
 
 /** Seeds the two funds for `ctx`, with the clock already at 2031-10-15. */
 export async function seedFundsReference(ctx: Ctx): Promise<{ debitId: string; payslipId: string }> {
@@ -109,12 +109,7 @@ export async function seedFundsReference(ctx: Ctx): Promise<{ debitId: string; p
     });
   }
   // A payment of her own, an exit, and a change of compartment that costs 10,00 €.
-  await addContribution(ctx, payslip.id, {
-    kind: "voluntary",
-    on: "2031-05-10",
-    amountCents: 50_000n,
-    feeCents: 0n,
-  });
+  await voluntaryByMovement(ctx, payslip.id, { on: "2031-05-10", amountCents: 50_000n, feeCents: 0n });
   await addContribution(ctx, payslip.id, {
     kind: "other",
     classification: "withdrawal",

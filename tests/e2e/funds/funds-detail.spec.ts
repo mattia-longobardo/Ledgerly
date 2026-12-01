@@ -310,12 +310,14 @@ test.describe("a fund's page", () => {
         }
         await empty.getByRole("button", { name: "Record contribution" }).click();
         const dialog = page.getByRole("dialog", { name: "Record contribution · Fondo Vuoto" });
-        await expect(dialog.getByRole("button", { name: "Voluntary" })).toHaveAttribute(
+        // A voluntary payment is a transfer into the fund's account (PERS-821): not written here.
+        await expect(dialog.getByRole("button", { name: "From the payslip" })).toHaveAttribute(
           "aria-pressed",
           "true",
         );
+        await expect(dialog.getByRole("button", { name: "Voluntary" })).toHaveCount(0);
+        await expect(dialog).toContainText("record it in Expenses");
         // The period is the payslip source's: with no such source the field is not there.
-        await dialog.getByRole("button", { name: "From the payslip" }).click();
         await expect(dialog.getByLabel("My contribution")).toBeVisible();
         await expect(dialog.getByLabel("Period")).toHaveCount(0);
         await page.keyboard.press("Escape");

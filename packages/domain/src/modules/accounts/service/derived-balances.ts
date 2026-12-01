@@ -143,7 +143,8 @@ export async function beforeOpeningOf(
     movementBasis(ctx, [account.id]),
     movements().manualMovementsByAccount(ctx, [account.id]),
   ]);
-  const found = movementsBeforeOpening(basis.get(account.id)?.readings ?? [], manual.get(account.id) ?? []);
+  const counted = await unmanagedMovements(ctx, manual);
+  const found = movementsBeforeOpening(basis.get(account.id)?.readings ?? [], counted.get(account.id) ?? []);
   if (found === null) return null;
   const [opening] = await getDb()
     .select()
@@ -229,14 +230,17 @@ async function rebuildMovementBalances(
 /**
  * The manual movements without the ones of the days Investments writes the account's value (from
  * `managed_since`): there a manual portfolio counts them in its cash (PERS-815), and a balance after
- * them would stand on the value and count them twice.
+ * them would stand on the value and count them twice. Nor any of a pension fund's account: they are
+ * its voluntary contributions, and its value is the statements' (PERS-821).
  */
 async function unmanagedMovements<T extends { on: CivilDate }>(
   ctx: Pick<Ctx, "userId">,
   manual: Map<string, T[]>,
 ): Promise<Map<string, T[]>> {
   const kept = new Map<string, T[]>();
+  const statements = manual.size > 0 ? await managedAccounts().valuedByStatements(ctx) : new Set<string>();
   for (const [accountId, rows] of manual) {
+    if (statements.has(accountId)) continue;
     const since = await managedAccounts().managedSinceOf(ctx, accountId);
     const left = since === null ? rows : rows.filter((row) => row.on < since);
     if (left.length > 0) kept.set(accountId, left);

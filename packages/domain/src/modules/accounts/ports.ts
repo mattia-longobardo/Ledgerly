@@ -40,11 +40,17 @@ interface MovementsPort {
 interface ManagedAccountsPort {
   /** The day from which Investments writes the account's value; null when it does not. */
   managedSinceOf(ctx: Pick<Ctx, "userId">, accountId: string): Promise<CivilDate | null>;
+  /**
+   * The accounts whose value is never their movements': a pension fund's, valued by its statements
+   * (PERS-821). Its movements are the fund's contributions, not a balance on top of the value.
+   */
+  valuedByStatements(ctx: Pick<Ctx, "userId">): Promise<Set<string>>;
   /** The accounts among `accountIds` that are a service of Investments. */
   serviceAccountIds(ctx: Pick<Ctx, "userId">, accountIds: readonly string[]): Promise<Set<string>>;
   /**
-   * Rewrites the value of the accounts among `accountIds` (all, when undefined) whose movements are
-   * a manual portfolio's money in and out (PERS-815): after any change of their movements.
+   * Rewrites what follows the movements of the accounts among `accountIds` (all, when undefined):
+   * the value of a manual portfolio (PERS-815), a fund's voluntary contributions (PERS-821). After any
+   * change of their movements.
    */
   refreshValues(ctx: Pick<Ctx, "userId" | "timeZone">, accountIds?: readonly string[]): Promise<void>;
 }

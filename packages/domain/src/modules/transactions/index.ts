@@ -194,5 +194,5 @@ export {
   updateLabel,
 } from "./taxonomy";
 export type { MacroPlace } from "./taxonomy";
-export { cashLegsOfTransactions, movementsOfAccounts } from "./ports";
+export { cashLegsOfTransactions, fundGirocontiOfTransactions, movementsOfAccounts } from "./ports";
 export type { TransactionsProvider } from "./ports";

@@ -4,6 +4,21 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · A pension fund's voluntary contributions are its account's movements
+
+- `POST /funds/{id}/operations` with `kind` `voluntary`: now `409` `conflict`, `reason` `not_editable`.
+  A voluntary contribution is a movement into the fund's account (a giroconto into it in Expenses, or
+  what a bank reads; a recurring debit makes the bank's movement that giroconto): the register follows
+  it, one `voluntary` operation per movement, with the movement's day and amount. The body keeps its
+  shape, so the document only adds; the change of behaviour is the one exception to "additive" here.
+- `PATCH /funds/{id}/operations/{operationId}` on a voluntary one that follows a movement: the day and
+  the amount stay the movement's, only `fee` and `note` change. `DELETE` on it: `409` `linked` (hide or
+  delete the movement in Expenses).
+- `legTransactionId` on a register row (`GET /funds/{id}/contributions`): the movement into the fund's
+  account the voluntary contribution follows, now of origin `manual` (migration 0088), not
+  `investments`. A contribution from the payslip still has none.
+- `GET /funds/{id}/contributions`: `setup.defaultKind` is always `payroll`.
+
 ## Unreleased · «Da fare» opens the plan (additive)
 
 - Added to the target of `GET /todo` (`page: "investment_plan"`): `planId`, the plan of the item — an

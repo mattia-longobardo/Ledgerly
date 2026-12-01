@@ -21876,7 +21876,7 @@
     "/funds/{id}/operations": {
       "post": {
         "operationId": "add_fund_operation",
-        "summary": "Writes a contribution (voluntary, tied or not to the movement that paid it; or from the payslip, by component, for a period) or another operation (joining, transfer in, switch, exit). `fee` null: unknown.",
+        "summary": "Writes a contribution from the payslip (by component, for a period) or another operation (joining, transfer in, switch, exit). `fee` null: unknown. A voluntary contribution is a movement into the fund's account (a giroconto in Expenses, or what a bank reads) and is not written here: `kind` `voluntary` answers 409 `not_editable`.",
         "tags": [
           "funds"
         ],
@@ -22333,7 +22333,7 @@
       },
       "patch": {
         "operationId": "update_fund_operation",
-        "summary": "Rewrites an operation written by hand.",
+        "summary": "Rewrites an operation written by hand. A voluntary one keeps the day and the amount of its movement into the fund's account: only its fee and its note change.",
         "tags": [
           "funds"
         ],

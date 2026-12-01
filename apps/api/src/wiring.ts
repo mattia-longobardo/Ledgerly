@@ -3,7 +3,7 @@
 // and only an application knows both. Every process calls it once, before any request, job or
 // test: the web server (`instrumentation.ts`), the worker, the test projects and the scripts.
 import { wireAccounts } from "@ledgerly/domain/accounts";
-import { payrollSource, valuationAccountIds, wireFunds } from "@ledgerly/domain/funds";
+import { payrollSource, syncFundContributions, valuationAccountIds, wireFunds } from "@ledgerly/domain/funds";
 import {
   linkedPayeeKeys,
   managedAccountsOfInvestments,
@@ -25,7 +25,11 @@ import { wireTimeoff } from "@ledgerly/domain/timeoff";
 import { wireAuth } from "@ledgerly/domain/platform/auth";
 import { startOnboarding } from "@ledgerly/domain/users";
 import { addonOn } from "@ledgerly/domain/platform/context";
-import { cashLegsOfTransactions, movementsOfAccounts } from "@ledgerly/domain/transactions";
+import {
+  cashLegsOfTransactions,
+  fundGirocontiOfTransactions,
+  movementsOfAccounts,
+} from "@ledgerly/domain/transactions";
 import {
   leaveCalendar,
   openCalendar,
@@ -52,14 +56,23 @@ export function wireDomain(): void {
   wireAuth({ userCreated: startOnboarding });
   wireAccounts({
     movements: movementsOfAccounts,
-    managed: { ...managedAccountsOfInvestments, refreshValues: refreshPortfolioValues },
+    managed: {
+      ...managedAccountsOfInvestments,
+      valuedByStatements: valuationAccountIds,
+      // A manual portfolio's value (PERS-815) and a fund's voluntary contributions (PERS-821) follow
+      // the movements of their accounts.
+      refreshValues: async (ctx, accountIds) => {
+        await refreshPortfolioValues(ctx, accountIds);
+        await syncFundContributions(ctx, accountIds);
+      },
+    },
   });
   wireSource({ open: openSource });
   wireCalendar({ open: openCalendar });
   wireSinks({ movements: movementsSink, leave: leaveSink });
   wireTimeoff({ calendar: leaveCalendar, balances: leaveBalances });
   wirePayroll({ listeners: [payrollSource] });
-  wireFunds({ payslips, legs: cashLegsOfTransactions });
+  wireFunds({ payslips, giroconti: fundGirocontiOfTransactions });
   wireSubscriptions({ linked: { payeeKeys: linkedPayeeKeys } });
   wireInvestments({
     funds: { accountIds: valuationAccountIds },

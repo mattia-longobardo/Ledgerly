@@ -9,7 +9,8 @@ import { payeeKeyOf } from "../../transactions/rules";
 import { carriesKey, type Detection, recurrenceKeyOf, summarise } from "../detect";
 import { contributionFee } from "../fees";
 import { fundContributionSources, fundOperations, funds } from "../schema";
-import { linkFundLegs } from "./legs";
+import { fundGiroconti } from "../ports";
+import { syncFundContributions } from "./movements";
 import { feesOf, requireFund } from "./reads";
 
 // ——— The recurring debits found among the movements ——————————————————————————————————————————
@@ -34,8 +35,10 @@ const earlierOf = (a: CivilDate, b: CivilDate | null): CivilDate => (b !== null 
  * The movements that become contributions by themselves: for every active recurring debit of an
  * open fund, the visible outgoing movements (expense or giroconto) on the source's account — any
  * account without one — inside the plan's dates, whose payee contains the text without spaces or
- * case, and that no operation holds yet. Each becomes a `voluntary` operation with `source = rule`.
- * The fee is what the fund's list takes from each contribution of that source; unknown without one.
+ * case, and that no operation holds yet. Each becomes a `voluntary` operation with `source = rule`,
+ * and the movement a giroconto into the fund's account (PERS-821): the leg written there is the
+ * money in, which the operation then follows (`syncFundContributions`). The fee is what the fund's
+ * list takes from each contribution of that source; unknown without one.
  *
  * Idempotent: a movement makes one operation (unique key), and an operation edited by hand is never
  * touched again. The period of the plan decides nothing here: what was debited is written whenever
@@ -59,10 +62,14 @@ export async function matchDebits(
       ),
     )
     .orderBy(asc(fundContributionSources.createdAt), asc(fundContributionSources.id));
-  if (sources.length === 0) return { written: 0 };
+  if (sources.length === 0) {
+    await syncFundContributions(ctx);
+    return { written: 0 };
+  }
   const fees = await feesOf(ctx, [...new Set(sources.map(({ fund }) => fund.id))]);
   let written = 0;
-  const changed = new Set<string>();
+  /** Each bank movement that paid a fund, with the fund's account. */
+  const paid: { transactionId: string; accountId: string }[] = [];
   const todayOn = today(ctx.timeZone);
   for (const { source, fund } of sources) {
     const needle = source.payeeMatch === null ? null : payeeKeyOf(source.payeeMatch);
@@ -136,7 +143,7 @@ export async function matchDebits(
         continue;
       }
       orphans.splice(orphans.indexOf(nearest), 1);
-      changed.add(fund.id);
+      paid.push({ transactionId: candidate.id, accountId: fund.valuationAccountId });
       await getDb()
         .update(fundOperations)
         .set({ transactionId: candidate.id, sourceId: source.id })
@@ -171,11 +178,14 @@ export async function matchDebits(
         }),
       )
       .onConflictDoNothing()
-      .returning({ id: fundOperations.id });
+      .returning({ id: fundOperations.id, transactionId: fundOperations.transactionId });
     written += rows.length;
-    if (rows.length > 0) changed.add(fund.id);
+    for (const row of rows)
+      paid.push({ transactionId: row.transactionId!, accountId: fund.valuationAccountId });
   }
-  for (const fundId of changed) await linkFundLegs(ctx, fundId);
+  for (const one of paid) await fundGiroconti().girocontoInto(ctx, one.transactionId, one.accountId);
+  // What a giroconto already there brought, or a movement hidden since: the register follows it.
+  await syncFundContributions(ctx);
   return { written };
 }
 

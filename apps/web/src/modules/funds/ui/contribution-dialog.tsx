@@ -53,6 +53,7 @@ function ContributionDialog({
   setup,
   initial,
   locked = false,
+  follows = false,
   open,
   onOpenChange,
   finalFocus,
@@ -62,6 +63,8 @@ function ContributionDialog({
   initial: ContributionForm | null;
   /** True for a contribution the app found among the movements: it stays a voluntary one, on its movement. */
   locked?: boolean;
+  /** True for one that follows a movement into the fund's account: its day and amount are the movement's (PERS-821). */
+  follows?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   finalFocus?: RefObject<HTMLElement | null>;
@@ -153,6 +156,7 @@ function ContributionDialog({
             data-field="on"
             type="date"
             required
+            disabled={follows}
             max={setup.today}
             value={form.on}
             onChange={(event) => set({ on: event.target.value })}
@@ -167,9 +171,10 @@ function ContributionDialog({
         ) : moneyless ? (
           <span className="max-sm:hidden" />
         ) : (
-          <AmountField {...bound} error={errors.amount} />
+          <AmountField {...bound} error={errors.amount} disabled={follows} />
         )}
         <FeeFields {...bound} error={errors.fee} invested={amountsOf(form, format).invested} />
+        {follows && <p className="col-span-full text-sm text-muted">{text("contribution.followsHelp")}</p>}
         {kind === "voluntary" && !locked && (
           <MovementField {...bound} error={errors.movement} movements={setup.movements} />
         )}
@@ -191,6 +196,7 @@ function Opener({
   setup,
   initial,
   locked,
+  follows,
   label,
   ariaLabel,
   variant,
@@ -199,6 +205,7 @@ function Opener({
   setup: ContributionSetup;
   initial: ContributionForm | null;
   locked?: boolean;
+  follows?: boolean;
   label: string;
   ariaLabel?: string;
   variant: "primary" | "secondary" | "ghost";
@@ -226,6 +233,7 @@ function Opener({
         setup={setup}
         initial={initial}
         locked={locked}
+        follows={follows}
         open={open}
         onOpenChange={setOpen}
         finalFocus={opener}
@@ -254,12 +262,14 @@ export function EditContributionButton({
   setup,
   form,
   locked = false,
+  follows = false,
   label,
   ariaLabel,
 }: {
   setup: ContributionSetup;
   form: ContributionForm;
   locked?: boolean;
+  follows?: boolean;
   label: string;
   ariaLabel: string;
 }) {
@@ -268,6 +278,7 @@ export function EditContributionButton({
       setup={setup}
       initial={form}
       locked={locked}
+      follows={follows}
       label={label}
       ariaLabel={ariaLabel}
       variant="ghost"

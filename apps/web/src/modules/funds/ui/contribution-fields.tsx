@@ -25,7 +25,11 @@ const OTHER_CLASSES: readonly ContributionForm["classification"][] = [
   "withdrawal",
 ];
 
-/** Voluntary, payslip or another operation; a contribution found among the movements stays voluntary. */
+/**
+ * Payslip or another operation. A voluntary contribution is a movement into the fund's account
+ * (PERS-821): it is never written here, only edited — and a contribution found among the movements
+ * stays voluntary.
+ */
 export function KindField({
   kind,
   locked,
@@ -36,6 +40,8 @@ export function KindField({
   onChange: (next: Kind) => void;
 }) {
   const text = useTranslations("funds.contribution");
+  const kinds =
+    kind === "voluntary" ? (["voluntary", "payroll", "other"] as const) : (["payroll", "other"] as const);
   return (
     <div className="col-span-full flex flex-col gap-1.5">
       <span className="text-sm font-medium">{text("kind")}</span>
@@ -43,13 +49,14 @@ export function KindField({
         label={text("kind")}
         value={kind}
         onChange={onChange}
-        options={(["voluntary", "payroll", "other"] as const).map((value) => ({
+        options={kinds.map((value) => ({
           value,
           label: text(`kinds.${value}`),
-          disabled: locked && value !== "voluntary",
+          disabled: (locked && value !== "voluntary") || (kind === "voluntary" && value !== "voluntary"),
         }))}
       />
       {kind === "payroll" && <p className="text-sm text-muted">{text("payrollHelp")}</p>}
+      {kind !== "voluntary" && <p className="text-sm text-muted">{text("voluntaryHelp")}</p>}
     </div>
   );
 }
@@ -142,7 +149,13 @@ export function PayrollAmounts({ id, form, set, error }: Bound & { error: string
   );
 }
 
-export function AmountField({ id, form, set, error }: Bound & { error: string | undefined }) {
+export function AmountField({
+  id,
+  form,
+  set,
+  error,
+  disabled = false,
+}: Bound & { error: string | undefined; disabled?: boolean }) {
   const text = useTranslations("funds.contribution");
   return (
     <Field label={text("amount")} htmlFor={`${id}-amount`} error={error}>
@@ -152,6 +165,7 @@ export function AmountField({ id, form, set, error }: Bound & { error: string | 
         inputMode="decimal"
         numeric
         required
+        disabled={disabled}
         autoComplete="off"
         value={form.amount}
         onChange={(event) => set({ amount: event.target.value })}

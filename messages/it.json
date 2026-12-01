@@ -3742,6 +3742,7 @@
       "linked": "Questo contributo viene da un movimento: nascondi il movimento in Spese per toglierlo.",
       "future_date": "La data non può essere nel futuro.",
       "movement_taken": "Quel movimento è già collegato a un altro contributo.",
+      "not_editable": "Un versamento volontario è un giroconto verso il conto del fondo: registralo in Spese.",
       "failed": "Salvataggio non riuscito. Riprova.",
       "undo": "Non ripristinato. Ricarica la pagina."
     },
@@ -4363,6 +4364,8 @@
         "other": "Altra operazione"
       },
       "payrollHelp": "Scrivi quanto è arrivato nel fondo, come lo dice il fondo. Ledgerly lo confronta con le buste paga.",
+      "voluntaryHelp": "Un versamento volontario è un giroconto verso il conto del fondo: registralo in Spese, o lascia che lo trovi l'addebito ricorrente. Qui compare da solo.",
+      "followsHelp": "Data e importo sono quelli del giroconto verso il conto del fondo: cambiali in Spese.",
       "operation": "Operazione",
       "otherHelp": "Per un'uscita scrivi quanto ha lasciato il fondo: non conta come perdita.",
       "date": "Data",

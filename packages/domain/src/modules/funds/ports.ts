@@ -3,8 +3,6 @@
 // and realised by payroll. The application wires it once per process (`wireDomain` in `apps/api`):
 // a port that is not wired fails loudly. This module never imports payroll.
 import type { Ctx } from "../../platform/context";
-import type { Tx } from "../../platform/db/client";
-import type { WantedLeg, WrittenLegs } from "../../shared/cash-legs";
 
 /** The payslips, as a fund's detail reads them. */
 interface PayslipDirectory {
@@ -15,32 +13,27 @@ interface PayslipDirectory {
 }
 
 /**
- * The account's legs of the voluntary contributions (PERS-651), as funds writes them: declared here and realised by
- * transactions, so this module never imports it. `writeLegs` runs in the caller's transaction,
- * `settleLegs` after it.
+ * The giroconti of the bank movements that pay a fund (PERS-821), as funds asks for them: declared here
+ * and realised by transactions, so this module never imports its services.
  */
-interface CashLegs {
-  writeLegs(
-    tx: Tx,
+interface Giroconti {
+  /** The movement becomes a giroconto into the fund's account, whose leg is written there. */
+  girocontoInto(
     ctx: Pick<Ctx, "userId" | "timeZone">,
-    account: { id: string; currency: string },
-    wanted: readonly WantedLeg[],
-  ): Promise<WrittenLegs>;
-  settleLegs(
-    ctx: Pick<Ctx, "userId" | "timeZone">,
-    written: Pick<WrittenLegs, "touched" | "choices" | "twinAccounts">,
+    transactionId: string,
+    accountId: string,
   ): Promise<void>;
 }
 
 declare global {
   var ledgerlyPayslipDirectory: PayslipDirectory | undefined;
-  var ledgerlyFundLegs: CashLegs | undefined;
+  var ledgerlyFundGiroconti: Giroconti | undefined;
 }
 
 /** Wires the port; the application calls it once per process, before any request or job. */
-export function wireFunds(ports: { payslips: PayslipDirectory; legs: CashLegs }): void {
+export function wireFunds(ports: { payslips: PayslipDirectory; giroconti: Giroconti }): void {
   globalThis.ledgerlyPayslipDirectory = ports.payslips;
-  globalThis.ledgerlyFundLegs = ports.legs;
+  globalThis.ledgerlyFundGiroconti = ports.giroconti;
 }
 
 export function payslipDirectory(): PayslipDirectory {
@@ -49,8 +42,8 @@ export function payslipDirectory(): PayslipDirectory {
   return wired;
 }
 
-export function fundLegs(): CashLegs {
-  const wired = globalThis.ledgerlyFundLegs;
+export function fundGiroconti(): Giroconti {
+  const wired = globalThis.ledgerlyFundGiroconti;
   if (!wired) throw new Error("funds: the ports are not wired (wireDomain of @ledgerly/api)");
   return wired;
 }
