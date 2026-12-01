@@ -9,7 +9,7 @@ import { recurrencesRefreshJob } from "@/modules/transactions/jobs";
 import { backupJob } from "@/platform/backup/jobs";
 import { exportAllJob } from "@/platform/export/jobs";
 import { fxRatesRefreshJob } from "@/platform/fx/jobs";
-import { refreshInstrumentPrices, runInvestmentPlans } from "@ledgerly/api";
+import { instrumentPricesDue, refreshInstrumentPrices, runInvestmentPlans } from "@ledgerly/api";
 import { holidaysRefreshJob } from "@/platform/holidays/jobs";
 import { integrationsSyncJob } from "@/platform/integrations/jobs";
 import { monthlySummaryJob } from "@/platform/reports/jobs";
@@ -58,7 +58,7 @@ export function runsIn(job: JobDefinition, tier: Tier): boolean {
 export const SCHEDULE: Record<ScheduledTier, { minute?: number; hour?: number; dayOfMonth?: number }> = {
   // Every minute: the connections due by their owner's schedule (docs/scheduler.md).
   minute: {},
-  // What goes by the date or by a stuck document, not by the movements.
+  // What goes by the date or by a stuck document, not by the movements; the closes of the markets.
   hourly: { minute: 30 },
   daily: { hour: 12, minute: 0 },
   monthly: { dayOfMonth: 1, hour: 0, minute: 5 },
@@ -91,9 +91,15 @@ export const JOBS: readonly JobDefinition[] = [
   holidaysRefreshJob,
   // The ECB exchange rates of the day, and on its first run the history (investments.md §1.8).
   fxRatesRefreshJob,
-  // The closes of the markets of the manual portfolios (R5d), after the rates they convert with.
-  { name: "instrument-prices", tier: "daily", run: () => refreshInstrumentPrices() },
-  // The instalments of the purchase plans (R5d), priced at the closes just read.
+  // The closes of the markets of the manual portfolios (R5d): hourly, read at 23:30 once the sessions
+  // closed and again at 11:30, before the instalments (PERS-814). Daily at 12:00 it always missed the day.
+  {
+    name: "instrument-prices",
+    tier: "hourly",
+    hasWork: () => instrumentPricesDue(),
+    run: () => refreshInstrumentPrices(),
+  },
+  // The instalments of the purchase plans (R5d), priced at the closes read at 11:30.
   { name: "investment-plans", tier: "daily", run: () => runInvestmentPlans() },
   // Every day with the rest of the daily tier (spec §10.2); its retention is in `housekeeping`.
   backupJob,

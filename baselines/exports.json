@@ -16,6 +16,7 @@
     "apiRoutes",
     "deleteCategoryEverywhere",
     "exportServicesOut",
+    "instrumentPricesDue",
     "macroMoveView",
     "mergeProposalsView",
     "mergeTwoCategories",

@@ -1094,7 +1094,8 @@ Regole (`packages/domain/src/modules/instruments/rules.ts`, `service/prices.ts`)
 
 - L'asset si lega allo strumento con `investment_assets.instrument_id` e `mic`. `price_source =
   market` (modo `auto`) si attiva asset per asset; `manual` resta il default.
-- Il job giornaliero `instrument-prices` (`apps/api/src/investments/prices-job.ts`) legge una volta
+- Il job `instrument-prices` (`apps/api/src/investments/prices-job.ts`) gira alle 23:30 (sedute UE e
+  USA chiuse: la chiusura del giorno entra lo stesso giorno) e alle 11:30 (riprova prima dei piani). Legge una volta
   per l'istanza i mercati degli asset `market`: al massimo 200 mercati per corsa
   (`DEFAULT_DAILY_CALLS`), prima quelli senza prezzo o con il prezzo più vecchio, 25 mercati per
   chiamata al plugin. Ogni corsa rilegge gli ultimi 10 giorni; un mercato senza prezzi parte dal giorno che

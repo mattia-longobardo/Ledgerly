@@ -137,6 +137,7 @@ fisso. Il tick `hourly` si sposta da `:07` a `:30` e tiene solo i job che non se
 | `funds-deposits` | dopo la sync | legge solo i movimenti |
 | `interests-accrual` | `hourly`, solo se una regola è dovuta (`hasWork`) | ogni regola matura alla sua ora sul saldo chiuso di ieri, con una sync Wallet propria |
 | `documents-sweep` | `hourly` | riprende i documenti bloccati, con il lettore del loro tipo; non dipende dai movimenti |
+| `instrument-prices` | `hourly`, solo alle 11:30 e alle 23:30 (`hasWork`, ora dell'istanza) | alle 23:30 le sedute UE e USA sono chiuse e la chiusura del giorno entra lo stesso giorno; alle 11:30 riprova prima di `investment-plans` (12:00). Una corsa `daily` alle 12:00 trovava la seduta del giorno aperta e la saltava |
 
 `runAfterSync` (`src/platform/jobs/after-sync.ts`) parte una volta alla fine di ogni dispatch di
 `integrations-sync`, dopo "Sync now" e dopo la sync di `interests-accrual`. Un job è **indietro**
