@@ -24,6 +24,8 @@ test("the account's giroconto is the portfolio's deposit; none is typed in the m
   await test.step("«Record operation» offers no deposit and no withdrawal", async () => {
     await page.getByRole("button", { name: "Record operation" }).click();
     const dialog = page.getByRole("dialog", { name: "Record operation · Broker" });
+    // The form loads when it opens: its select first, then its options.
+    await expect(dialog.getByLabel("Type")).toBeVisible();
     const kinds = await dialog
       .getByLabel("Type")
       .locator("option")

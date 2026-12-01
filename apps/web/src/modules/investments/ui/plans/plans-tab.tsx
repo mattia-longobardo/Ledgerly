@@ -40,7 +40,7 @@ function PlanPicker({ page, list, chosen }: { page: ServicePage; list: readonly 
   const sorted = [...list].sort((one, other) => ORDER[one.state] - ORDER[other.state]);
   return (
     <nav aria-label={text("picker")} className="min-w-0 flex-1">
-      <ul className="flex gap-2 overflow-x-auto pb-1">
+      <ul className="flex flex-wrap gap-2">
         {sorted.map((plan) => {
           const waiting =
             plan.toConfirm > 0
@@ -59,20 +59,22 @@ function PlanPicker({ page, list, chosen }: { page: ServicePage; list: readonly 
                   ? { tone: "bg-warn-bg text-warn", shown: "!", label: text("amountMissing") }
                   : null;
           return (
-            <li key={plan.id} className="shrink-0">
+            <li key={plan.id} className="max-w-full">
               <Link
                 href={page.href("plans", { plan: plan.id })}
                 aria-current={plan.id === chosen ? "page" : undefined}
                 data-testid="plan-pill"
                 className={cn(
-                  "focus-ring inline-flex min-h-8 items-center gap-2 rounded-full border border-border px-3 text-sm whitespace-nowrap hover:bg-sel",
+                  "focus-ring inline-flex min-h-8 max-w-full items-center gap-2 rounded-full border border-border px-3 text-sm hover:bg-sel",
                   "aria-[current=page]:border-fg aria-[current=page]:bg-sel aria-[current=page]:font-semibold",
                   plan.state === "ended" && "text-muted",
                 )}
               >
-                {plan.state === "ended" ? text("pickerEnded", { name: plan.name }) : plan.name}
+                <span className="truncate">
+                  {plan.state === "ended" ? text("pickerEnded", { name: plan.name }) : plan.name}
+                </span>
                 {waiting && (
-                  <span className={cn("rounded-full px-1.5 text-xs font-semibold", waiting.tone)}>
+                  <span className={cn("shrink-0 rounded-full px-1.5 text-xs font-semibold", waiting.tone)}>
                     <span aria-hidden>{waiting.shown}</span>
                     <span className="sr-only">{waiting.label}</span>
                   </span>

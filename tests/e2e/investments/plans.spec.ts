@@ -35,8 +35,12 @@ const CONFIRM = /^Confirm \d+ purchases?$/;
 const runs = (page: Page): Locator => page.getByTestId("plan-run").filter({ visible: true });
 
 async function choosePlan(page: Page, name: string): Promise<void> {
-  await pill(page, name).click();
-  await expect(pill(page, name)).toHaveAttribute("aria-current", "page");
+  await expect(planCard(page)).toBeVisible();
+  // A portfolio with one plan shows no picker: its card is the plan.
+  if ((await page.getByRole("navigation", { name: "Plans" }).count()) > 0) {
+    await pill(page, name).click();
+    await expect(pill(page, name)).toHaveAttribute("aria-current", "page");
+  }
   await expect(planCard(page).getByRole("heading", { name, exact: true })).toBeVisible();
 }
 
