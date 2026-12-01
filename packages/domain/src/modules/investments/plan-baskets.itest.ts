@@ -13,7 +13,7 @@ import { getDb } from "../../platform/db/client";
 import { saveRates } from "../../platform/fx/service";
 import { createAccount } from "../accounts";
 import { closeDatabase, resetDatabase } from "../../../../../test/db";
-import { accountMovement } from "../../../../../test/investments";
+import { accountMovement, typedFlow } from "../../../../../test/investments";
 import { createTestUser } from "../../../../../test/users";
 import { refreshPrices, searchInstruments } from "../instruments";
 import { PRICE_SCALE, QUANTITY_SCALE } from "./rules";
@@ -28,7 +28,6 @@ import {
   listRuns,
   plansToDo,
   previewRun,
-  recordOperation,
   runDuePlans,
   skipRun,
   updatePlan,
@@ -108,7 +107,7 @@ async function closes(on: string, prices: { market: number; close: string; curre
 
 async function portfolio(cents: bigint): Promise<string> {
   const { accountId } = await createPortfolioWithAccount(ctx, { name: "Broker", currency: "EUR", url: null });
-  if (cents > 0n) await recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: cents });
+  if (cents > 0n) await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: cents });
   return accountId;
 }
 

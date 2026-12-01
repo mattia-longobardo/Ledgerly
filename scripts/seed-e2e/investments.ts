@@ -1,5 +1,11 @@
 // scripts/seed-e2e/investments.ts — the users and the data of the flow `investments` (tests/e2e/investments/).
-import { createAccount, saveBalanceEntry, saveProviderBalance } from "@domain/modules/accounts/service";
+import {
+  createAccount,
+  rebuildDerivedBalances,
+  saveBalanceEntry,
+  saveProviderBalance,
+} from "@domain/modules/accounts/service";
+import { createManualTransaction } from "@domain/modules/transactions";
 import { refreshPrices, searchInstruments } from "@domain/modules/instruments";
 import {
   addAsset,
@@ -27,7 +33,7 @@ import { listConnections, saveSchedule } from "@domain/platform/integrations/ser
 import { USERS } from "../../tests/e2e/_shared/env";
 import { contextOf, syncedAccount, walletMovement } from "./common";
 import { WALLET_PROVIDER } from "../../test/fixtures/providers";
-import { accountMovement } from "../../test/investments";
+import { accountMovement, typedFlow } from "../../test/investments";
 
 /**
  * Investments (PERS-342): no service yet — the journey adds two from Accounts — a manual investment
@@ -481,7 +487,7 @@ export async function seedPortfolio(): Promise<void> {
   const ctx = await contextOf(USERS.portfolio.email);
   const on = today(ctx.timeZone);
   const { accountId } = await createPortfolioWithAccount(ctx, { name: "Broker", currency: "EUR", url: null });
-  await recordOperation(ctx, accountId, { kind: "deposit", on, amountCents: 500_000n });
+  await typedFlow(ctx, accountId, { kind: "deposit", on, amountCents: 500_000n });
   await addAsset(ctx, accountId, {
     asset: { instrument: { instrumentId, mic: "XMIL" } },
     on,
@@ -493,46 +499,49 @@ export async function seedPortfolio(): Promise<void> {
 }
 
 /**
- * A deposit's leg (PERS-651): «Broker», a manual portfolio with no operation, and «Conto corrente»,
- * a bank account Wallet reads with two transfers of 1.000 € out to it, today and yesterday — two
- * candidates, so the deposit's dialog is where one is chosen.
+ * A manual portfolio's money in (PERS-815): «Broker», a manual portfolio, and «Conto corrente», a
+ * manual account with a giroconto of 1.000 € to it today — its leg on «Broker» is the deposit.
  */
 export async function seedLegs(): Promise<void> {
   const ctx = await contextOf(USERS.legs.email);
   const on = today(ctx.timeZone);
-  const bank = await syncedAccount(ctx, "e2e-legs-1", "Conto corrente");
-  await upsertFromProvider(
-    ctx,
-    bank,
-    [
-      walletMovement("e2e-legs-tx-1", on, -100_000n, "BROKER SPA", null),
-      walletMovement("e2e-legs-tx-2", addDays(on, -1), -100_000n, "BROKER SPA", null),
-    ],
-    { provider: WALLET_PROVIDER },
-  );
-  await createPortfolioWithAccount(ctx, { name: "Broker", currency: "EUR", url: null });
+  const bank = await createAccount(ctx, {
+    name: "Conto corrente",
+    type: "checking",
+    currency: "EUR",
+    openingBalance: { on: addDays(on, -30), cents: 5_000_00n },
+  });
+  const { accountId } = await createPortfolioWithAccount(ctx, { name: "Broker", currency: "EUR", url: null });
+  await createManualTransaction(ctx, {
+    kind: "expense",
+    amountCents: 1_000_00n,
+    on,
+    accountId: bank.id,
+    categoryId: null,
+    payee: "BROKER SPA",
+    transferAccountId: accountId,
+  });
+  await rebuildDerivedBalances(ctx, [bank.id, accountId], { manualChanged: true });
 }
 
 /**
  * «Edit» of an operation and the Activity's order (PERS-693): «Broker», a manual portfolio, with three
- * deposits written out of date order — 5.000 € ten days ago from «Conto deposito», then 100 € twenty
- * days ago, then 200 € ten days ago — and two accounts of the person, «Conto deposito» and «Conto
- * corrente». By day the Activity lists 200, 5.000, 100; by the moment of writing it would list 200, 100, 5.000.
+ * incomes written out of date order — 5.000 € ten days ago, then 100 € twenty days ago, then 200 € ten
+ * days ago — and two accounts of the person, «Conto deposito» and «Conto corrente». By day the Activity
+ * lists 200, 5.000, 100; by the moment of writing it would list 200, 100, 5.000. No deposit: the money
+ * in is the account's movements (PERS-815).
  */
 export async function seedEditOps(): Promise<void> {
   const ctx = await contextOf(USERS.editOps.email);
   const on = today(ctx.timeZone);
-  const savings = await createAccount(ctx, { name: "Conto deposito", type: "savings", currency: "EUR" });
+  await createAccount(ctx, { name: "Conto deposito", type: "savings", currency: "EUR" });
   await createAccount(ctx, { name: "Conto corrente", type: "checking", currency: "EUR" });
   const { accountId } = await createPortfolioWithAccount(ctx, { name: "Broker", currency: "EUR", url: null });
-  const deposit = (
-    days: number,
-    amountCents: bigint,
-    counterpart: { kind: "account"; accountId: string } | null,
-  ) => recordOperation(ctx, accountId, { kind: "deposit", on: addDays(on, -days), amountCents, counterpart });
-  await deposit(10, 500_000n, { kind: "account", accountId: savings.id });
-  await deposit(20, 10_000n, null);
-  await deposit(10, 20_000n, null);
+  const income = (days: number, amountCents: bigint) =>
+    recordOperation(ctx, accountId, { kind: "income", on: addDays(on, -days), amountCents });
+  await income(10, 500_000n);
+  await income(20, 10_000n);
+  await income(10, 20_000n);
 }
 
 /**
@@ -668,7 +677,7 @@ async function planUser(email: string, ids: Record<BasketKey, string>): Promise<
     })),
   });
   const piani = await createPortfolioWithAccount(ctx, { name: "Piani", currency: "EUR", url: null });
-  await recordOperation(ctx, piani.accountId, { kind: "deposit", on, amountCents: 1_000_00n });
+  await typedFlow(ctx, piani.accountId, { kind: "deposit", on, amountCents: 1_000_00n });
   const bank = await createAccount(ctx, {
     name: "Conto corrente",
     type: "checking",
@@ -687,7 +696,7 @@ async function planUser(email: string, ids: Record<BasketKey, string>): Promise<
   for (const plan of plans) made.set(plan.name, (await createBasketPlan(ctx, piani.accountId, plan)).id);
   // Their purchases have an Activity of their own: «Piani» shows those of «Da confermare» only.
   const others = await createPortfolioWithAccount(ctx, { name: "Altri piani", currency: "EUR", url: null });
-  await recordOperation(ctx, others.accountId, { kind: "deposit", on, amountCents: 1_000_00n });
+  await typedFlow(ctx, others.accountId, { kind: "deposit", on, amountCents: 1_000_00n });
   for (const plan of [
     basket("Senza prezzo", 100_00n, { alfa: 50, zeta: 50 }),
     { ...basket("Con addebito", 200_00n, { alfa: 50, beta: 50 }), debitAccountId: bank.id },

@@ -1,7 +1,7 @@
 // tests/e2e/investments/edit-operation.spec.ts — «Edit» of an operation of a manual portfolio (PERS-693)
 // at 1440 px: the Activity by the day of the operation, a purchase rewritten (quantity, price, day) and
-// refused for lack of cash, a deposit moved to another account, and no «Edit» on a synced service. The
-// figures and the pairing are the API's: the client sends the form, and reads the answer back.
+// refused for lack of cash, and no «Edit» on a synced service. The figures are the API's: the client
+// sends the form, and reads the answer back.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { sessionState } from "../_shared/env";
 import { TODAY } from "../_shared/helpers";
@@ -47,10 +47,10 @@ async function openEdit(page: Page, amount: string): Promise<Locator> {
 }
 
 test.describe("a manual portfolio", () => {
-  // Its own user: «Broker» with three deposits written out of date order (scripts/seed-e2e/investments.ts).
+  // Its own user: «Broker» with three incomes written out of date order (scripts/seed-e2e/investments.ts).
   test.use({ storageState: sessionState("editOps") });
 
-  test("«Edit» rewrites a purchase and a deposit; the Activity lists by day", async ({ page }) => {
+  test("«Edit» rewrites a purchase; the Activity lists by day", async ({ page }) => {
     await test.step("the Activity is by day, newest first; on one day the last written first", async () => {
       await openActivity(page, "Broker");
       // Written 5.000 (ten days ago), 100 (twenty days ago), 200 (ten days ago).
@@ -101,20 +101,6 @@ test.describe("a manual portfolio", () => {
       await expect(page.getByTestId("open-row").filter({ hasText: "Vanguard" })).toContainText("12");
       // 5.300 in, 1.080 and a fee of 1 out.
       await expect(page.getByTestId("cash-row")).toContainText("4.219,00");
-    });
-
-    await test.step("a deposit moved to another account reads back on that account", async () => {
-      await tabs(page).getByRole("link", { name: "Activity" }).click();
-      let dialog = await openEdit(page, "5.000,00");
-      const from = dialog.getByLabel("From account");
-      await expect(from.locator("option:checked")).toHaveText("Conto deposito");
-      await from.selectOption({ label: "Conto corrente" });
-      await dialog.getByRole("button", { name: "Save" }).click();
-      await expect(dialog).toBeHidden();
-      dialog = await openEdit(page, "5.000,00");
-      await expect(dialog.getByLabel("From account").locator("option:checked")).toHaveText("Conto corrente");
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
     });
   });
 });

@@ -2,7 +2,6 @@
 // values sent back to the edit write the operation again unchanged.
 import { and, asc, eq } from "drizzle-orm";
 import { getAccount } from "../../accounts";
-import { transferSideOf } from "../../transactions/queries";
 import type { Ctx } from "../../../platform/context";
 import { getDb } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
@@ -19,8 +18,6 @@ import { InvestmentError } from "./types";
 /** The kinds the form of «Record operation» writes on a manual portfolio, and so edits. */
 const EDITABLE_KINDS: ReadonlySet<OperationKind> = new Set([
   "buy",
-  "deposit",
-  "withdrawal",
   "fee",
   "valuation",
   "sell",
@@ -44,8 +41,6 @@ export function isEditable(
   );
 }
 
-type Side = Awaited<ReturnType<typeof transferSideOf>>;
-
 export type OperationForEdit = { on: CivilDate; note: string | null } & (
   | {
       kind: "buy";
@@ -56,12 +51,6 @@ export type OperationForEdit = { on: CivilDate; note: string | null } & (
       totalCents: Cents | null;
       feeCents: Cents;
       fxRate: bigint | null;
-    }
-  | {
-      kind: "deposit" | "withdrawal";
-      amountCents: Cents;
-      transactionId: string | null;
-      counterpart: Side;
     }
   | { kind: "fee"; amountCents: Cents }
   | { kind: "income"; holdingId: string | null; amountCents: Cents }
@@ -93,26 +82,13 @@ type Leg = typeof investmentOperations.$inferSelect;
 type Asset = typeof investmentAssets.$inferSelect;
 type EventRow = Awaited<ReturnType<typeof requireEvent>>["event"];
 
-/** A deposit, a withdrawal, a fee or an income: amounts in the account's currency, as typed. */
-async function cashForm(
-  ctx: Pick<Ctx, "userId">,
-  event: EventRow,
-  leg: Leg,
-): Promise<OperationForEdit | null> {
+/**
+ * A fee or an income: amounts in the account's currency, as typed. A deposit or a withdrawal typed
+ * before PERS-815 is no operation to edit: the account's movements are the money in and out.
+ */
+function cashForm(event: EventRow, leg: Leg): OperationForEdit | null {
   const base = { on: event.on, note: event.note };
   switch (leg.kind) {
-    case "deposit":
-    case "withdrawal":
-      return {
-        ...base,
-        kind: leg.kind,
-        amountCents: leg.amountCents < 0n ? -leg.amountCents : leg.amountCents,
-        transactionId: event.transactionId,
-        counterpart:
-          event.transactionId === null && event.legTransactionId !== null
-            ? await transferSideOf(ctx, event.legTransactionId)
-            : null,
-      };
     case "fee":
       return { ...base, kind: "fee", amountCents: -leg.amountCents };
     case "income":
@@ -185,7 +161,7 @@ export async function readOperation(
       instrumentId: main.asset?.instrumentId ?? null,
     });
   if (!editable) throw new InvestmentError("not_editable");
-  const cash = await cashForm(ctx, event, main.op);
+  const cash = cashForm(event, main.op);
   if (cash !== null) return cash;
   const { asset } = main;
   if (asset === null) throw new InvestmentError("not_editable");

@@ -7,6 +7,7 @@ import type { Ctx } from "../../platform/context";
 import { addDays, today } from "../../shared/dates";
 import { getDb } from "../../platform/db/client";
 import { closeDatabase, resetDatabase } from "../../../../../test/db";
+import { typedFlow } from "../../../../../test/investments";
 import { createTestUser } from "../../../../../test/users";
 import { serviceKind } from "../portfolio";
 import { PRICE_SCALE, QUANTITY_SCALE } from "./rules";
@@ -63,7 +64,7 @@ describe("a manual portfolio", () => {
     expect(await isPortfolio(ctx, accountId)).toBe(true);
     const [service] = await listInvestmentAccounts(ctx);
     expect(serviceKind({ provider: service.provider, accountOrigin: "manual" })).toBe("manual_portfolio");
-    await recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 2_000_00n });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 2_000_00n });
     await addAsset(ctx, accountId, {
       asset: ETF,
       on: todayOn,
@@ -81,7 +82,7 @@ describe("a manual portfolio", () => {
       currency: "EUR",
       url: null,
     });
-    await recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 2_000_00n });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 2_000_00n });
     const bought = await addAsset(ctx, accountId, {
       asset: ETF,
       on: todayOn,
@@ -148,7 +149,7 @@ describe("an operation edited by hand (PERS-683)", () => {
       currency: "EUR",
       url: null,
     });
-    await recordOperation(ctx, accountId, {
+    await typedFlow(ctx, accountId, {
       kind: "deposit",
       on: addDays(todayOn, -10),
       amountCents: 2_000_00n,
@@ -183,7 +184,7 @@ describe("an operation edited by hand (PERS-683)", () => {
       currency: "EUR",
       url: null,
     });
-    await recordOperation(ctx, twin, { kind: "deposit", on: addDays(todayOn, -10), amountCents: 2_000_00n });
+    await typedFlow(ctx, twin, { kind: "deposit", on: addDays(todayOn, -10), amountCents: 2_000_00n });
     await addAsset(ctx, twin, edited);
     // 2,000 − 960 − 3 of cash, 8 units at 120.
     expect(await valueOf(accountId)).toBe(1_037_00n + 960_00n);
@@ -248,26 +249,20 @@ describe("an operation edited by hand (PERS-683)", () => {
     expect(await valueOf(accountId)).toBe(value);
   });
 
-  it("rewrites a deposit and a fee of the cash", async () => {
+  it("rewrites a fee of the cash; the money in is the account's movement (PERS-815)", async () => {
     const { accountId } = await createPortfolioWithAccount(ctx, {
       name: "Broker",
       currency: "EUR",
       url: null,
     });
-    const deposit = await recordOperation(ctx, accountId, {
+    await typedFlow(ctx, accountId, {
       kind: "deposit",
       on: todayOn,
       amountCents: 100_00n,
     });
     const fee = await recordOperation(ctx, accountId, { kind: "fee", on: todayOn, amountCents: 2_00n });
-    await updateOperation(
-      ctx,
-      deposit.eventId,
-      { kind: "deposit", on: todayOn, amountCents: 150_00n },
-      accountId,
-    );
     await updateOperation(ctx, fee.eventId, { kind: "fee", on: todayOn, amountCents: 4_00n }, accountId);
-    expect(await valueOf(accountId)).toBe(146_00n);
+    expect(await valueOf(accountId)).toBe(96_00n);
   });
 });
 
@@ -318,13 +313,13 @@ describe("a portfolio's cash (D2: refused below zero)", () => {
     const order = { asset: ETF, on: todayOn, quantity: qty("10"), unitPrice: price("100"), feeCents: 5_00n };
     await expect(addAsset(ctx, accountId, order)).rejects.toMatchObject({ code: "negative_cash" });
     // Both on the same day, the purchase typed first: the end of the day counts, not the order.
-    await recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 500_00n });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 500_00n });
     await expect(addAsset(ctx, accountId, order)).rejects.toMatchObject({ code: "negative_cash" });
-    await recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 505_00n });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 505_00n });
     await addAsset(ctx, accountId, order);
     expect(await valueOf(accountId)).toBe(1_000_00n);
     await expect(
-      recordOperation(ctx, accountId, { kind: "withdrawal", on: todayOn, amountCents: 1n }),
+      typedFlow(ctx, accountId, { kind: "withdrawal", on: todayOn, amountCents: 1n }),
     ).rejects.toMatchObject({ code: "negative_cash" });
   });
 
@@ -334,7 +329,7 @@ describe("a portfolio's cash (D2: refused below zero)", () => {
       currency: "EUR",
       url: null,
     });
-    await recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 10_00n });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 10_00n });
     await recordOperation(ctx, accountId, { kind: "fee", on: todayOn, amountCents: 3_00n });
     expect(await valueOf(accountId)).toBe(7_00n);
     await expect(
@@ -350,7 +345,7 @@ describe("a portfolio's cash (D2: refused below zero)", () => {
       currency: "EUR",
       url: null,
     });
-    const { eventId } = await recordOperation(ctx, accountId, {
+    const { eventId } = await typedFlow(ctx, accountId, {
       kind: "deposit",
       on: todayOn,
       amountCents: 1_000_00n,
@@ -369,7 +364,7 @@ describe("a portfolio's prices", () => {
       currency: "EUR",
       url: null,
     });
-    await recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 2_000_00n });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 2_000_00n });
     await addAsset(ctx, accountId, {
       asset: { instrument: { instrumentId, mic: "XMIL" } },
       on: todayOn,
@@ -389,7 +384,7 @@ describe("a portfolio's prices", () => {
       currency: "EUR",
       url: null,
     });
-    await recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 2_000_00n });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: 2_000_00n });
     await addAsset(ctx, accountId, {
       asset: { instrument: { instrumentId: hit.instrumentId, mic: "XMIL" } },
       on: todayOn,

@@ -26,7 +26,7 @@ const { addAsset, saveReading } = await import("@domain/modules/investments/serv
 const { investmentEvents, investmentReadings, investmentReconciliations } =
   await import("@domain/modules/investments/schema");
 const { setSourcesForTests } = await import("@domain/modules/investments/sync");
-const { assetsService, connectTarget, engineService, manualService } =
+const { assetsService, connectTarget, engineService, manualService, typedFlow } =
   await import("../../../../../test/investments");
 const { numberSeparators, parseAmount } = await import("@domain/platform/format");
 
@@ -171,7 +171,7 @@ async function byAsset(ctx: Ctx, name = "Directa") {
 /** A service kept as a total, with money in and its value. */
 async function byTotal(ctx: Ctx, name: string, inCents: bigint, valueCents: bigint) {
   const { accountId } = await engineService(ctx, { name, category: "broker", currency: "EUR" });
-  await investments.recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: inCents });
+  await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: inCents });
   await investments.recordOperation(ctx, accountId, {
     kind: "account_valuation",
     on: todayOn,
@@ -184,12 +184,12 @@ async function byTotal(ctx: Ctx, name: string, inCents: bigint, valueCents: bigi
 async function transferPair(ctx: Ctx) {
   const from = await byTotal(ctx, "Fineco", eur(10_000), eur(10_000));
   const to = await byTotal(ctx, "Mediolanum", eur(1), eur(1));
-  const { eventId: withdrawalId } = await investments.recordOperation(ctx, from, {
+  const { eventId: withdrawalId } = await typedFlow(ctx, from, {
     kind: "withdrawal",
     on: todayOn,
     amountCents: eur(2_000),
   });
-  const { eventId: depositId } = await investments.recordOperation(ctx, to, {
+  const { eventId: depositId } = await typedFlow(ctx, to, {
     kind: "deposit",
     on: todayOn,
     amountCents: eur(2_000),

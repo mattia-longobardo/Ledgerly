@@ -101,7 +101,8 @@ export async function createManualService(
 /**
  * A service on an account of Accounts that may hold one: its row, its first period from today, and
  * the balance before today as its opening, so the account's value does not move. The account must be
- * eligible; a manual portfolio's also typed by hand (R5d), never read by a source.
+ * eligible. A manual portfolio may stand on an account a source reads (PERS-815): its cash is then the
+ * bank's movements, and the source's balance gives way to the portfolio's value from today.
  */
 export async function openService(
   ctx: Ctx,
@@ -117,8 +118,6 @@ export async function openService(
   const now = new Date();
   const eligible = (await eligibleAccounts(ctx)).find((one) => one.account.id === input.accountId);
   if (!eligible || eligible.reason !== null) throw new InvestmentError("not_eligible");
-  if (input.mode === "assets" && eligible.account.origin !== "manual")
-    throw new InvestmentError("not_eligible");
   const opening =
     (await readingsAt(ctx, [input.accountId], addDays(todayOn, -1))).get(input.accountId) ?? null;
   return getDb().transaction(async (tx) => {

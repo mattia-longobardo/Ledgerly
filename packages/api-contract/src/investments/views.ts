@@ -347,6 +347,14 @@ export const investmentOverview = z.object({
   recent: z.array(activityRow),
 });
 
+/** A movement of a service's account in Accounts, as its Activity lists it. */
+const accountMovement = z.object({
+  id: id(),
+  on: civilDate(),
+  payee: z.string().nullable(),
+  amount: money(),
+});
+
 /** A service's Activity (§3.5): the events of a provider's service, or a manual one's bank movements. */
 export const investmentActivity = z.discriminatedUnion("source", [
   z.object({
@@ -378,11 +386,16 @@ export const investmentActivity = z.discriminatedUnion("source", [
         other: z.object({ accountId: id(), accountName: z.string(), on: civilDate() }),
       }),
     ),
+    /**
+     * A manual portfolio's money in and out (PERS-815): the movements of its account in the period,
+     * newest first, which `sums.deposits` and `sums.withdrawals` add up. Absent on any other service.
+     */
+    movements: z.array(accountMovement).optional(),
   }),
   z.object({
     source: z.literal("movements"),
     period: periodOut,
-    rows: z.array(z.object({ id: id(), on: civilDate(), payee: z.string().nullable(), amount: money() })),
+    rows: z.array(accountMovement),
     deposits: money(),
     withdrawals: money(),
     /** Deposits + withdrawals. */

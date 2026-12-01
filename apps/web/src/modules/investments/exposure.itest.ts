@@ -27,7 +27,7 @@ const { resetRateLimits } = await import("@/platform/api/rate-limit");
 const { api, reads } = await import("@/app/api/v1/[[...route]]/composition");
 const { handleMcp } = await import("@/platform/mcp/handler");
 const { recordOperation } = await import("@domain/modules/investments/service");
-const { connectTarget, engineService } = await import("../../../../../test/investments");
+const { connectTarget, engineService, typedFlow } = await import("../../../../../test/investments");
 const { connectInvestmentProvider, setSourcesForTests } = await import("@domain/modules/investments/sync");
 
 const ORIGIN = "http://127.0.0.1:3000";
@@ -252,7 +252,7 @@ async function seed(ctx: Ctx): Promise<{ etoro: string; manual: string }> {
     url: null,
   });
   const on = today(ctx.timeZone);
-  await recordOperation(ctx, manual, { kind: "deposit", on, amountCents: 100_000n });
+  await typedFlow(ctx, manual, { kind: "deposit", on, amountCents: 100_000n });
   await recordOperation(ctx, manual, { kind: "account_valuation", on, amountCents: 105_000n });
   return { etoro, manual };
 }

@@ -12,7 +12,7 @@ import { suggestions } from "../subscriptions";
 import { getDb } from "../../platform/db/client";
 import { closeDatabase, resetDatabase } from "../../../../../test/db";
 import { createTestUser } from "../../../../../test/users";
-import { accountMovement, manualService } from "../../../../../test/investments";
+import { accountMovement, manualService, typedFlow } from "../../../../../test/investments";
 import { refreshPrices, searchInstruments } from "../instruments";
 import { PRICE_SCALE, QUANTITY_SCALE } from "./rules";
 import { parseDecimal } from "../../shared/money";
@@ -28,7 +28,6 @@ import {
   listPlans,
   listRuns,
   plansToDo,
-  recordOperation,
   runDuePlans,
   skipRun,
   updatePlan,
@@ -105,7 +104,7 @@ const dueToday = (over: Record<string, unknown> = {}) => ({
 
 async function portfolio(cents = 0n): Promise<string> {
   const { accountId } = await createPortfolioWithAccount(ctx, { name: "Broker", currency: "EUR", url: null });
-  if (cents > 0n) await recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: cents });
+  if (cents > 0n) await typedFlow(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: cents });
   return accountId;
 }
 
@@ -357,7 +356,7 @@ describe("a purchase plan", () => {
       feeCents: 1_00n,
     });
     // The deposit that paid them, before the portfolio was made, moves its start back (all or nothing).
-    await recordOperation(ctx, accountId, { kind: "deposit", on: days[0], amountCents: 1_000_00n });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: days[0], amountCents: 1_000_00n });
     const { eventIds } = await backfillPlan(
       ctx,
       { accountId, planId },
@@ -390,7 +389,7 @@ describe("a purchase plan", () => {
       ),
     ).rejects.toMatchObject({ code: "before_positions" });
     await expect(
-      recordOperation(ctx, accountId, { kind: "deposit", on: startOn, amountCents: 1_00n }),
+      typedFlow(ctx, accountId, { kind: "deposit", on: startOn, amountCents: 1_00n }),
     ).rejects.toMatchObject({ code: "before_positions" });
   });
 });

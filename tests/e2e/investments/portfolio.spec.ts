@@ -1,6 +1,7 @@
 // tests/e2e/investments/portfolio.spec.ts — the manual portfolio at 1440 px (rewrite plan R5d): a portfolio
-// made from «Add investment», a purchase refused for lack of cash that «Record a deposit» puts right, a
-// purchase, a sale of more than is held refused, and «Switch to positions» on a service kept by value.
+// made from «Add investment», a purchase refused for lack of cash that an income puts right (no deposit
+// is typed: the money in is the account's movements, PERS-815), a purchase, a sale of more than is
+// held refused, and «Switch to positions» on a service kept by value.
 // The figures are the API's: the client computes none of them.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { sessionState } from "../_shared/env";
@@ -49,7 +50,7 @@ test("a manual portfolio: cash first, a purchase, no sale of more than is held",
     await expect(page.getByRole("heading", { name: "Nuovo", level: 1 })).toBeVisible();
   });
 
-  await test.step("a purchase with no cash is refused, and «Record a deposit» keeps its day", async () => {
+  await test.step("a purchase with no cash is refused; an income of the cash puts it right", async () => {
     const dialog = await openRecord(page, "Nuovo");
     await expect(dialog.getByLabel("Type")).toHaveValue("buy");
     await pickInstrument(dialog);
@@ -57,8 +58,8 @@ test("a manual portfolio: cash first, a purchase, no sale of more than is held",
     await dialog.getByLabel("Unit price").fill("100");
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog.getByRole("alert")).toContainText("Not enough cash on that day");
-    await dialog.getByRole("button", { name: "Record a deposit" }).click();
-    await expect(dialog.getByLabel("Type")).toHaveValue("deposit");
+    await expect(dialog.getByRole("button", { name: "Record a deposit" })).toHaveCount(0);
+    await dialog.getByLabel("Type").selectOption("income");
     await expect(dialog.getByLabel("Date")).toHaveValue(TODAY);
     await expect(dialog.getByRole("alert")).toHaveCount(0);
     await dialog.getByLabel("Amount").fill("1000");

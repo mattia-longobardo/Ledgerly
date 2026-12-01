@@ -19,6 +19,7 @@ export {
   ratesFor,
   rebuild,
   rebuildAll,
+  refreshPortfolioValues,
   requireInvestmentAccount,
   valuedBook,
 } from "./book";

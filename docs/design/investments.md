@@ -157,6 +157,10 @@ nuovo si crea in Accounts. Un servizio manuale (`provider = manual`) non scrive 
 - nessun punto `portfolio`, nessun blocco: Accounts accetta saldi manuali e Wallet scrive il saldo e i
   movimenti come per ogni conto (`managedSince` esclude i servizi manuali).
 
+**Portafoglio manuale (PERS-815, 01/12/2026).** Come il servizio manuale, i versamenti e i prelievi sono i
+movimenti del conto (giroconti, entrate, uscite), non operazioni digitate; il conto può essere letto da una
+sorgente. Dettagli: `investments-cash-movements.md` §6.
+
 Un servizio sincronizzato (eToro, Binance) resta l'unico scrittore del suo conto da `managed_since`,
 con il valore in sola lettura: niente movimenti manuali né correzioni dalla UI. Il P/L del conto
 manuale è in 2.6.

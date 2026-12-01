@@ -1,7 +1,8 @@
 "use client";
 
 // The Activity of a manual service (PERS-342): the money in and out of the period and the movements of
-// its account that make it, with the way to Accounts, where they are kept.
+// its account that make it, with the way to Accounts, where they are kept. A manual portfolio shows the
+// same movements beside its events (PERS-815).
 import { useTranslations } from "next-intl";
 import { formatDate } from "@ledgerly/format/format";
 import { Card, CardHeader } from "@ledgerly/ui/card";
@@ -13,7 +14,7 @@ import { centsOf } from "../present";
 import type { ServicePage } from "../service/service-view";
 import type { Movements } from "./activity-view";
 
-function MovementsList({ page, movements }: { page: ServicePage; movements: Movements }) {
+function MovementsList({ page, movements }: { page: ServicePage; movements: Pick<Movements, "rows"> }) {
   const text = useTranslations("investments");
   const { money, say } = page;
   const describe = (payee: string | null, amount: string) =>
@@ -48,6 +49,32 @@ function MovementsList({ page, movements }: { page: ServicePage; movements: Move
   );
 }
 
+/** The account's movements that make the money in and out, with the way to Accounts, where they are kept. */
+export function AccountMovements({
+  page,
+  movements,
+}: {
+  page: ServicePage;
+  movements: Pick<Movements, "rows">;
+}) {
+  const text = useTranslations("investments");
+  return (
+    <Card padded={false} className="min-w-0" data-testid="manual-activity">
+      <CardHeader title={text("activityTab.accountMovements")} />
+      <p className="flex flex-wrap items-center gap-x-2 px-4 text-sm text-muted">
+        {text("activityTab.accountMovementsNote")}
+        <Link
+          href={`/accounts/${page.id}`}
+          className="focus-ring inline-flex min-h-6 items-center rounded-sm text-accent hover:underline"
+        >
+          {text("activityTab.openAccount")}
+        </Link>
+      </p>
+      <MovementsList page={page} movements={movements} />
+    </Card>
+  );
+}
+
 export function ManualActivity({ page, movements }: { page: ServicePage; movements: Movements }) {
   const text = useTranslations("investments");
   const signed = (amount: string) => page.money(amount, { signed: true });
@@ -66,19 +93,7 @@ export function ManualActivity({ page, movements }: { page: ServicePage; movemen
         />
         <KpiTile label={text("activityTab.net")} value={signed(movements.net)} />
       </div>
-      <Card padded={false} className="min-w-0" data-testid="manual-activity">
-        <CardHeader title={text("activityTab.accountMovements")} />
-        <p className="flex flex-wrap items-center gap-x-2 px-4 text-sm text-muted">
-          {text("activityTab.accountMovementsNote")}
-          <Link
-            href={`/accounts/${page.id}`}
-            className="focus-ring inline-flex min-h-6 items-center rounded-sm text-accent hover:underline"
-          >
-            {text("activityTab.openAccount")}
-          </Link>
-        </p>
-        <MovementsList page={page} movements={movements} />
-      </Card>
+      <AccountMovements page={page} movements={movements} />
     </>
   );
 }

@@ -296,8 +296,27 @@ export function overviewOut(
 }
 
 /** A synced service's Activity (§3.5): a page of its events, and the sales' realized by month. */
-export function activityOut(detail: ServiceDetail, pnl: View, activity: ActivityData): Activity {
+/** A movement of a service's account, as an Activity lists it. */
+const movementRowOut = (row: Movements["rows"][number]) => ({
+  id: row.id,
+  on: row.on,
+  payee: row.payee,
+  amount: money(row.cents),
+});
+
+/**
+ * A service's events (§3.5). A manual portfolio's money in and out are its account's `movements`
+ * (PERS-815): the sums count them, not the events.
+ */
+export function activityOut(
+  detail: ServiceDetail,
+  pnl: View,
+  activity: ActivityData,
+  movements: Movements | null = null,
+): Activity {
   const service = pnl.portfolio.services[0];
+  const deposits = movements ? movements.depositsCents : activity.sums.depositsCents;
+  const withdrawals = movements ? movements.withdrawalsCents : activity.sums.withdrawalsCents;
   const realized = realizedByEvent(service);
   const realizedIn = (month: string) =>
     service.exits
@@ -317,10 +336,10 @@ export function activityOut(detail: ServiceDetail, pnl: View, activity: Activity
       realized: money(realizedIn(row.month)),
     })),
     sums: {
-      deposits: money(activity.sums.depositsCents),
-      withdrawals: money(activity.sums.withdrawalsCents),
+      deposits: money(deposits),
+      withdrawals: money(withdrawals),
       fees: money(activity.sums.feesCents),
-      net: money(activity.sums.depositsCents + activity.sums.withdrawalsCents),
+      net: money(deposits + withdrawals),
     },
     first: activity.total === 0 ? 0 : (activity.page - 1) * ACTIVITY_PAGE_SIZE + 1,
     last: Math.min(activity.page * ACTIVITY_PAGE_SIZE, activity.total),
@@ -333,6 +352,7 @@ export function activityOut(detail: ServiceDetail, pnl: View, activity: Activity
       amount: money(row.amountCents),
       other: row.other,
     })),
+    ...(movements ? { movements: movements.rows.map(movementRowOut) } : {}),
   };
 }
 
@@ -341,12 +361,7 @@ export function movementsOut(pnl: View, movements: Movements): Activity {
   return {
     source: "movements",
     period: periodOut(pnl),
-    rows: movements.rows.map((row) => ({
-      id: row.id,
-      on: row.on,
-      payee: row.payee,
-      amount: money(row.cents),
-    })),
+    rows: movements.rows.map(movementRowOut),
     deposits: money(movements.depositsCents),
     withdrawals: money(movements.withdrawalsCents),
     net: money(movements.depositsCents + movements.withdrawalsCents),

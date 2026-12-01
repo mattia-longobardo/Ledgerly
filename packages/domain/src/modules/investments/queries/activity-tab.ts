@@ -1,5 +1,5 @@
 // The Activity tab (docs/design/investments-ux.md §3.5, U3): a service's events and movements.
-import { and, asc, count, desc, eq, exists, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, ilike, inArray, lte, not, or, sql } from "drizzle-orm";
 import { listAccounts } from "../../accounts";
 import { escapeLike, movementsByAccount, transactionsByIds } from "../../transactions/queries";
 import type { Ctx } from "../../../platform/context";
@@ -7,6 +7,7 @@ import { type CivilDate, type MonthKey } from "../../../shared/dates";
 import { getDb } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
 import { type Cents } from "../../../shared/money";
+import { PORTFOLIO_PROVIDER } from "../catalog";
 import { ACTIVITY_FAMILIES, type ActivityFamily, type DescribedLeg, familyOf, kindsOf } from "../activity";
 import { type AdjustmentClass, type OperationKind } from "../rules";
 import { investmentAssets, investmentEvents, investmentHoldings, investmentOperations } from "../schema";
@@ -24,9 +25,10 @@ export interface ServiceMovement {
 }
 
 /**
- * The Activity of a manual service (docs/design/investments.md §1.3, PERS-342): the movements of
- * its account in Accounts that the service counts as deposits and withdrawals, inside the period,
- * newest first. `null` when the account is no manual service.
+ * The movements of a service's account in Accounts that it counts as deposits and withdrawals, inside
+ * the period, newest first: a manual service's whole Activity (docs/design/investments.md §1.3,
+ * PERS-342), a manual portfolio's money in and out (PERS-815; a movement a trade paid is not one).
+ * `null` when the account is neither.
  */
 export async function serviceMovements(
   ctx: Pick<Ctx, "userId" | "timeZone">,
@@ -34,7 +36,8 @@ export async function serviceMovements(
   span: { from: CivilDate; to: CivilDate },
 ): Promise<{ rows: ServiceMovement[]; depositsCents: Cents; withdrawalsCents: Cents } | null> {
   const investment = (await listInvestmentAccounts(ctx)).find((one) => one.accountId === accountId);
-  if (!investment || investment.provider !== "manual") return null;
+  if (!investment || (investment.provider !== "manual" && investment.provider !== PORTFOLIO_PROVIDER))
+    return null;
   const account = (await listAccounts(ctx, { includeArchived: true })).find((one) => one.id === accountId);
   if (!account) return null;
   const [book, movements] = await Promise.all([
@@ -126,7 +129,14 @@ export async function serviceActivity(
   const eventId = sql.raw(`"investment_events"."id"`);
   const kindOf = sql<OperationKind>`(select o.kind from ${investmentOperations} o where o.event_id = ${eventId} and o.user_id = ${ctx.userId} order by case o.leg when 'main' then 0 when 'base' then 1 else 2 end, o.leg limit 1)`;
 
-  const mine = and(userScoped(ctx).owns(events), eq(events.investmentAccountId, investment.id));
+  // A manual portfolio's money in and out are its account's movements (PERS-815): a deposit or a
+  // withdrawal typed here before stays stored, and out of the Activity as out of the book.
+  const typedFlow = sql`(${events.origin} = 'manual' and exists (select 1 from ${investmentOperations} f where f.event_id = ${eventId} and f.user_id = ${ctx.userId} and f.kind in ('deposit', 'withdrawal')))`;
+  const mine = and(
+    userScoped(ctx).owns(events),
+    eq(events.investmentAccountId, investment.id),
+    investment.provider === PORTFOLIO_PROVIDER ? not(typedFlow) : undefined,
+  );
   const inPeriod = and(
     query.from === null ? undefined : gte(events.on, query.from),
     lte(events.on, query.to),

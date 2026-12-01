@@ -1,5 +1,6 @@
-// The manual portfolio (rewrite plan R5d, D2): positions and cash typed by hand, on an investment
-// account of Accounts no source reads. The module writes the account's value from then on, as it
+// The manual portfolio (rewrite plan R5d, D2): positions typed by hand, on an investment account of
+// Accounts, whose cash is the account's movements (PERS-815) — typed as giroconti, or read by the
+// bank when a source reads the account. The module writes the account's value from then on, as it
 // does for a synced service: the cash plus the positions.
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -26,9 +27,9 @@ const portfolioSchema = z.object({
 export type PortfolioInput = z.input<typeof portfolioSchema>;
 
 /**
- * A manual portfolio on an account of Accounts: refused on a fund's account, another type, an account
- * already a service, and an account a source reads (its balance is the bank's). The balance before
- * today is its opening cash, so the account's value does not move.
+ * A manual portfolio on an account of Accounts: refused on a fund's account, another type and an
+ * account already a service. An account a source reads is fine (PERS-815): its movements are the
+ * cash. The balance before today is its opening cash, so the account's value does not move.
  */
 export async function createPortfolio(ctx: Ctx, input: PortfolioInput): Promise<{ accountId: string }> {
   const parsed = portfolioSchema.parse(input);
@@ -133,7 +134,7 @@ async function switchToPortfolio(
  * «Switch to positions» (R5d, D4): a manual service kept by value becomes a manual portfolio from `on`
  * (§2.5, `total` → `assets`). The value of that day does not move: its positions open at their price
  * and the cash is the rest; positions worth more are `negative_cash`. The days before stay the
- * account's balances. Only on an account typed by hand, and on or after its last balance.
+ * account's balances. Only on or after its last balance.
  */
 export async function convertToPortfolio(
   ctx: WriteCtx,
@@ -149,9 +150,7 @@ export async function convertToPortfolio(
   const valueCents = (await readingsAt(ctx, [accountId], parsed.on)).get(accountId) ?? 0n;
   await getDb().transaction(async (transaction) => {
     const investment = await lockInvestmentAccount(ctx, accountId, transaction);
-    if (investment.provider !== MANUAL_PROVIDER || account.origin !== "manual") {
-      throw new InvestmentError("not_eligible");
-    }
+    if (investment.provider !== MANUAL_PROVIDER) throw new InvestmentError("not_eligible");
     const legs: LegInput[] = [];
     for (const position of parsed.positions) {
       legs.push(

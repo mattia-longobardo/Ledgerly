@@ -30,6 +30,7 @@ import {
   linkTransfer,
   type PeriodParams,
   pnlPeriodOf,
+  PORTFOLIO_PROVIDER,
   QUANTITY_SCALE,
   reconcileHolding,
   recordOperation,
@@ -220,7 +221,12 @@ function serveTabs(app: Hono<ApiEnv>, guard: Guard): void {
       assetId: known ? query.assetId! : null,
       page: query.page ?? 1,
     });
-    return activityOut(detail, pnl, found(await withPlans(ctx, activity)));
+    // A manual portfolio's money in and out are its account's movements (PERS-815).
+    const movements =
+      detail.summary.investment.provider === PORTFOLIO_PROVIDER
+        ? await serviceMovements(ctx, params.accountId, pnl.span)
+        : null;
+    return activityOut(detail, pnl, found(await withPlans(ctx, activity)), movements);
   });
   serve(app, guard, investments.getInvestmentPositions, async ({ ctx, params, query }) => {
     const period = periodOf(ctx, query);

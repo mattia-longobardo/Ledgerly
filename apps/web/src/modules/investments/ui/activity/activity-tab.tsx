@@ -13,7 +13,7 @@ import { ActivityFilters, ActivityPager } from "./activity-filters";
 import { ActivityKpis, TransferProposals } from "./activity-kpis";
 import { type Events, type Filters, filtersOf } from "./activity-view";
 import { EventsTable } from "./events-table";
-import { ManualActivity } from "./manual-activity";
+import { AccountMovements, ManualActivity } from "./manual-activity";
 
 function EventsActivity({ page, events, filters }: { page: ServicePage; events: Events; filters: Filters }) {
   const text = useTranslations("investments");
@@ -22,6 +22,7 @@ function EventsActivity({ page, events, filters }: { page: ServicePage; events: 
     <>
       <ActivityKpis page={page} events={events} />
       <TransferProposals page={page} events={events} />
+      {events.movements && <AccountMovements page={page} movements={{ rows: events.movements }} />}
       <Card padded={false} className="min-w-0">
         <ActivityFilters page={page} events={events} filters={filters} />
         {events.rows.length === 0 ? (

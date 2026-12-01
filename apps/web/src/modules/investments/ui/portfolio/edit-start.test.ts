@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { counterpartOf } from "../../calls";
 import { editStartOf } from "./edit-start";
 
 const EVENT = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const INSTRUMENT = "1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e";
-const ACCOUNT = "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f";
 const ROW = { name: "Test fund", currency: "USD" };
 
 describe("the start of «Edit»", () => {
@@ -62,35 +60,6 @@ describe("the start of «Edit»", () => {
       "en-US",
     );
     expect(start?.typed).toMatchObject({ how: "amount", amount: "100.00", fxRate: "1.1", note: "n" });
-  });
-
-  it("keeps a deposit's side, so the form sends it back as it was", () => {
-    const sides = [
-      { body: { transactionId: EVENT, counterpart: null }, sent: { transactionId: EVENT } },
-      {
-        body: { transactionId: null, counterpart: { kind: "account" as const, accountId: ACCOUNT } },
-        sent: { counterpart: { kind: "account", accountId: ACCOUNT } },
-      },
-      {
-        body: { transactionId: null, counterpart: { kind: "outside" as const } },
-        sent: { counterpart: { kind: "outside" } },
-      },
-      {
-        body: { transactionId: null, counterpart: { kind: "none" as const } },
-        sent: { counterpart: { kind: "none" } },
-      },
-      { body: { transactionId: null, counterpart: null }, sent: {} },
-    ];
-    for (const { body, sent } of sides) {
-      const start = editStartOf(
-        EVENT,
-        { kind: "deposit", on: "2026-10-02", amount: "50.00", note: null, ...body },
-        ROW,
-        "en-US",
-      );
-      expect(start?.kind).toBe("deposit");
-      expect(counterpartOf(start?.typed?.counterpart ?? "")).toEqual(sent);
-    }
   });
 
   it("opens no form for a kind «Record operation» does not write", () => {

@@ -105,3 +105,5 @@ export type { AccountPnl, FlowEntry, Performance } from "./flows";
 export { TRANSFER_WINDOW_DAYS, transferProposals } from "./transfers";
 export type { TransferLeg } from "./transfers";
 export { emptyReadingStatus, monthsBack, plainDecimal } from "./readings";
+export { isTypedFlow, movementEvents, PAYMENT_DAYS, paidByTrades } from "./movements";
+export type { AccountMovementLike } from "./movements";

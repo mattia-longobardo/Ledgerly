@@ -1,0 +1,97 @@
+// The movements of a service's account as Investments counts them (PERS-342, PERS-815): money in is a
+// deposit, money out a withdrawal, except a movement that only paid a trade of the service.
+import { type CivilDate, daysBetween } from "../../../shared/dates";
+import type { Cents } from "../../../shared/money";
+import type { EventLike } from "./book";
+import type { OperationKind } from "./vocabulary";
+import { cashEffect } from "./value";
+
+/** A movement of the account in Accounts, as `movementsByAccount` gives it. */
+export interface AccountMovementLike {
+  id: string;
+  on: CivilDate;
+  occurredAt: Date;
+  cents: Cents;
+  transferGroupId: string | null;
+  type: "income" | "expense" | "transfer";
+}
+
+/** How far from its trade the movement that paid it may fall: a bank books a trade on settlement. */
+export const PAYMENT_DAYS = 3;
+
+/** What a bank debits or credits for a trade typed in the portfolio. */
+const TRADE_KINDS: ReadonlySet<OperationKind> = new Set(["buy", "sell", "close", "income", "fee"]);
+
+/**
+ * The movements a trade typed in the portfolio already paid (PERS-815): on an account a bank reads,
+ * the debit of a purchase is a movement too, and counting both would take the money out twice. An
+ * income or an expense — never a giroconto, which is money moved in or out — of exactly the trade's
+ * cash, at most {@link PAYMENT_DAYS} away; the nearest one, then the oldest. Each pairs once.
+ */
+export function paidByTrades(
+  movements: readonly AccountMovementLike[],
+  events: readonly EventLike[],
+): Set<string> {
+  const paid = new Set<string>();
+  const candidates = movements.filter((movement) => movement.type !== "transfer" && movement.cents !== 0n);
+  for (const event of events) {
+    if (event.origin !== "manual" || !event.operations.some((one) => TRADE_KINDS.has(one.kind))) continue;
+    const cash = event.operations.reduce<Cents>((sum, one) => sum + cashEffect(one), 0n);
+    if (cash === 0n) continue;
+    let best: AccountMovementLike | null = null;
+    let bestApart = Infinity;
+    for (const movement of candidates) {
+      if (paid.has(movement.id) || movement.cents !== cash) continue;
+      const apart = Math.abs(daysBetween(movement.on, event.on));
+      if (apart <= PAYMENT_DAYS && apart < bestApart) {
+        best = movement;
+        bestApart = apart;
+      }
+    }
+    if (best !== null) paid.add(best.id);
+  }
+  return paid;
+}
+
+/**
+ * The movements from `from` on as events of the book: money in a deposit, money out a withdrawal,
+ * a movement in `skip` (paid by a trade) left out. `from` null: none (a service with no period).
+ */
+export function movementEvents(
+  movements: readonly AccountMovementLike[],
+  from: CivilDate | null,
+  skip: ReadonlySet<string> = new Set(),
+): EventLike[] {
+  return movements
+    .filter((movement) => from !== null && movement.on >= from && movement.cents !== 0n)
+    .filter((movement) => !skip.has(movement.id))
+    .map((movement) => ({
+      id: movement.id,
+      on: movement.on,
+      occurredAt: movement.occurredAt,
+      seq: 0n,
+      origin: "provider" as const,
+      transferGroupId: movement.transferGroupId,
+      operations: [
+        {
+          leg: "main" as const,
+          holdingId: null,
+          kind: movement.cents > 0n ? ("deposit" as const) : ("withdrawal" as const),
+          quantity: null,
+          unitPrice: null,
+          priceCurrency: null,
+          amountCents: movement.cents,
+          fxRate: null,
+          validUntil: null,
+        },
+      ],
+    }));
+}
+
+/** A deposit or a withdrawal typed in the module: from PERS-815 the account's movements are the money in and out. */
+export function isTypedFlow(event: EventLike): boolean {
+  return (
+    event.origin === "manual" &&
+    event.operations.some((one) => one.kind === "deposit" || one.kind === "withdrawal")
+  );
+}

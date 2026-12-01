@@ -1,14 +1,14 @@
 "use client";
 
 // «Record operation» of a manual portfolio (R5d): a purchase of an instrument of the registry on the
-// market of the order, a sale, a deposit, a withdrawal or a dividend. The server keeps the cash and
-// refuses what leaves it below zero (`negative_cash`): the refusal offers «Record a deposit», the
-// same form on the same day. Every figure comes back from the API; nothing is computed here.
+// market of the order, a sale or a dividend. The money in and out are the account's movements
+// (PERS-815): the server keeps the cash and refuses what leaves it below zero (`negative_cash`), and
+// the refusal says to record the giroconto into the account first. Every figure comes back from the
+// API; nothing is computed here.
 import { useTranslations } from "next-intl";
 import { type FormEvent, type RefObject, useId, useState, useTransition } from "react";
 import { investments } from "@ledgerly/api-contract/investments";
 import { quantityText } from "@ledgerly/domain/investments/client";
-import { Button } from "@ledgerly/ui/button";
 import { useApi } from "@ledgerly/ui/data";
 import { Field } from "@ledgerly/ui/field";
 import { FormDialog } from "@ledgerly/ui/form-dialog";
@@ -16,10 +16,9 @@ import { DateField, MoneyField } from "@ledgerly/ui/form-fields";
 import { Select } from "@ledgerly/ui/input";
 import { useRouter } from "@ledgerly/ui/router";
 import { notify } from "@ledgerly/ui/toast";
-import { type ActionResult, AUTOMATIC, recordOperation, recordPortfolioOperation } from "../../calls";
+import { type ActionResult, recordOperation, recordPortfolioOperation } from "../../calls";
 import { PriceOrAmount, type PriceFields } from "../price-fields";
 import { FORM_GRID, NoteField, type ServiceContext, useErrorText } from "../dialog-kit";
-import { CounterpartField } from "./counterpart-field";
 import { EMPTY, KINDS, type Kind, type OperationStart } from "./edit-start";
 import { FxRateField, InstrumentField, type PickedInstrument } from "./instrument-field";
 
@@ -37,7 +36,6 @@ function useOperationForm(context: ServiceContext, start: OperationStart) {
   const [fee, setFee] = useState(init.fee);
   const [fxRate, setFxRate] = useState(init.fxRate);
   const [note, setNote] = useState(init.note);
-  const [counterpart, setCounterpart] = useState(init.counterpart);
   const typed = {
     day,
     instrument,
@@ -49,7 +47,6 @@ function useOperationForm(context: ServiceContext, start: OperationStart) {
     fee,
     fxRate,
     note,
-    counterpart,
   };
   const fields: PriceFields = {
     how,
@@ -72,7 +69,6 @@ function useOperationForm(context: ServiceContext, start: OperationStart) {
     setFee,
     setFxRate,
     setNote,
-    setCounterpart,
   };
   return { kind, setKind, typed, set, fields };
 }
@@ -98,12 +94,6 @@ function save(context: ServiceContext, form: OperationForm, eventId?: string): P
         fee: typed.fee,
         note: typed.note,
       },
-      eventId,
-    );
-  if (kind !== "buy")
-    return recordPortfolioOperation(
-      accountId,
-      { kind, on: typed.day, amount: typed.amount, note: typed.note, counterpart: typed.counterpart },
       eventId,
     );
   if (typed.instrument === null) return Promise.resolve({ ok: false, error: "invalid" });
@@ -253,15 +243,7 @@ function KindFields({ id, context, form }: { id: string; context: ServiceContext
   if (kind === "sell") return <SellFields id={id} context={context} form={form} />;
   return (
     <>
-      {kind === "income" && (
-        <HoldingField
-          id={id}
-          context={context}
-          value={typed.holdingId}
-          onChange={set.setHoldingId}
-          optional
-        />
-      )}
+      <HoldingField id={id} context={context} value={typed.holdingId} onChange={set.setHoldingId} optional />
       <MoneyField
         id={`${id}-amount`}
         label={text("form.amount")}
@@ -270,21 +252,11 @@ function KindFields({ id, context, form }: { id: string; context: ServiceContext
         currency={context.currency}
         autoFocus
       />
-      {kind !== "income" && (
-        <CounterpartField
-          id={id}
-          context={context}
-          kind={kind}
-          day={typed.day}
-          value={typed.counterpart}
-          onChange={set.setCounterpart}
-        />
-      )}
     </>
   );
 }
 
-/** «Save»: the write, or the refusal kept by its code; `negative_cash` offers a deposit. */
+/** «Save»: the write, or the refusal kept by its code. */
 function useRecord(context: ServiceContext, form: OperationForm, onClose: () => void, eventId?: string) {
   const text = useTranslations("investments");
   const router = useRouter();
@@ -309,15 +281,6 @@ function useRecord(context: ServiceContext, form: OperationForm, onClose: () => 
     onSubmit,
     pickKind: (kind: Kind) => {
       form.setKind(kind);
-      // A bank movement of one direction is no side of the other.
-      form.set.setCounterpart(AUTOMATIC);
-      setRefused(null);
-    },
-    /** «Record a deposit»: the same form, a deposit on the day of the refused operation. */
-    toDeposit: () => {
-      form.setKind("deposit");
-      form.set.setAmount("");
-      form.set.setCounterpart(AUTOMATIC);
       setRefused(null);
     },
   };
@@ -396,13 +359,6 @@ export function RecordOperationDialog({
       />
       <KindFields id={id} context={context} form={form} />
       <NoteField id={`${id}-note`} value={typed.note} onChange={set.setNote} />
-      {record.refused === "negative_cash" && (
-        <div className="col-span-full">
-          <Button size="sm" onClick={record.toDeposit}>
-            {text("portfolioOps.recordDeposit")}
-          </Button>
-        </div>
-      )}
     </FormDialog>
   );
 }

@@ -135,12 +135,9 @@ export const operationBody = z.discriminatedUnion("kind", [
     })
     .strict(),
   /**
-   * Money in and out of a manual portfolio (R5d): its day, its amount and, when one documents it,
-   * the bank movement. On any other service they come from Accounts or the provider: `not_editable`.
-   * Each one has a leg in the account (PERS-651), a giroconto of origin `investments`: paired with
-   * `transactionId` when given; else with `counterpart`, as the person chose it — one of their
-   * accounts, an account `outside`, or `none` (an income or a spending); else with the one bank
-   * movement that matches (several: a proposal), else a giroconto from an account outside.
+   * Money in and out: no more the person's to type on any service (PERS-815) — a service's deposits
+   * and withdrawals are its account's movements in Accounts, or its provider's. Always `409`
+   * `not_editable`; the shape stays so that the contract only adds.
    */
   z.looseObject({
     kind: z.enum(["deposit", "withdrawal"]),

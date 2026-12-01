@@ -22,6 +22,7 @@ import {
   assetsService,
   engineService,
   manualService,
+  typedFlow,
 } from "../../../../../test/investments";
 import { createTestUser } from "../../../../../test/users";
 import {
@@ -223,12 +224,13 @@ describe("a manual service is a view on its account in Accounts (§1.3, PERS-342
 
   it("takes no operation of its own: money in and out are the account's", async () => {
     const { accountId } = await manualService(ctx, { name: "Directa", category: "broker", currency: "EUR" });
-    for (const input of [
-      { kind: "deposit" as const, on: todayOn, amountCents: eur(1) },
-      { kind: "account_valuation" as const, on: todayOn, amountCents: eur(1) },
-    ]) {
-      await expect(recordOperation(ctx, accountId, input)).rejects.toMatchObject({ code: "not_editable" });
-    }
+    await expect(
+      recordOperation(ctx, accountId, { kind: "account_valuation", on: todayOn, amountCents: eur(1) }),
+    ).rejects.toMatchObject({ code: "not_editable" });
+    // No deposit is typed on any service any more (PERS-815).
+    await expect(
+      recordOperation(ctx, accountId, { kind: "deposit", on: todayOn, amountCents: eur(1) } as never),
+    ).rejects.toThrow();
     await expect(
       addAsset(ctx, accountId, {
         asset: { create: { class: "etf", name: "Vanguard FTSE All-World", symbol: "VWCE", currency: "EUR" } },
@@ -257,7 +259,7 @@ describe("§2.1 the Directa example, end to end", () => {
   async function directa() {
     const accountId = await newService("assets");
     await backdate(accountId, "2026-03-01");
-    await recordOperation(ctx, accountId, { kind: "deposit", on: "2026-03-01", amountCents: eur(10000) });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: "2026-03-01", amountCents: eur(10000) });
     await addAsset(ctx, accountId, {
       asset: { create: { class: "etf", name: "Vanguard FTSE All-World", symbol: "VWCE", currency: "EUR" } },
       product: "custody",
@@ -281,7 +283,7 @@ describe("§2.1 the Directa example, end to end", () => {
       unitPrice: price("70"),
       feeCents: eur(2),
     });
-    await recordOperation(ctx, accountId, { kind: "withdrawal", on: "2026-09-20", amountCents: eur(2000) });
+    await typedFlow(ctx, accountId, { kind: "withdrawal", on: "2026-09-20", amountCents: eur(2000) });
     return accountId;
   }
 
@@ -308,7 +310,7 @@ describe("§2.1 the Directa example, end to end", () => {
   it("rewrites from the day a change touches, never before it", async () => {
     const accountId = await directa();
     const before = await points(accountId);
-    await recordOperation(ctx, accountId, { kind: "deposit", on: "2026-07-01", amountCents: eur(100) });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: "2026-07-01", amountCents: eur(100) });
     const after = await points(accountId);
     for (const [on, cents] of before) {
       if (on < "2026-07-01") expect(after.get(on)).toBe(cents);
@@ -393,10 +395,10 @@ describe("§2.1 the Directa example, end to end", () => {
       }),
     ).rejects.toMatchObject({ code: "wrong_mode" });
     await expect(
-      recordOperation(ctx, accountId, { kind: "deposit", on: "2020-01-01", amountCents: eur(1) }),
+      typedFlow(ctx, accountId, { kind: "deposit", on: "2020-01-01", amountCents: eur(1) }),
     ).rejects.toMatchObject({ code: "before_period" });
     await expect(
-      recordOperation(ctx, accountId, { kind: "deposit", on: addDays(todayOn, 1), amountCents: eur(1) }),
+      typedFlow(ctx, accountId, { kind: "deposit", on: addDays(todayOn, 1), amountCents: eur(1) }),
     ).rejects.toMatchObject({ code: "future_date" });
   });
 });
@@ -440,19 +442,26 @@ describe("revisions (A2)", () => {
       on: "2026-05-01",
       amountCents: eur(1000),
     });
+    // An adjustment: a kind the person types; a deposit is the account's movement (PERS-815).
     const { eventId } = await recordOperation(ctx, accountId, {
-      kind: "deposit",
+      kind: "adjustment",
       on: "2026-05-10",
       amountCents: eur(100),
+      note: "rettifica",
     });
     expect((await points(accountId)).get("2026-05-10")).toBe(eur(1100));
 
-    await updateOperation(ctx, eventId, { kind: "deposit", on: "2026-05-05", amountCents: eur(300) });
+    await updateOperation(ctx, eventId, {
+      kind: "adjustment",
+      on: "2026-05-05",
+      amountCents: eur(300),
+      note: "rettifica",
+    });
     let written = await points(accountId);
     expect(written.get("2026-05-05")).toBe(eur(1300));
     expect(written.has("2026-05-10")).toBe(false);
     await expect(
-      updateOperation(ctx, eventId, { kind: "withdrawal", on: "2026-05-05", amountCents: eur(1) }),
+      updateOperation(ctx, eventId, { kind: "fee", on: "2026-05-05", amountCents: eur(1) }),
     ).rejects.toMatchObject({ code: "not_editable" });
 
     await deleteOperation(ctx, eventId);
@@ -625,7 +634,7 @@ describe("one person's services are theirs alone", () => {
     const other = contextFor((await createTestUser()).id);
     expect(await serviceDetail(other, accountId)).toBeNull();
     await expect(
-      recordOperation(other, accountId, { kind: "deposit", on: todayOn, amountCents: eur(1) }),
+      typedFlow(other, accountId, { kind: "deposit", on: todayOn, amountCents: eur(1) }),
     ).rejects.toBeInstanceOf(InvestmentError);
     await expect(
       recordOperation(other, accountId, { kind: "account_valuation", on: todayOn, amountCents: eur(1) }),
@@ -652,18 +661,18 @@ describe("§2.4 transfers between the person's services (A10)", () => {
       });
     const a = await make("Directa");
     const b = await make("Fineco");
-    await recordOperation(ctx, a.accountId, { kind: "deposit", on: todayOn, amountCents: eur(10_000) });
+    await typedFlow(ctx, a.accountId, { kind: "deposit", on: todayOn, amountCents: eur(10_000) });
     await recordOperation(ctx, a.accountId, {
       kind: "account_valuation",
       on: todayOn,
       amountCents: eur(10_000),
     });
-    const { eventId: withdrawal } = await recordOperation(ctx, a.accountId, {
+    const { eventId: withdrawal } = await typedFlow(ctx, a.accountId, {
       kind: "withdrawal",
       on: todayOn,
       amountCents: eur(2_000),
     });
-    const { eventId: deposit } = await recordOperation(ctx, b.accountId, {
+    const { eventId: deposit } = await typedFlow(ctx, b.accountId, {
       kind: "deposit",
       on: todayOn,
       amountCents: eur(2_000),
@@ -733,12 +742,12 @@ describe("§2.4 transfers between the person's services (A10)", () => {
 
   it("refuses a pair that is not a transfer: same account, other amount, two deposits", async () => {
     const { a, b, withdrawal, deposit } = await twoServices();
-    const { eventId: other } = await recordOperation(ctx, a, {
+    const { eventId: other } = await typedFlow(ctx, a, {
       kind: "deposit",
       on: todayOn,
       amountCents: eur(2_000),
     });
-    const { eventId: wrongAmount } = await recordOperation(ctx, b, {
+    const { eventId: wrongAmount } = await typedFlow(ctx, b, {
       kind: "deposit",
       on: todayOn,
       amountCents: eur(1_999),

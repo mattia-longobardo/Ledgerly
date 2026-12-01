@@ -4,7 +4,16 @@ import { today } from "@domain/shared/dates";
 import { createAccount } from "@domain/modules/accounts/service";
 import { accountTypeOf } from "@domain/modules/investments/catalog";
 import { type InvestmentCategory } from "@domain/modules/investments/rules";
-import { createManualService, rebuild } from "@domain/modules/investments/service";
+import { getAccount } from "@domain/modules/accounts/queries";
+import { PORTFOLIO_PROVIDER } from "@domain/modules/investments/catalog";
+import {
+  createManualService,
+  insertEvent,
+  lockInvestmentAccount,
+  rebuild,
+  rebuildAll,
+  requireInvestmentAccount,
+} from "@domain/modules/investments/service";
 import { investmentAccountPeriods, investmentAccounts } from "@domain/modules/investments/schema";
 import { transactions } from "@domain/modules/transactions/schema";
 
@@ -132,4 +141,51 @@ export async function accountMovement(
       payee: over.payee ?? "Bonifico",
       removedUpstreamAt: over.removed ? new Date() : null,
     });
+}
+
+/**
+ * Money in (`deposit`) or out (`withdrawal`) of a service as the app books it since PERS-815: on a
+ * manual portfolio a giroconto of its account (no deposit is typed in the module any more), and on
+ * a service of the engine an event as a provider delivers it. The points follow.
+ */
+export async function typedFlow(
+  ctx: Ctx,
+  accountId: string,
+  input: { kind: "deposit" | "withdrawal"; on: string; amountCents: bigint; note?: string | null },
+): Promise<{ eventId: string }> {
+  const amountCents = input.kind === "deposit" ? input.amountCents : -input.amountCents;
+  const investment = await requireInvestmentAccount(ctx, accountId);
+  const account = await getAccount(ctx, accountId);
+  if (!account) throw new Error("no account");
+  if (investment.provider === PORTFOLIO_PROVIDER) {
+    const [row] = await getDb()
+      .insert(transactions)
+      .values({
+        userId: ctx.userId,
+        accountId,
+        occurredAt: new Date(`${input.on}T12:00:00+01:00`),
+        amountCents,
+        currency: account.currency,
+        type: "transfer",
+        transferOutside: true,
+        state: "cleared",
+        origin: "manual",
+        note: input.note ?? null,
+      })
+      .returning({ id: transactions.id });
+    await rebuildAll(ctx, accountId);
+    return { eventId: row.id };
+  }
+  return getDb().transaction(async (tx) => {
+    const locked = await lockInvestmentAccount(ctx, accountId, tx);
+    const event = await insertEvent(ctx, tx, locked.id, {
+      on: input.on,
+      occurredAt: new Date(),
+      origin: "manual",
+      note: input.note ?? null,
+      legs: [{ leg: "main", kind: input.kind, amountCents }],
+    });
+    await rebuild(ctx, locked, account.currency, input.on, tx);
+    return { eventId: event.id };
+  });
 }

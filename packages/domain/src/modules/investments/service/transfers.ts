@@ -1,8 +1,9 @@
 // Transfers between the person's accounts (§2.4, A10): the legs, a link, an unlink.
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { listAccounts } from "../../accounts";
+import { PORTFOLIO_PROVIDER } from "../catalog";
 import type { Ctx } from "../../../platform/context";
 import { getDb, type Tx } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
@@ -48,6 +49,8 @@ export async function transferLegs(ctx: Pick<Ctx, "userId">): Promise<TransferLe
         userScoped(ctx).owns(investmentOperations),
         eq(investmentOperations.leg, "main"),
         inArray(investmentOperations.kind, ["deposit", "withdrawal"]),
+        // A portfolio's typed ones no longer count (PERS-815): its account's movements do.
+        or(ne(investmentEvents.origin, "manual"), ne(investmentAccounts.provider, PORTFOLIO_PROVIDER)),
       ),
     )
     .orderBy(asc(investmentEvents.on), asc(investmentEvents.id));

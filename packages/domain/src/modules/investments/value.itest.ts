@@ -9,7 +9,7 @@ import { today } from "../../shared/dates";
 import { getDb } from "../../platform/db/client";
 import { parseDecimal } from "../../shared/money";
 import { closeDatabase, resetDatabase } from "../../../../../test/db";
-import { engineService } from "../../../../../test/investments";
+import { engineService, typedFlow } from "../../../../../test/investments";
 import { createTestUser } from "../../../../../test/users";
 import { investmentsPortfolio, serviceDetail } from "./queries";
 import { PRICE_SCALE, QUANTITY_SCALE } from "./rules";
@@ -60,7 +60,7 @@ describe("valueAt: one value of a service (INV-3)", () => {
       mode: "assets",
     });
     await backdate(accountId, "2026-03-01");
-    await recordOperation(ctx, accountId, { kind: "deposit", on: "2026-03-01", amountCents: eur(10000) });
+    await typedFlow(ctx, accountId, { kind: "deposit", on: "2026-03-01", amountCents: eur(10000) });
     await addAsset(ctx, accountId, {
       asset: { create: { class: "etf", name: "Vanguard FTSE All-World", symbol: "VWCE", currency: "EUR" } },
       product: "custody",
