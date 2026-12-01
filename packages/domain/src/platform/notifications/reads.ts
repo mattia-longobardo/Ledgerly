@@ -95,6 +95,8 @@ export async function todoOf(ctx: Pick<Ctx, "userId" | "addons">) {
     id: row.id,
     event: row.event,
     addon: NOTIFICATION_EVENTS[row.event].addon,
+    /** The fact within its event, for the caller that knows what it names (a plan, an instalment). */
+    subject: row.subject,
     params: row.params,
     target: targetOf(row),
     since: row.openedAt.toISOString(),

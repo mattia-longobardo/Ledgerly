@@ -99,6 +99,11 @@ const target = z.object({
    * whose page in Investments is the fund's (R5b). Left out for every other target.
    */
   pageId: id().nullable().optional(),
+  /**
+   * The plan, for a plan's target (`page: "investment_plan"`) in `GET /todo`: an instalment's plan, or
+   * the plan without an amount. Left out for every other target.
+   */
+  planId: id().nullable().optional(),
 });
 
 const todoItem = z.object({

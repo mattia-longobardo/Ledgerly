@@ -52,8 +52,9 @@ const noCash = (fact: PlanFact) => fact.reason === "negative_cash";
  * «Da fare» as it is now, before it is read (R5e): the states of the modules that ask for an action
  * become facts or close theirs, and the facts of a connection that is gone are closed. Here, where
  * the modules are known: the service of the alerts knows none of them (10-modularity.md §10.3).
+ * Returns the plan each plan fact names, by its subject (an instalment's, or the plan's own).
  */
-async function refreshFacts(ctx: Ctx): Promise<void> {
+async function refreshFacts(ctx: Ctx): Promise<Map<string, string>> {
   await syncFacts(ctx, "transactions_to_categorize", async () => counted(await waitingForCategory(ctx)));
   await syncFacts(ctx, "payslips_to_review", async () => counted(await payslipsAwaitingReview(ctx)));
   await syncFacts(ctx, "transfers_to_confirm", async () => counted(await transfersToConfirm(ctx)));
@@ -72,6 +73,22 @@ async function refreshFacts(ctx: Ctx): Promise<void> {
   await resolve(ctx, "connection_failed", { keep: connections });
   await resolve(ctx, "connection_stale", { keep: connections });
   await resolve(ctx, "connection_expiring", { keepPrefixes: connections.map((id) => `${id}:`) });
+  return new Map([
+    ...[...plans.toConfirm, ...plans.priceMissing].map((fact) => [fact.runId, fact.planId] as const),
+    ...plans.amountMissing.map((fact) => [fact.planId, fact.planId] as const),
+  ]);
+}
+
+/** A plan's target with the plan (PERS-821): «Da fare» opens that plan, not the portfolio's first. */
+function withPlans<T extends { subject: string; target: { page: string } }>(
+  items: readonly T[],
+  planOf: ReadonlyMap<string, string>,
+) {
+  return items.map(({ subject, ...item }) =>
+    item.target.page === "investment_plan"
+      ? { ...item, target: { ...item.target, planId: planOf.get(subject) ?? null } }
+      : item,
+  );
 }
 
 /**
@@ -94,8 +111,8 @@ async function withFundAccounts<T extends { target: { page: string; id: string |
 
 export function serveNotifications(app: Hono<ApiEnv>, guard: Guard): readonly RouteContract[] {
   serve(app, guard, listTodo, async ({ ctx }) => {
-    await refreshFacts(ctx);
-    return { items: await withFundAccounts(ctx, await todoOf(ctx)) };
+    const planOf = await refreshFacts(ctx);
+    return { items: withPlans(await withFundAccounts(ctx, await todoOf(ctx)), planOf) };
   });
   serve(app, guard, listNotifications, async ({ ctx, query }) => {
     await refreshFacts(ctx);

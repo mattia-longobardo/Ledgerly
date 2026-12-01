@@ -570,7 +570,7 @@ describe("the purchase plans on /api/v1 (R5d, step 2; baskets since PERS-681)", 
       {
         event: "plan_run_to_confirm",
         params: { date: todayOn },
-        target: { page: "investment_plan", id: accountId },
+        target: { page: "investment_plan", id: accountId, planId: made.body.id },
       },
     ]);
     const [run] = (await send(alice, "GET", `${base}/${made.body.id}/runs`)).body.runs;

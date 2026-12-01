@@ -410,6 +410,7 @@ export async function plansToDo(
     );
   const fact = (row: (typeof rows)[number]): PlanFact => ({
     runId: row.run.id,
+    planId: row.run.planId,
     accountId: row.accountId,
     dueOn: row.run.dueOn,
     reason: row.run.reason,
@@ -448,6 +449,7 @@ interface PlanAmountFact {
 
 export interface PlanFact {
   runId: string;
+  planId: string;
   accountId: string;
   dueOn: CivilDate;
   /** Why the job did not write it (P2), or null. */

@@ -4,6 +4,12 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · «Da fare» opens the plan (additive)
+
+- Added to the target of `GET /todo` (`page: "investment_plan"`): `planId`, the plan of the item — an
+  instalment's plan, or the plan without an amount. Left out for every other target and in
+  `GET /notifications`.
+
 ## Unreleased · The spending of a plan's execution (additive)
 
 - Added to `GET /investments/{accountId}/plans/{planId}/runs`: `spent` on each execution, what its

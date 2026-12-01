@@ -16,7 +16,10 @@ type TodoItem = RouteOutput<typeof listTodo>["items"][number];
 type Target = TodoItem["target"];
 
 /** The page of each target; the ones with an id open that record (a fund: its account's, `pageId`). */
-const PAGES: Record<(typeof NOTIFICATION_PAGES)[number], (id: string | null) => string> = {
+const PAGES: Record<
+  (typeof NOTIFICATION_PAGES)[number],
+  (id: string | null, planId: string | null) => string
+> = {
   connection: () => "/settings/plugins",
   account: (id) => (id ? `/accounts/${id}` : "/accounts"),
   budget: (id) => (id ? `/budgets/${id}` : "/budgets"),
@@ -24,13 +27,14 @@ const PAGES: Record<(typeof NOTIFICATION_PAGES)[number], (id: string | null) => 
   payroll_review: () => "/payroll",
   investments_transfers: () => "/investments",
   fund: (id) => (id ? `/investments/${id}` : "/investments"),
-  // A plan's instalment: the plans of its portfolio (R5d).
-  investment_plan: (id) => (id ? `/investments/${id}/plans` : "/investments"),
+  // A plan's instalment or amount: that plan among its portfolio's (R5d).
+  investment_plan: (id, planId) =>
+    id ? `/investments/${id}/plans${planId ? `?plan=${planId}` : ""}` : "/investments",
   overview: () => "/",
 };
 
 export const hrefOf = (target: Target): string =>
-  PAGES[target.page](target.page === "fund" ? (target.pageId ?? null) : target.id);
+  PAGES[target.page](target.page === "fund" ? (target.pageId ?? null) : target.id, target.planId ?? null);
 
 /** The catalogue's values for the sentence: every parameter a sentence may name, never absent. */
 function valuesOf(item: TodoItem, locale: UiLocale) {

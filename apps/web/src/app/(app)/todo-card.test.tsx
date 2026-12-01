@@ -110,5 +110,8 @@ describe("«To do» of Overview", () => {
     expect(hrefOf({ page: "account", id: "a1" })).toBe("/accounts/a1");
     expect(hrefOf({ page: "payroll_review", id: null })).toBe("/payroll");
     expect(hrefOf({ page: "investments_transfers", id: null })).toBe("/investments");
+    // A plan without an amount, or an instalment: that plan, not the portfolio's first (PERS-821).
+    expect(hrefOf({ page: "investment_plan", id: "a2", planId: "p7" })).toBe("/investments/a2/plans?plan=p7");
+    expect(hrefOf({ page: "investment_plan", id: "a2" })).toBe("/investments/a2/plans");
   });
 });
