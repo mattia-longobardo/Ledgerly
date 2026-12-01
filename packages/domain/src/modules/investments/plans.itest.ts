@@ -127,7 +127,7 @@ describe("a purchase plan", () => {
       proposal: { quantity: qty("2.5"), spentCents: 100_00n, feeCents: 1_00n },
     });
     expect((await plansToDo(ctx)).toConfirm).toEqual([
-      { runId: run.run.id, accountId, dueOn: todayOn, reason: null },
+      { runId: run.run.id, planId, accountId, dueOn: todayOn, reason: null },
     ]);
     const { eventId } = await confirmRun(ctx, { accountId, planId, runId: run.run.id }, {});
     await expect(confirmRun(ctx, { accountId, planId, runId: run.run.id }, {})).rejects.toMatchObject({
