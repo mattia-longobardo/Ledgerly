@@ -356,7 +356,7 @@ describe("a portfolio's cash (D2: refused below zero)", () => {
     await addAsset(ctx, accountId, { asset: ETF, on: todayOn, quantity: qty("10"), unitPrice: price("100") });
     expect(await valueOf(accountId)).toBe(1_000_00n);
     await expect(
-      addAsset(ctx, accountId, { asset: ETF, on: todayOn, quantity: qty("1"), unitPrice: price("1") }),
+      recordOperation(ctx, accountId, { kind: "fee", on: todayOn, amountCents: 1n }),
     ).rejects.toMatchObject({ code: "negative_cash" });
   });
 });

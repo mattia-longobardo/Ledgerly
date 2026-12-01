@@ -393,15 +393,26 @@ export async function rebuild(
 ): Promise<void> {
   // A manual service writes no balance (§1.3, PERS-342): Accounts holds its value.
   if (investment.provider === MANUAL_PROVIDER) return;
-  // A portfolio switched from a value (D4) writes from its switch on: the days before are Accounts'.
-  const start =
-    investment.provider === PORTFOLIO_PROVIDER && from < investment.managedSince
-      ? investment.managedSince
-      : from;
   const todayOn = today(ctx.timeZone);
   const { book, rates } = await valuedBook(ctx, investment, { currency, todayOn, transaction: tx });
+  const start = investment.provider === PORTFOLIO_PROVIDER ? portfolioStart(book, investment, from) : from;
   const points = computePoints(book, rates, todayOn, start);
   await replacePortfolioPoints(ctx, { accountId: investment.accountId, from: start, points }, tx);
+}
+
+/**
+ * Where a portfolio's points start. One switched from a value (D4) writes from its switch on: the days
+ * before are Accounts'. One opened with positions writes, when asked from its opening, from the start
+ * of its book: its account's first movement may be earlier (PERS-815).
+ */
+function portfolioStart(book: Book, investment: InvestmentAccount, from: CivilDate): CivilDate {
+  if (from > investment.managedSince) return from;
+  const switched = book.periods.some((period) => period.mode === "total" && period.origin === "manual");
+  if (switched) return investment.managedSince;
+  return book.periods.reduce(
+    (min, period) => (period.fromOn < min ? period.fromOn : min),
+    investment.managedSince,
+  );
 }
 
 export async function currencyOf(ctx: Pick<Ctx, "userId">, accountId: string): Promise<string> {
