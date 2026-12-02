@@ -447,7 +447,7 @@ describe("the routes of the scopes security and admin", () => {
   it("answer 403 or 404 to every token, until the change of the authorization server grants them", async () => {
     const { SETTINGS_ROUTES } = await import("@ledgerly/api-contract");
     const guarded = SETTINGS_ROUTES.filter((route) => route.scope === "security" || route.scope === "admin");
-    expect(guarded).toHaveLength(29);
+    expect(guarded).toHaveLength(31);
     const every = await tokenFor(alice, ["read", "write", "imports", "investments:read"]);
     for (const route of guarded) {
       const path = route.path.replace(/\{\w+\}/g, alice.userId);

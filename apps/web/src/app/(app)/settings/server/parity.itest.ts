@@ -101,7 +101,18 @@ describe("Admin › Server, old page = new screen", () => {
     expect(settings.oidc).toMatchObject(page.oidc as object);
     expect(settings.smtp).toMatchObject(page.smtp as object);
     expect(settings.llm).toMatchObject(page.llm as object);
-    expect(jobs).toEqual(page.jobs);
+    // The page had no schedules: the one the API adds is the prices job's (PERS-822), its default here.
+    expect(jobs).toMatchObject(page.jobs as object);
+    expect(jobs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "instrument-prices",
+          schedule: expect.objectContaining({
+            rules: [{ kind: "times", times: ["11:30", "23:30"], days: { kind: "every" } }],
+          }),
+        }),
+      ]),
+    );
   });
 
   it("shows the same facts of the environment, last export and plugins", async () => {
