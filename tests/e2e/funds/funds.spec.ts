@@ -62,10 +62,13 @@ test("a fund with a debit is created, fed by its debits, valued and measured", a
     fundUrl = page.url();
   });
 
-  await test.step("the initial capital is a contribution written by hand", async () => {
+  await test.step("the initial capital is an operation written by hand", async () => {
     await page.goto(`${fundUrl}?tab=contributions&preset=all`);
     await page.getByRole("button", { name: "Record contribution" }).first().click();
     const dialog = page.getByRole("dialog", { name: /Record contribution/ });
+    // A voluntary payment is a giroconto into the fund's account (PERS-821): a capital brought in is a transfer in.
+    await dialog.getByRole("button", { name: "Other operation" }).click();
+    await dialog.getByLabel("Operation").selectOption({ label: "Transfer in" });
     await dialog.getByLabel("Date").fill(start);
     await dialog.getByLabel("Amount").fill("5000");
     // The form proposes the fee of each contribution: the initial capital pays none.

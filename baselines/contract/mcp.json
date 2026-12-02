@@ -5803,7 +5803,7 @@
     }
    ],
    "setup": {
-    "defaultKind": "voluntary",
+    "defaultKind": "payroll",
     "defaultFees": {
      "voluntary": "1.00",
      "payroll": "0.00"

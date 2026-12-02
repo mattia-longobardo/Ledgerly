@@ -85,7 +85,7 @@
     "POST /accounts/:id/balances": {
       "medianMs": 2.7,
       "p95Ms": 3.2,
-      "queries": 9
+      "queries": 10
     },
     "GET /transactions": {
       "medianMs": 13.4,
