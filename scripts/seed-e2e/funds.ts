@@ -1,20 +1,13 @@
 // scripts/seed-e2e/funds.ts — the users and the data of the flow `funds` (tests/e2e/funds/).
 import { randomUUID } from "node:crypto";
 import { pensionCompetences } from "@domain/modules/funds/schema";
-import { createFund, recordValuation, setFundState } from "@domain/modules/funds/service";
+import { addContribution, createFund, recordValuation, setFundState } from "@domain/modules/funds/service";
 import { upsertFromProvider } from "@domain/modules/transactions/service";
 import { getPreferences, updatePreferences } from "@domain/modules/users/service";
 import { addDays, addMonths, monthKey, today } from "@domain/shared/dates";
 import { getDb } from "@domain/platform/db/client";
 import { userScoped } from "@domain/platform/db/scope";
-import {
-  addDeposit,
-  addVoluntaryContribution,
-  debitFund,
-  importedOperation,
-  payrollFund,
-  saveDepositRule,
-} from "../../test/funds";
+import { addDeposit, debitFund, importedOperation, payrollFund, saveDepositRule } from "../../test/funds";
 import { USERS } from "../../tests/e2e/_shared/env";
 import { contextOf, syncedAccount, walletMovement } from "./common";
 import { WALLET_PROVIDER } from "../../test/fixtures/providers";
@@ -241,13 +234,14 @@ export async function seedFundsDetail(email: string): Promise<void> {
         }),
       );
   }
-  // A payment by hand, so the tab has its "Remove" at both widths. Two years ago: last year's figures stay.
-  await addVoluntaryContribution(ctx, pension.id, {
+  // An operation by hand, so the tab has its "Remove" at both widths: a transfer in, since a voluntary
+  // payment is a movement into the account (PERS-821). Two years ago: last year's figures stay.
+  await addContribution(ctx, pension.id, {
+    kind: "other",
+    classification: "transfer_in",
     on: `${year - 2}-05-10`,
     amountCents: 5_000n,
-    feesCents: 0n,
-    transactionId: null,
-    note: null,
+    feeCents: 0n,
   });
 }
 

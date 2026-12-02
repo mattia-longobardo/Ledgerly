@@ -15,6 +15,7 @@ import {
 } from "@domain/modules/funds/forms";
 import type { ContributionInput, FeeInput, FundInput, SourceInput } from "@domain/modules/funds/service";
 import { closeDatabase, resetDatabase } from "../../../../../test/db";
+import { voluntaryByMovement } from "../../../../../test/funds";
 import { createTestUser } from "../../../../../test/users";
 
 vi.mock("next/server", () => ({ after: () => {} }));
@@ -402,7 +403,8 @@ describe("funds, old Server Action = new call", () => {
       (id) => calls.updateFundAction(id, renamed),
     );
     const held = await heldBy(bob, newFund);
-    expect(held.contributions).toMatchObject({ operations: [{}, {}, {}] });
+    // The voluntary one is refused by both: it is a movement into the fund's account (PERS-821).
+    expect(held.contributions).toMatchObject({ operations: [{}, {}] });
     expect(held).toEqual(await heldBy(alice, oldFund));
   });
 
@@ -505,14 +507,6 @@ describe("funds, the forms of a stored row = the forms of its wire row", () => {
     });
     const operations: ContributionInput[] = [
       {
-        kind: "voluntary",
-        on: "2025-03-10",
-        amountCents: 100000n,
-        feeCents: 250n,
-        transactionId: null,
-        note: "",
-      },
-      {
         kind: "other",
         classification: "withdrawal",
         on: "2025-06-01",
@@ -533,6 +527,13 @@ describe("funds, the forms of a stored row = the forms of its wire row", () => {
       },
     ];
     for (const input of operations) await funds.addContribution(alice, fund.id, input);
+    // A voluntary one is a movement into the fund's account that the register follows (PERS-821).
+    await voluntaryByMovement(alice, fund.id, {
+      on: "2025-03-10",
+      amountCents: 100000n,
+      feeCents: 250n,
+      note: "",
+    });
     session = alice;
     const contract = (await import("@ledgerly/api-contract/funds")).funds;
     const settings = contract.getFundSettings.response.parse(

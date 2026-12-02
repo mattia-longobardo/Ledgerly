@@ -25,6 +25,7 @@ const KNOWN_ERRORS: readonly string[] = [
   "linked",
   "future_date",
   "movement_taken",
+  "not_editable",
 ];
 
 /** The message key of an action's error. */

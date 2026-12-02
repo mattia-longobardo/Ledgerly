@@ -3742,6 +3742,7 @@
       "linked": "This contribution comes from a transaction: hide the transaction in Expenses to remove it.",
       "future_date": "The date can't be in the future.",
       "movement_taken": "That transaction is already tied to another contribution.",
+      "not_editable": "A voluntary contribution is a transfer into the fund's account: record it in Expenses.",
       "failed": "Couldn't save. Try again.",
       "undo": "Not restored. Reload the page."
     },
@@ -4363,6 +4364,8 @@
         "other": "Other operation"
       },
       "payrollHelp": "Enter what reached the fund, as the fund reports it. Ledgerly compares it with your payslips.",
+      "voluntaryHelp": "A voluntary contribution is a transfer into the fund's account: record it in Expenses, or let the recurring debit find it. It shows up here by itself.",
+      "followsHelp": "Date and amount are the transfer's into the fund's account: change them in Expenses.",
       "operation": "Operation",
       "otherHelp": "For an exit enter what left the fund: it does not count as a loss.",
       "date": "Date",

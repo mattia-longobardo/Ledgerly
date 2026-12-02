@@ -143,18 +143,21 @@ const OVERLAYS: Screen[] = [
     },
   },
   {
-    // On the fund with a debit: the amount, the fee proposed and the movement to link.
-    name: "the record contribution dialog, voluntary",
+    // On the fund with a debit: a voluntary payment follows its transfer into the fund's account
+    // (PERS-821), so its day and amount are read only and its fee is what changes.
+    name: "the edit contribution dialog, voluntary",
     session: "layout",
     roots: ['[role="dialog"]'],
     open: async (page) => {
       await layoutFund(page, /^Fideuram Master Selection$/, "?tab=contributions&preset=all");
       await page
         .getByTestId("fund-contributions")
-        .getByRole("button", { name: "Record contribution" })
+        .getByRole("button", { name: /^Edit the contribution of/ })
+        .filter({ visible: true })
+        .first()
         .click();
       await settledDialog(page);
-      await expect(page.getByRole("dialog").getByLabel("Linked transaction")).toBeVisible();
+      await expect(page.getByRole("dialog").getByLabel("Amount")).toBeDisabled();
     },
   },
   {

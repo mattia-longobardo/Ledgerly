@@ -6,8 +6,8 @@ import { hasPgError, UNIQUE_VIOLATION } from "../../../platform/db/errors";
 import { userScoped } from "../../../platform/db/scope";
 import { fundContributionSources, funds } from "../schema";
 import { matchDebits } from "./debits";
-import { linkFundLegs } from "./legs";
 import { FundError } from "./model";
+import { syncFundContributions } from "./movements";
 import { requireAccount } from "./reads";
 
 // ——— What rests on an account (PERS-419) ——————————————————————————————————————————————————————
@@ -57,8 +57,8 @@ export async function moveFundAccount(
       throw new FundError("account_taken");
     throw error;
   }
-  // The legs of its contributions move with the value: written again on the new account.
-  await linkFundLegs(ctx, fundId);
+  // Its voluntary contributions are the money into its account (PERS-821): now the new one's.
+  await syncFundContributions(ctx, [accountId]);
 }
 
 /** A debit source that leaves another account; its debits are matched again, as after an edit. */

@@ -255,10 +255,17 @@ describe("a PAC (spec §7.7)", () => {
       feeCents: null,
       note: null,
     });
-    await deleteContribution(ctx, manual.id);
+    // It follows its movement into the fund's account (PERS-821): it goes with that movement.
+    await expect(deleteContribution(ctx, manual.id)).rejects.toMatchObject({ code: "linked" });
     await setFundState(ctx, fund.id, "archived");
     await expect(
-      addDeposit(ctx, fund.id, { on: "2026-02-05", chargedCents: 1n, feeCents: 0n, note: null }),
+      addContribution(ctx, fund.id, {
+        kind: "other",
+        classification: "transfer_in",
+        on: "2026-02-05",
+        amountCents: 1n,
+        feeCents: 0n,
+      }),
     ).rejects.toMatchObject({
       code: "archived",
     });
@@ -566,12 +573,7 @@ describe("a fund with no source and no fee (release N6)", () => {
     ).toEqual([]);
     expect(await getDb().select().from(fundFees).where(eq(fundFees.fundId, fund.id))).toEqual([]);
 
-    await addContribution(ctx, fund.id, {
-      kind: "voluntary",
-      on: "2026-02-05",
-      amountCents: 10_000n,
-      feeCents: 100n,
-    });
+    await addDeposit(ctx, fund.id, { on: "2026-02-05", chargedCents: 10_000n, feeCents: 100n, note: null });
     await recordValuation(ctx, fund.id, { on: "2026-03-31", cents: 10_500n });
 
     const detail = await fundDetail(ctx, fund.id);
@@ -639,7 +641,7 @@ describe("a debit every N weeks, months or years, with a start and an end (owner
   const statusOn = async (fundId: string, day: string) =>
     (await fundDetail(ctx, fundId, at(day))).debits[0].status;
   const paid = (fundId: string, on: string) =>
-    addContribution(ctx, fundId, { kind: "voluntary", on, amountCents: 10_000n, feeCents: 0n });
+    addDeposit(ctx, fundId, { on, chargedCents: 10_000n, feeCents: 0n, note: null });
 
   it("only takes the movements inside the plan's dates", async () => {
     const bank = await anAccount(ctx, "ING Conto Arancio");
@@ -749,12 +751,7 @@ describe("an operation that is not a contribution (owner's decision 4)", () => {
 
   it("does not read a withdrawal as a loss, nor take it off the paid-in", async () => {
     const fund = await createFund(ctx, bare());
-    await addContribution(ctx, fund.id, {
-      kind: "voluntary",
-      on: "2026-01-10",
-      amountCents: 100_000n,
-      feeCents: 0n,
-    });
+    await addDeposit(ctx, fund.id, { on: "2026-01-10", chargedCents: 100_000n, feeCents: 0n, note: null });
     await recordValuation(ctx, fund.id, { on: "2026-01-31", cents: 100_000n });
     const operation = await other(fund.id, "withdrawal", "2026-02-15", 20_000n);
     expect(operation).toMatchObject({
@@ -780,12 +777,7 @@ describe("an operation that is not a contribution (owner's decision 4)", () => {
 
   it("measures the gain against a transfer in, and a switch carries only its fee", async () => {
     const fund = await createFund(ctx, bare());
-    await addContribution(ctx, fund.id, {
-      kind: "voluntary",
-      on: "2026-01-10",
-      amountCents: 100_000n,
-      feeCents: 0n,
-    });
+    await addDeposit(ctx, fund.id, { on: "2026-01-10", chargedCents: 100_000n, feeCents: 0n, note: null });
     await recordValuation(ctx, fund.id, { on: "2026-02-28", cents: 103_000n });
     await other(fund.id, "transfer_in", "2026-03-10", 50_000n);
     await recordValuation(ctx, fund.id, { on: "2026-03-31", cents: 154_000n });

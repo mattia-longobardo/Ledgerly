@@ -12,7 +12,6 @@ import { isFutureDate } from "../../accounts";
 import { getTransaction } from "../../transactions/queries";
 import { fundOperations } from "../schema";
 import { periodsPerYear } from "../sources";
-import { linkFundLegs } from "./legs";
 import { type Fund, FundError, type FundOperation } from "./model";
 import { requireOpenFund, sourcesOf } from "./reads";
 
@@ -151,6 +150,9 @@ async function operationValues(ctx: Pick<Ctx, "userId" | "timeZone">, fund: Fund
   };
 }
 
+/** One that follows a movement into the fund's account (PERS-821): its day and its amount are the movement's. */
+const followsMovement = (operation: FundOperation) => operation.legTransactionId !== null;
+
 const movementTaken = (error: unknown): never => {
   if (hasPgError(error, UNIQUE_VIOLATION, "fund_operations_transaction_uq")) {
     throw new FundError("movement_taken");
@@ -158,7 +160,11 @@ const movementTaken = (error: unknown): never => {
   throw error;
 };
 
-/** A contribution, or another operation, written by hand in the fund's register. */
+/**
+ * A contribution of the payslip, or another operation, written by hand in the fund's register. A
+ * voluntary one is not written here any more (PERS-821): it is the money into the fund's account — a
+ * giroconto into it in Expenses, or what a bank reads — and the register follows that movement.
+ */
 export async function addContribution(
   ctx: Pick<Ctx, "userId" | "timeZone">,
   fundId: string,
@@ -166,6 +172,7 @@ export async function addContribution(
 ): Promise<FundOperation> {
   const fund = await requireOpenFund(ctx, fundId);
   const values = await operationValues(ctx, fund, input);
+  if (values.classification === "voluntary") throw new FundError("not_editable");
   const [row] = await getDb()
     .insert(fundOperations)
     .values(
@@ -180,7 +187,6 @@ export async function addContribution(
     )
     .returning()
     .catch(movementTaken);
-  await linkFundLegs(ctx, fundId);
   return row;
 }
 
@@ -196,7 +202,9 @@ async function requireOperation(ctx: Pick<Ctx, "userId">, id: string): Promise<F
 /**
  * An operation corrected by hand. One the job found among the movements keeps its movement and its
  * source: only its day, its amount, its fee and its note change — the fee is how an unknown one
- * becomes known. One read from a document before release N6 is not edited: it stays as it was read.
+ * becomes known. One that follows a movement into the fund's account keeps that movement's day and
+ * amount too (PERS-821): they change in Expenses. Nothing becomes voluntary here. One read from a
+ * document before release N6 is not edited: it stays as it was read.
  */
 export async function updateContribution(
   ctx: Pick<Ctx, "userId" | "timeZone">,
@@ -207,10 +215,18 @@ export async function updateContribution(
   if (current.source === "import") throw new FundError("linked");
   const fund = await requireOpenFund(ctx, current.fundId);
   const values = await operationValues(ctx, fund, input);
-  if (current.source === "rule") {
+  if (current.source === "rule" || followsMovement(current)) {
     if (values.classification !== "voluntary") throw new FundError("invalid");
     values.transactionId = current.transactionId;
     values.sourceId = current.sourceId;
+  } else if (values.classification === "voluntary" && current.classification !== "voluntary") {
+    throw new FundError("not_editable");
+  }
+  if (followsMovement(current)) {
+    if (values.feesCents > current.workerCents) throw new FundError("invalid");
+    values.operationDate = current.operationDate;
+    values.workerCents = current.workerCents;
+    values.netCents = current.workerCents - values.feesCents;
   }
   const [row] = await getDb()
     .update(fundOperations)
@@ -221,14 +237,14 @@ export async function updateContribution(
     .where(and(eq(fundOperations.id, operationId), userScoped(ctx).owns(fundOperations)))
     .returning()
     .catch(movementTaken);
-  await linkFundLegs(ctx, current.fundId);
   return row;
 }
 
 /**
- * An operation written by hand can go. One the job tied to a movement cannot: the job would bring it
- * straight back — the movement is hidden in Expenses instead, and hidden movements are never
- * matched. One read from a document before release N6 stays: it is the fund's history.
+ * An operation written by hand can go. One the job tied to a movement cannot, nor one that follows a
+ * movement into the fund's account: the job would bring it straight back — the movement is hidden or
+ * deleted in Expenses instead, and hidden movements are never matched. One read from a document
+ * before release N6 stays: it is the fund's history.
  */
 export async function deleteContribution(
   ctx: Pick<Ctx, "userId" | "timeZone">,
@@ -237,9 +253,8 @@ export async function deleteContribution(
   const current = await requireOperation(ctx, operationId);
   if (current.source === "import") throw new FundError("linked");
   if (current.source === "rule" && current.transactionId !== null) throw new FundError("linked");
+  if (followsMovement(current)) throw new FundError("linked");
   await getDb()
     .delete(fundOperations)
     .where(and(eq(fundOperations.id, operationId), userScoped(ctx).owns(fundOperations)));
-  // Its leg in the account goes too; the bank's movement waits again.
-  if (current.legTransactionId !== null) await linkFundLegs(ctx, current.fundId);
 }

@@ -220,16 +220,14 @@ function periodChoices({ fund, payroll, competences }: SetupDetail, todayOn: Civ
  * still on its way.
  */
 export function contributionDefaults(detail: SetupDetail, todayOn: CivilDate) {
-  const { payroll, sources } = detail;
   const pending = hasPayrollCalendar(detail)
     ? [...onTheWay(detail.quarters).quarters].sort(
         (left, right) => left.year - right.year || left.quarter - right.quarter,
       )[0]
     : undefined;
-  const byPayslipOnly =
-    payroll !== null && !sources.some((source) => source.kind === "bank_debit" || source.kind === "manual");
   return {
-    kind: byPayslipOnly ? ("payroll" as const) : ("voluntary" as const),
+    // A voluntary contribution is a movement into the fund's account, written in Expenses (PERS-821).
+    kind: "payroll" as const,
     ...defaultFees(detail, todayOn),
     periods: periodChoices(detail, todayOn),
     pending: pending === undefined ? null : { year: pending.year, index: pending.quarter },

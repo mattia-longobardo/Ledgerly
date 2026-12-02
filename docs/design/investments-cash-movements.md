@@ -325,7 +325,7 @@ uscite e giroconti dei conti. Sostituisce §3–§5 per i **portafogli manuali**
 | Saldo dei movimenti a mano | Un movimento a mano su un conto gestito da Investments, da `managed_since`, non genera righe `movement` (`unmanagedMovements`): conta nella cassa del portafoglio, non sopra il suo valore |
 | Ricalcolo | Ogni cambio dei movimenti passa da `rebuildDerivedBalances`, che chiama la porta `refreshValues` (`refreshPortfolioValues`): i punti del portafoglio si riscrivono |
 | Servizi sincronizzati (eToro, Binance) | Invariati: i loro depositi e prelievi sono eventi del provider (il conto è scritto solo dal provider, non ha movimenti propri) e hanno la gamba di §5.2 |
-| Fondi | Fuori da questa modifica: i versamenti volontari restano `fund_operations` con la loro gamba; il payroll non crea movimenti |
+| Fondi | Fuori da questa modifica; seguono lo stesso modello da PERS-821 (§7) |
 | API | `deposit`/`withdrawal` → `409 not_editable`; Activity del portafoglio con `movements` (`docs/api-changelog.md`) |
 
 **Migrazione `0087_portfolio_account_flows`.** Le gambe dei deposit/withdrawal digitati su un portafoglio passano
@@ -333,3 +333,25 @@ da origine `investments` a `manual` (stesso importo, giorno, coppia) e il deposi
 importi negli stessi giorni: cassa, valore, versato e patrimonio non cambiano. In produzione (01/12/2026): 4 gambe
 su Fineco; le 11 gambe dei fondi (Fideuram) restano. Recupero: `investments-account-flows-rollback.sql` (prova a
 secco in una transazione annullata: 4 → 0 → 4).
+
+## 7. Versamenti volontari dei fondi pensione dai movimenti del conto (PERS-821, 02/12/2026)
+
+Decisione di Mattia (PERS-812, 01/12/2026): i versamenti volontari dei fondi seguono il modello di §6. Sostituisce
+§3.3 e la riga «Fondi» di §5.1.
+
+| Punto | Regola |
+|---|---|
+| Fonte | Il denaro che entra nel conto del fondo: un giroconto da una banca (la gamba sul conto a mano la scrive transactions, PERS-733), un giroconto o un'entrata scritti a mano. Un movimento = un'operazione `voluntary` del registro (`syncFundContributions`), con giorno e importo del movimento. Nessuna gamba di origine `investments` |
+| Collegamento | `fund_operations.leg_transaction_id` = il movimento del conto del fondo che l'operazione segue; `transaction_id` = il movimento della banca abbinato, se c'è |
+| Quando | Dopo ogni cambio dei movimenti (`rebuildDerivedBalances` → `refreshValues`), dopo ogni passaggio del job dei versamenti (`matchDebits`) e allo spostamento del fondo su un altro conto |
+| Addebito ricorrente (`bank_debit`) | Il job trova l'addebito come prima (commissione dal listino, fonte) e lo rende un giroconto verso il conto del fondo (`girocontoInto`, mai sopra una scelta della persona): l'operazione prende la gamba scritta lì |
+| Modifica | Commissione e nota sì; giorno e importo seguono il movimento (si cambiano in Spese). Cancellazione: `linked` (si nasconde o cancella il movimento). Un movimento nascosto o tolto toglie l'operazione |
+| Nuovo versamento in Funds | Rifiutato (`not_editable`): il dialog offre solo busta paga e altre operazioni, con il rimando a Spese |
+| Busta paga | Invariata: un contributo `contribution` non passa da un conto e non ha movimento |
+| Valore del fondo | Resta quello delle valorizzazioni: i movimenti del conto di un fondo non generano punti saldo `movement` (`valuedByStatements`), quindi nessun doppio conteggio con l'estratto |
+| Ricorrenza | Un'operazione nata da un giroconto della persona è `source = manual` (una tantum); quelle del job restano `rule` (ricorrenti) |
+
+**Migrazione `0088_fund_account_flows`.** Le gambe dei versamenti volontari (origine `investments`) diventano
+movimenti `manual` del conto del fondo, appaiate come prima; le operazioni non cambiano e continuano a nominarle.
+Stessi importi negli stessi giorni: versato, valore e patrimonio non cambiano. Produzione (02/12/2026): 11 gambe
+(Fideuram), 0 operazioni nuove attese. Recupero: `fund-account-flows-rollback.sql`.

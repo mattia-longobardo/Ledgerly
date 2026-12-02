@@ -4,7 +4,12 @@ import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../../../messages/en.json";
 import { type ContributionForm, newContributionForm } from "@domain/modules/funds/forms";
-import { ContributionButton, type ContributionSetup, DeleteContributionButton } from "./contribution-dialog";
+import {
+  ContributionButton,
+  type ContributionSetup,
+  DeleteContributionButton,
+  EditContributionButton,
+} from "./contribution-dialog";
 
 type Result = { ok: true } | { ok: false; error: string };
 const save = vi.fn<(fundId: string, form: ContributionForm) => Promise<Result>>(async () => ({ ok: true }));
@@ -29,7 +34,7 @@ function setup(patch: Partial<ContributionSetup> = {}): ContributionSetup {
       payroll: newContributionForm("payroll", TODAY, { fee: "3.00", period: "2026-3" }),
       other: newContributionForm("other", TODAY),
     },
-    kind: "voluntary",
+    kind: "payroll",
     hasPayroll: true,
     periods: [
       { value: "2026-4", label: "Q4 2026" },
@@ -55,23 +60,39 @@ beforeEach(() => {
   remove.mockClear();
 });
 
+/** «Edit» on a voluntary contribution that follows its movement into the fund's account (PERS-821). */
+async function openFollowing() {
+  const form = {
+    ...newContributionForm("voluntary", "2026-11-05", { fee: "1.50" }),
+    id: "o1",
+    amount: "100",
+  };
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <EditContributionButton setup={setup()} form={form} locked follows label="Edit" ariaLabel="Edit it" />
+    </NextIntlClientProvider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Edit it" }));
+  return screen.getByRole("dialog", { name: m.editTitle });
+}
+
 describe("ContributionDialog", () => {
-  it("opens on a voluntary contribution, with the fee of the fund's list and the amount invested", async () => {
+  it("offers no voluntary contribution: it is a transfer into the fund's account (PERS-821)", async () => {
     await open();
-    expect(screen.getByRole("button", { name: m.kinds.voluntary })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByLabelText(m.fee)).toHaveValue("1.50");
-    await userEvent.type(screen.getByLabelText(m.amount), "100");
-    expect(screen.getByTestId("contribution-invested")).toHaveTextContent("98.50");
-    expect(screen.getByLabelText(m.movement)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: m.kinds.voluntary })).not.toBeInTheDocument();
+    expect(screen.getByText(m.voluntaryHelp)).toBeInTheDocument();
   });
 
-  it("disables and empties the fee when the person does not know it", async () => {
-    await open();
-    await userEvent.type(screen.getByLabelText(m.amount), "100");
+  it("edits the fee of a voluntary contribution, its day and amount read only as its movement's", async () => {
+    await openFollowing();
+    expect(screen.getByRole("button", { name: m.kinds.voluntary })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText(m.amount)).toBeDisabled();
+    expect(screen.getByLabelText(m.date)).toBeDisabled();
+    expect(screen.getByText(m.followsHelp)).toBeInTheDocument();
+    expect(screen.queryByLabelText(m.movement)).not.toBeInTheDocument();
+    expect(screen.getByTestId("contribution-invested")).toHaveTextContent("98.50");
     await userEvent.click(screen.getByLabelText(m.feeUnknown));
     expect(screen.getByLabelText(m.fee)).toBeDisabled();
-    expect(screen.getByLabelText(m.fee)).toHaveValue("");
-    expect(screen.getByTestId("contribution-invested")).toHaveTextContent("—");
     await userEvent.click(screen.getByRole("button", { name: m.save }));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     expect(save.mock.calls[0][1]).toMatchObject({
@@ -80,13 +101,6 @@ describe("ContributionDialog", () => {
       fee: "",
       feeUnknown: true,
     });
-  });
-
-  it("asks for an amount before it saves a voluntary contribution", async () => {
-    await open();
-    await userEvent.click(screen.getByRole("button", { name: m.save }));
-    expect(screen.getByText(m.errors.amount)).toBeInTheDocument();
-    expect(save).not.toHaveBeenCalled();
   });
 
   it("opens on the payslip for a fund fed by the payslip alone, on the oldest period still on its way", async () => {
@@ -130,15 +144,6 @@ describe("ContributionDialog", () => {
       amount: "",
       fee: "10",
     });
-  });
-
-  it("says under the movement that it is already tied to another contribution", async () => {
-    save.mockResolvedValueOnce({ ok: false, error: "movement_taken" });
-    await open();
-    await userEvent.type(screen.getByLabelText(m.amount), "100");
-    await userEvent.click(screen.getByRole("button", { name: m.save }));
-    expect(await screen.findByText(messages.funds.errors.movement_taken)).toBeInTheDocument();
-    expect(screen.getByLabelText(m.amount)).toHaveValue("100");
   });
 });
 

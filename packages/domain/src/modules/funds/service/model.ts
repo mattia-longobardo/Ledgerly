@@ -24,6 +24,8 @@ type FundErrorCode =
   | "linked"
   | "future_date"
   | "movement_taken"
+  /** A voluntary contribution is a movement into the fund's account: it is written there (PERS-821). */
+  | "not_editable"
   /** A component of the payslip already goes to another fund; `detail` is that fund's name. */
   | "component_taken"
   /** The fund already has an active payslip source: one at a time. */

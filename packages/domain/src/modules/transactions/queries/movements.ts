@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lt, gte, sql, sum } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, gte, sql, sum } from "drizzle-orm";
 import type { Ctx } from "../../../platform/context";
 import { addDays, type CivilDate, civilDateIn } from "../../../shared/dates";
 import { getDb } from "../../../platform/db/client";
@@ -239,4 +239,56 @@ export async function movementsByAccount(
       type: row.type,
     }),
   );
+}
+
+/** A movement into an account, with the leg it is paired with (or written for), if any. */
+export interface AccountInflow {
+  id: string;
+  accountId: string;
+  on: CivilDate;
+  cents: Cents;
+  /** The other leg: the bank movement a written leg follows (`twin_of`), or its pair's. */
+  partnerId: string | null;
+}
+
+/**
+ * The money into each account, in date order: the visible movements above zero, of any origin, but
+ * not one the provider stopped returning. A pension fund's voluntary contributions (PERS-821): there
+ * a leg of origin `investments` is one PERS-651 wrote, still the same money in.
+ */
+export async function inflowsByAccount(
+  ctx: Pick<Ctx, "userId" | "timeZone">,
+  accountIds: readonly string[],
+): Promise<AccountInflow[]> {
+  if (accountIds.length === 0) return [];
+  const rows = await getDb()
+    .select({
+      id: transactions.id,
+      accountId: transactions.accountId,
+      occurredAt: transactions.occurredAt,
+      cents: transactions.amountCents,
+      partnerId: sql<string | null>`coalesce(${transactions.twinOf}, (
+        select p.id from transactions p
+        where p.transfer_group_id = ${transactions.transferGroupId}
+          and p.id <> ${transactions.id} and p.user_id = ${transactions.userId}
+        order by p.id limit 1))`,
+    })
+    .from(transactions)
+    .where(
+      and(
+        userScoped(ctx).owns(transactions),
+        inArray(transactions.accountId, [...accountIds]),
+        gt(transactions.amountCents, 0n),
+        isNull(transactions.hiddenAt),
+        isNull(transactions.removedUpstreamAt),
+      ),
+    )
+    .orderBy(asc(transactions.occurredAt), asc(transactions.id));
+  return rows.map((row) => ({
+    id: row.id,
+    accountId: row.accountId,
+    on: civilDateIn(row.occurredAt, ctx.timeZone),
+    cents: row.cents,
+    partnerId: row.partnerId,
+  }));
 }
