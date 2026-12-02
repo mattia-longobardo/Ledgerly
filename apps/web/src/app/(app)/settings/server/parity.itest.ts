@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { SESSION_CSRF_HEADER } from "@ledgerly/api-contract";
 import { authAccounts, users } from "@domain/platform/auth/schema";
 import { getDb } from "@domain/platform/db/client";
 import { closeDatabase, resetDatabase } from "../../../../../../../test/db";
@@ -148,7 +149,7 @@ describe("Admin › Server, the times of the prices job", () => {
     const response = await api.fetch(
       new Request(`${origin()}/api/v1/server/jobs/instrument-prices/schedule`, {
         method: "PUT",
-        headers: { cookie, "content-type": "application/json" },
+        headers: { cookie, origin: origin(), [SESSION_CSRF_HEADER]: "1", "content-type": "application/json" },
         body: JSON.stringify({ rules }),
       }),
     );
