@@ -1,14 +1,16 @@
 "use client";
 
+// The days of a rule: several can be on, so a group of toggles in the look of `Segmented`, the app's
+// segmented control (PERS-822: filter chips here looked like nothing else in the dialog).
+import { Toggle } from "@base-ui/react/toggle";
+import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { LAST_DAY } from "@ledgerly/api-contract/settings";
 import { useTranslations } from "use-intl";
-import { Chip } from "../button";
+import { cn } from "../cn";
+import { SEGMENT_ITEM, SEGMENT_TRACK } from "../segmented";
 import { weekdayNames } from "./describe";
 
-const toggled = (list: number[], value: number) =>
-  list.includes(value)
-    ? list.filter((one) => one !== value)
-    : [...list, value].sort((left, right) => left - right);
+const sorted = (values: string[]) => values.map(Number).sort((left, right) => left - right);
 
 export function WeekdayChips({
   label,
@@ -24,19 +26,24 @@ export function WeekdayChips({
   const short = weekdayNames(locale);
   const long = weekdayNames(locale, "long");
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
+    <ToggleGroup
+      multiple
+      aria-label={label}
+      value={weekdays.map(String)}
+      onValueChange={(values) => onChange(sorted(values))}
+      className={cn("inline-flex flex-wrap gap-0.5 self-start", SEGMENT_TRACK)}
+    >
       {short.map((name, index) => (
-        <Chip
+        <Toggle
           key={name}
-          active={weekdays.includes(index + 1)}
+          value={String(index + 1)}
           aria-label={long[index]}
-          onClick={() => onChange(toggled(weekdays, index + 1))}
-          className="min-w-10 justify-center"
+          className={cn(SEGMENT_ITEM, "min-w-10")}
         >
           {name}
-        </Chip>
+        </Toggle>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
@@ -53,24 +60,21 @@ export function MonthDayChips({
 }) {
   const text = useTranslations("settings.integrations.scheduleControl");
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-7 gap-1">
+    <ToggleGroup
+      multiple
+      aria-label={label}
+      value={monthDays.map(String)}
+      onValueChange={(values) => onChange(sorted(values))}
+      className={cn("grid grid-cols-7 gap-0.5", SEGMENT_TRACK)}
+    >
       {MONTH_DAYS.map((day) => (
-        <Chip
-          key={day}
-          active={monthDays.includes(day)}
-          onClick={() => onChange(toggled(monthDays, day))}
-          className="justify-center px-0 tabular-nums"
-        >
+        <Toggle key={day} value={String(day)} className={cn(SEGMENT_ITEM, "px-0 tabular-nums")}>
           {day}
-        </Chip>
+        </Toggle>
       ))}
-      <Chip
-        active={monthDays.includes(LAST_DAY)}
-        onClick={() => onChange(toggled(monthDays, LAST_DAY))}
-        className="col-span-3 justify-center"
-      >
+      <Toggle value={String(LAST_DAY)} className={cn(SEGMENT_ITEM, "col-span-3")}>
         {text("days.lastLong")}
-      </Chip>
-    </div>
+      </Toggle>
+    </ToggleGroup>
   );
 }

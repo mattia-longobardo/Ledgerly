@@ -108,3 +108,26 @@ test("an admin can see every scheduled job and run one by hand", async ({ page }
   await expect(row).toBeVisible();
   await expect(row.getByRole("button", { name: "Run now" })).toBeEnabled();
 });
+
+// PERS-822: saving the times of the prices job failed with a 500 (a key the settings table refuses).
+test("an admin sets the times of the prices job, then puts its default back", async ({ page }) => {
+  await page.goto("/settings/server");
+  const row = page.getByRole("row").filter({ hasText: "instrument-prices" });
+  await expect(row.getByText("At 11:30, 23:30")).toBeVisible();
+  await row.getByRole("button", { name: "Change the schedule" }).click();
+  const dialog = page.getByRole("dialog", { name: "Schedule · instrument-prices" });
+  await expect(dialog.getByRole("list", { name: "Next runs" })).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Remove 23:30" }).click();
+  await dialog.getByLabel("New time").fill("07:05");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row.getByText("At 07:05, 11:30")).toBeVisible();
+
+  await row.getByRole("button", { name: "Change the schedule" }).click();
+  await dialog.getByRole("button", { name: /^Use recommended/ }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row.getByText("At 11:30, 23:30")).toBeVisible();
+});

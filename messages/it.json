@@ -604,7 +604,27 @@
       "never": "Mai",
       "runNow": "Esegui adesso",
       "started": "{job} avviato: questa tabella dirà com'è andata quando avrà finito.",
-      "failed": "Non si è potuto avviare."
+      "failed": "Non si è potuto avviare.",
+      "scheduleControl": {
+        "title": "Orario",
+        "titleFor": "Orario · {name}",
+        "description": "Gli orari sono nel fuso {timeZone}, quello dell'istanza.",
+        "change": "Cambia l'orario",
+        "noNext": "Nessuna esecuzione automatica",
+        "manualHint": "Nessuna regola: solo “Esegui adesso” avvia un'esecuzione. Aggiungi una regola o scegli un'altra modalità.",
+        "modes": {
+          "label": "Quando eseguire",
+          "manualHint": "Solo “Esegui adesso” avvia un'esecuzione"
+        },
+        "preview": {
+          "title": "Prossime esecuzioni",
+          "manual": "Nessuna esecuzione automatica: solo “Esegui adesso” ne avvia una.",
+          "fix": "Correggi le regole segnate in rosso per vedere le prossime esecuzioni."
+        },
+        "errors": {
+          "tooFrequent": "Due esecuzioni alle {first} e alle {second}: tienile ad almeno {minutes} minuti di distanza."
+        }
+      }
     },
     "account": {
       "title": "Account",

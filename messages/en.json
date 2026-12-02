@@ -604,7 +604,27 @@
       "never": "Never",
       "runNow": "Run now",
       "started": "{job} started: this table says how it went once it is done.",
-      "failed": "It could not be started."
+      "failed": "It could not be started.",
+      "scheduleControl": {
+        "title": "Schedule",
+        "titleFor": "Schedule · {name}",
+        "description": "Times are in {timeZone}, the time zone of the instance.",
+        "change": "Change the schedule",
+        "noNext": "No automatic run",
+        "manualHint": "No rule: only “Run now” starts a run. Add a rule, or choose another mode.",
+        "modes": {
+          "label": "When to run",
+          "manualHint": "Only “Run now” starts a run"
+        },
+        "preview": {
+          "title": "Next runs",
+          "manual": "No automatic run: only “Run now” starts one.",
+          "fix": "Fix the rules marked in red to see the next runs."
+        },
+        "errors": {
+          "tooFrequent": "Two runs at {first} and {second}: keep them at least {minutes} minutes apart."
+        }
+      }
     },
     "account": {
       "title": "Account",

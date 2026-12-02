@@ -176,7 +176,7 @@ connessioni. Scelta: la tabella dei job è già il posto dove l'admin vede e avv
 Investments è per persona, il job è uno per tutta l'istanza.
 
 - **Dato**: le stesse regole `{rules: Rule[]}` delle connessioni, in `app_settings` con chiave
-  `jobs.instrument-prices.schedule`. Nessuna riga (o una illeggibile) = default `times` 11:30 e
+  `jobs.instrument_prices.schedule`. Nessuna riga (o una illeggibile) = default `times` 11:30 e
   23:30 ogni giorno, il comportamento di PERS-814. Nessuna migrazione.
 - **Ora**: quella dell'istanza (`instanceDefaults().timeZone`, Roma se non scelta), sia per il
   calcolo sia per anteprima e "prossima esecuzione" nel dialog.

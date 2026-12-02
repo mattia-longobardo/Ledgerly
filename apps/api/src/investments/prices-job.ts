@@ -23,7 +23,7 @@ import { pluginPriceSource } from "@ledgerly/plugin-host";
  * European and US sessions closed, so the day's close is read the same day; 11:30, a retry before
  * `investment-plans` at 12:00 prices the instalments.
  */
-const PRICES_SCHEDULE_KEY = "jobs.instrument-prices.schedule";
+const PRICES_SCHEDULE_KEY = "jobs.instrument_prices.schedule";
 export const DEFAULT_PRICES_SCHEDULE: SyncSchedule = {
   rules: [{ kind: "times", times: ["11:30", "23:30"], days: { kind: "every" } }],
 };

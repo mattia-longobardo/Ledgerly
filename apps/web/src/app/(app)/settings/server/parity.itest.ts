@@ -139,3 +139,25 @@ describe("Admin › Server, old page = new screen", () => {
     }).toEqual(page);
   });
 });
+
+// PERS-822: the first save answered 500, its key refused by `app_settings_key_ck`.
+describe("Admin › Server, the times of the prices job", () => {
+  it("saves new times, which the list of the jobs then answers", async () => {
+    const { cookie } = await admin();
+    const rules = [{ kind: "times", times: ["07:05", "11:30"], days: { kind: "every" } }];
+    const response = await api.fetch(
+      new Request(`${origin()}/api/v1/server/jobs/instrument-prices/schedule`, {
+        method: "PUT",
+        headers: { cookie, "content-type": "application/json" },
+        body: JSON.stringify({ rules }),
+      }),
+    );
+    expect(response.status).toBe(204);
+    const { jobs } = await read("/server/jobs", cookie);
+    expect(jobs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "instrument-prices", schedule: expect.objectContaining({ rules }) }),
+      ]),
+    );
+  });
+});
