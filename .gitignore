@@ -21,6 +21,8 @@ coverage/
 test-results/
 playwright-report/
 tests/e2e/.state/
+# What Playwright leaves in any output folder it is given (`--output`).
+.last-run.json
 
 # Tooling
 graphify-out/
