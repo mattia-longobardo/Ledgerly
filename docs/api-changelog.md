@@ -4,6 +4,15 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · The times of the prices job (additive)
+
+- Added to each job of `GET /server/jobs`: `schedule`, the rules of a job an admin sets, with
+  `timeZone` (the instance's) and `next` (the next run, null with no rule left); null for every job on
+  a fixed tier. Today only `instrument-prices` has one; with nothing saved it answers 11:30 and 23:30.
+- Added `PUT /server/jobs/{name}/schedule` (`204`; `400` `invalid` with `reason` `schedule`; `404`
+  for a job without rules) and `POST /server/jobs/{name}/schedule/preview` (the next runs and the
+  problems, as `POST /connections/{id}/schedule/preview`). Scope `admin`.
+
 ## Unreleased · A pension fund's voluntary contributions are its account's movements
 
 - `POST /funds/{id}/operations` with `kind` `voluntary`: now `409` `conflict`, `reason` `not_editable`.

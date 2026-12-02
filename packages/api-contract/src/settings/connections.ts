@@ -6,8 +6,8 @@
 // back. A refusal answers `conflict` or `invalid` with the provider's code in `reason`.
 import { z } from "zod";
 import { defineRoute } from "../route";
-import { civilDate, id, instant } from "../primitives";
-import { SCHEDULE_PREVIEW_COUNT, syncScheduleSchema, timeOfDay } from "./schedule";
+import { id, instant } from "../primitives";
+import { SCHEDULE_PREVIEW_COUNT, scheduleProblem, syncScheduleSchema, timeOfDay } from "./schedule";
 import { byId, CONNECTION_ERRORS, CONNECTION_ID } from "./shared";
 
 const days = z.discriminatedUnion("kind", [
@@ -320,23 +320,6 @@ export const setSchedule = defineRoute({
     body: { rules: [{ kind: "times", times: ["07:30"], days: { kind: "every" } }] },
   },
 });
-
-/** What is wrong with a schedule: the same codes the editor showed when the browser computed them. */
-const scheduleProblem = z.discriminatedUnion("code", [
-  /** Two passes closer than the minimum gap: the first pair met, on the wall clock of `day`. */
-  z.object({ code: z.literal("tooFrequent"), day: civilDate(), first: timeOfDay, second: timeOfDay }),
-  /** The rule at index `rule` never runs (a cron that names 31 February). */
-  z.object({ code: z.literal("neverRuns"), rule: z.number().int().min(0) }),
-  /** The rule at index `rule` is not one the server accepts (a cron field out of range). */
-  z.object({ code: z.literal("invalidRule"), rule: z.number().int().min(0) }),
-  /** More passes in one day than a bank's connection allows (`MAX_BANK_SYNCS_PER_DAY`): the first such day. */
-  z.object({
-    code: z.literal("tooMany"),
-    day: civilDate(),
-    count: z.number().int().min(1),
-    max: z.number().int().min(1),
-  }),
-]);
 
 export const previewSchedule = defineRoute({
   id: "preview_schedule",

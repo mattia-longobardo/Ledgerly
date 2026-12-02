@@ -21,6 +21,9 @@ import {
   testLlmFallback,
   testOidc,
 } from "@ledgerly/domain/platform/settings";
+import { SCHEDULE_PREVIEW_COUNT } from "@ledgerly/api-contract";
+import { previewSchedule } from "@ledgerly/domain/platform/integrations";
+import { pricesScheduleView, pricesTimeZone, savePricesSchedule } from "../investments/prices-job";
 import { type ApiEnv, ApiRefusal, type Guard, serve } from "../serve";
 
 const { server } = SETTINGS;
@@ -122,6 +125,28 @@ async function diagnostics(ctx: Ctx) {
   return { plugins: plugins.map((plugin) => ({ ...plugin, at: instant(plugin.at) })) };
 }
 
+/** The one job whose times an admin sets (PERS-822); every other job runs on its fixed tier. */
+const SCHEDULED_JOB = "instrument-prices";
+
+function scheduledJob(name: string): void {
+  if (name !== SCHEDULED_JOB) throw new ApiRefusal("not_found");
+}
+
+function serveJobSchedules(app: Hono<ApiEnv>, guard: Guard): void {
+  serve(app, guard, server.setJobSchedule, async ({ ctx, params, body }) => {
+    scheduledJob(params.name);
+    const saved = await savePricesSchedule(ctx, body.rules);
+    if (!saved.ok) throw new ApiRefusal("invalid", "schedule");
+  });
+  serve(app, guard, server.previewJobSchedule, async ({ params, body }) => {
+    scheduledJob(params.name);
+    const preview = previewSchedule(body.rules, await pricesTimeZone(), new Date(), {
+      count: SCHEDULE_PREVIEW_COUNT,
+    });
+    return { next: preview.next.map((slotAt) => slotAt.toISOString()), problems: preview.problems };
+  });
+}
+
 function serveMaintenance(app: Hono<ApiEnv>, guard: Guard, cases: ServerCases): void {
   serve(app, guard, server.getDiagnostics, ({ ctx }) => diagnostics(ctx));
   serve(app, guard, server.backUpNow, async ({ ctx }) => {
@@ -130,16 +155,23 @@ function serveMaintenance(app: Hono<ApiEnv>, guard: Guard, cases: ServerCases): 
       throw new ApiRefusal(answer.error === "forbidden" ? "forbidden" : "conflict", answer.error);
     return { size: answer.size };
   });
-  serve(app, guard, server.listJobs, async ({ ctx }) => ({
-    jobs: (await cases.jobs(ctx)).map((job) => ({
-      ...job,
-      lastRun: job.lastRun && {
-        ...job.lastRun,
-        startedAt: job.lastRun.startedAt.toISOString(),
-        finishedAt: instant(job.lastRun.finishedAt),
-      },
-    })),
-  }));
+  serve(app, guard, server.listJobs, async ({ ctx }) => {
+    const [jobs, prices] = await Promise.all([cases.jobs(ctx), pricesScheduleView()]);
+    return {
+      jobs: jobs.map((job) => ({
+        ...job,
+        lastRun: job.lastRun && {
+          ...job.lastRun,
+          startedAt: job.lastRun.startedAt.toISOString(),
+          finishedAt: instant(job.lastRun.finishedAt),
+        },
+        schedule:
+          job.name === SCHEDULED_JOB
+            ? { rules: prices.schedule.rules, timeZone: prices.timeZone, next: instant(prices.next) }
+            : null,
+      })),
+    };
+  });
   serve(app, guard, server.runJob, async ({ params }) => {
     if (!(await cases.runJob(params.name))) throw new ApiRefusal("not_found");
   });
@@ -148,5 +180,6 @@ function serveMaintenance(app: Hono<ApiEnv>, guard: Guard, cases: ServerCases): 
 export function serveServer(app: Hono<ApiEnv>, guard: Guard, cases: ServerCases): readonly RouteContract[] {
   serveSettings(app, guard, cases);
   serveMaintenance(app, guard, cases);
+  serveJobSchedules(app, guard);
   return Object.values(server);
 }

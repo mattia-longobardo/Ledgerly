@@ -15,7 +15,7 @@ import { integrationsSyncJob } from "@/platform/integrations/jobs";
 import { monthlySummaryJob } from "@/platform/reports/jobs";
 import { documentsSweepJob } from "./documents-sweep";
 import { housekeepingJob } from "./housekeeping";
-import type { JobDetail } from "@ledgerly/domain/platform/jobs";
+import { type JobDetail, lastStartedAt } from "@ledgerly/domain/platform/jobs";
 
 /**
  * When a job runs. `manual` is the odd one out: the scheduler never starts that tier, so such a job only
@@ -56,9 +56,9 @@ export function runsIn(job: JobDefinition, tier: Tier): boolean {
  * gave until the worker (rewrite plan R1).
  */
 export const SCHEDULE: Record<ScheduledTier, { minute?: number; hour?: number; dayOfMonth?: number }> = {
-  // Every minute: the connections due by their owner's schedule (docs/scheduler.md).
+  // Every minute: the connections due by their owner's schedule, and the prices at their times (docs/scheduler.md).
   minute: {},
-  // What goes by the date or by a stuck document, not by the movements; the closes of the markets.
+  // What goes by the date or by a stuck document, not by the movements.
   hourly: { minute: 30 },
   daily: { hour: 12, minute: 0 },
   monthly: { dayOfMonth: 1, hour: 0, minute: 5 },
@@ -91,12 +91,13 @@ export const JOBS: readonly JobDefinition[] = [
   holidaysRefreshJob,
   // The ECB exchange rates of the day, and on its first run the history (investments.md §1.8).
   fxRatesRefreshJob,
-  // The closes of the markets of the manual portfolios (R5d): hourly, read at 23:30 once the sessions
-  // closed and again at 11:30, before the instalments (PERS-814). Daily at 12:00 it always missed the day.
+  // The closes of the markets of the manual portfolios (R5d), at the times an admin sets in Admin ›
+  // Server (PERS-822; default 11:30 and 23:30, PERS-814): asked every minute, it runs only at a slot.
   {
     name: "instrument-prices",
-    tier: "hourly",
-    hasWork: () => instrumentPricesDue(),
+    tier: "minute",
+    // `hourly`: the runs before PERS-822, so a deploy right after a slot does not read it twice.
+    hasWork: () => instrumentPricesDue(() => lastStartedAt("instrument-prices", ["minute", "hourly"])),
     run: () => refreshInstrumentPrices(),
   },
   // The instalments of the purchase plans (R5d), priced at the closes read at 11:30.

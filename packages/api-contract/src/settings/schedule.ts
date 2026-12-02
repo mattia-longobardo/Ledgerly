@@ -4,6 +4,7 @@
 // One source: the domain imports these limits and derives its schema from `syncRuleSchema`, adding
 // the order of the lists and the check of a cron's values (`@ledgerly/domain/platform/integrations`).
 import { z } from "zod";
+import { civilDate } from "../primitives";
 
 /** The shortest gap between two passes of one connection, over all its rules together. */
 export const MIN_SYNC_GAP_MINUTES = 15;
@@ -67,3 +68,20 @@ export const syncRuleSchema = z.union([
 
 /** A schedule a client may send: the shape and the limits. `rules: []` is «only by hand». */
 export const syncScheduleSchema = z.object({ rules: z.array(syncRuleSchema).max(MAX_RULES) });
+
+/** What is wrong with a schedule: the same codes the editor showed when the browser computed them. */
+export const scheduleProblem = z.discriminatedUnion("code", [
+  /** Two passes closer than the minimum gap: the first pair met, on the wall clock of `day`. */
+  z.object({ code: z.literal("tooFrequent"), day: civilDate(), first: timeOfDay, second: timeOfDay }),
+  /** The rule at index `rule` never runs (a cron that names 31 February). */
+  z.object({ code: z.literal("neverRuns"), rule: z.number().int().min(0) }),
+  /** The rule at index `rule` is not one the server accepts (a cron field out of range). */
+  z.object({ code: z.literal("invalidRule"), rule: z.number().int().min(0) }),
+  /** More passes in one day than a bank's connection allows (`MAX_BANK_SYNCS_PER_DAY`): the first such day. */
+  z.object({
+    code: z.literal("tooMany"),
+    day: civilDate(),
+    count: z.number().int().min(1),
+    max: z.number().int().min(1),
+  }),
+]);

@@ -32,7 +32,7 @@ describe("JOBS", () => {
       ["documents-sweep", "hourly"],
       ["holidays-refresh", "daily"],
       ["fx-rates-refresh", "daily"],
-      ["instrument-prices", "hourly"],
+      ["instrument-prices", "minute"],
       ["investment-plans", "daily"],
       ["database-backup", "daily"],
       ["monthly-summary", "monthly"],
@@ -50,13 +50,16 @@ describe("JOBS", () => {
     }
   });
 
-  it("leaves in the hourly tier only what goes by the date, a stuck document or the markets' closes, at :30", () => {
+  it("leaves in the hourly tier only what goes by the date or a stuck document, at :30", () => {
     expect(JOBS.filter((job) => runsIn(job, "hourly")).map((job) => job.name)).toEqual([
       "interests-accrual",
       "documents-sweep",
+    ]);
+    // `instrument-prices` at the minutes of its rules (PERS-822): `hasWork` says when.
+    expect(JOBS.filter((job) => runsIn(job, "minute")).map((job) => job.name)).toEqual([
+      "integrations-sync",
       "instrument-prices",
     ]);
-    expect(JOBS.filter((job) => runsIn(job, "minute")).map((job) => job.name)).toEqual(["integrations-sync"]);
     expect(SCHEDULE.hourly).toEqual({ minute: 30 });
   });
 

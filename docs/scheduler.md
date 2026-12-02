@@ -80,7 +80,8 @@ dopo `after`.
 ## Scheduler
 
 - Nuovo tier **`minute`**: lo scheduler del worker lo mette in coda ogni minuto (fino a R1 era
-  `cron/crontab` con supercronic, secondo 0). Il tier contiene solo `integrations-sync`. Sostituisce
+  `cron/crontab` con supercronic, secondo 0). Il tier contiene `integrations-sync` e, da PERS-822,
+  `instrument-prices` (che parte solo ai suoi orari). Sostituisce
   il tier `quarter`, che resta ammesso in `job_runs.tier` solo per le righe storiche.
 - `JobDefinition.hasWork()`: prima di prendere il lock il tick chiede se c'è una connessione
   dovuta (`anyConnectionDue`, una lettura sull'indice `next_sync_at`). Se no, nessun lock e nessuna
@@ -137,7 +138,7 @@ fisso. Il tick `hourly` si sposta da `:07` a `:30` e tiene solo i job che non se
 | `funds-deposits` | dopo la sync | legge solo i movimenti |
 | `interests-accrual` | `hourly`, solo se una regola è dovuta (`hasWork`) | ogni regola matura alla sua ora sul saldo chiuso di ieri, con una sync Wallet propria |
 | `documents-sweep` | `hourly` | riprende i documenti bloccati, con il lettore del loro tipo; non dipende dai movimenti |
-| `instrument-prices` | `hourly`, solo alle 11:30 e alle 23:30 (`hasWork`, ora dell'istanza) | alle 23:30 le sedute UE e USA sono chiuse e la chiusura del giorno entra lo stesso giorno; alle 11:30 riprova prima di `investment-plans` (12:00). Una corsa `daily` alle 12:00 trovava la seduta del giorno aperta e la saltava |
+| `instrument-prices` | `minute`, agli orari delle sue regole (`hasWork`, ora dell'istanza); default 11:30 e 23:30 | alle 23:30 le sedute UE e USA sono chiuse e la chiusura del giorno entra lo stesso giorno; alle 11:30 riprova prima di `investment-plans` (12:00). Una corsa `daily` alle 12:00 trovava la seduta del giorno aperta e la saltava. Orari impostabili da Admin › Server (sotto) |
 
 `runAfterSync` (`src/platform/jobs/after-sync.ts`) parte una volta alla fine di ogni dispatch di
 `integrations-sync`, dopo "Sync now" e dopo la sync di `interests-accrual`. Un job è **indietro**
@@ -166,6 +167,31 @@ una sincronizzazione".
 `docker tag ledgerly-cron:pre-sync-dependents ledgerly-cron:latest`, poi
 `docker compose up -d --no-build ledgerly ledgerly-cron`. Le due immagini vanno insieme. Non c'è
 migrazione, e il dump `backups/ledgerly/pre-sync-dependents.dump` serve solo per un danno ai dati.
+
+## Orari di `instrument-prices`
+
+PERS-822 (02/12/2026). Gli orari del job dei prezzi si impostano da **Admin › Server › Job
+pianificati**, nella colonna "Esecuzione" della riga del job, con lo stesso `ScheduleControl` delle
+connessioni. Scelta: la tabella dei job è già il posto dove l'admin vede e avvia i job dell'istanza;
+Investments è per persona, il job è uno per tutta l'istanza.
+
+- **Dato**: le stesse regole `{rules: Rule[]}` delle connessioni, in `app_settings` con chiave
+  `jobs.instrument-prices.schedule`. Nessuna riga (o una illeggibile) = default `times` 11:30 e
+  23:30 ogni giorno, il comportamento di PERS-814. Nessuna migrazione.
+- **Ora**: quella dell'istanza (`instanceDefaults().timeZone`, Roma se non scelta), sia per il
+  calcolo sia per anteprima e "prossima esecuzione" nel dialog.
+- **Validazione**: la stessa di `previewSchedule` (regola invalida, `neverRuns`, `tooFrequent` sotto
+  i 15 minuti). Nessun limite giornaliero. "Solo manuale" (`rules: []`) è ammesso: il job parte
+  solo da "Esegui adesso" e da un mercato nuovo in un portafoglio.
+- **Esecuzione**: il job è nel tier `minute`. `hasWork` (`instrumentPricesDue`) cerca uno slot
+  delle regole negli ultimi 15 minuti (estremo sinistro escluso) e lo dà dovuto se nessuna corsa
+  `minute` o `hourly` è partita dopo lo slot. Così un tick che aspetta in coda dietro una sync lunga
+  non perde lo slot, e lo slot parte una volta sola. Dopo un fermo più lungo di 15 minuti lo slot
+  non si recupera, come con cron. Il gap minimo di 15 minuti lascia al massimo uno slot nella
+  finestra. La riga `hourly` conta per il rilascio: un deploy subito dopo le 11:30 non rilegge.
+- **API**: `GET /server/jobs` dà `schedule` (regole, zona, prossima esecuzione) per questo job e
+  `null` per gli altri; `PUT /server/jobs/{name}/schedule` e `POST
+  /server/jobs/{name}/schedule/preview` (admin), `404` per un job senza regole.
 
 ## Interfaccia
 

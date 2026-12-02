@@ -9,6 +9,7 @@ import { Badge } from "@ledgerly/ui/badge";
 import { Button } from "@ledgerly/ui/button";
 import { notify } from "@ledgerly/ui/toast";
 import { runJobAction } from "./calls";
+import { JobSchedule, type JobScheduleView } from "./job-schedule";
 
 interface JobRow {
   name: string;
@@ -17,6 +18,8 @@ interface JobRow {
   lastRun: string | null;
   status: "running" | "success" | "failed" | "skipped" | null;
   error: string | null;
+  /** The rules an admin sets, for a job that has them (PERS-822); null on a fixed tier. */
+  schedule: JobScheduleView | null;
 }
 
 const TONE = { running: "accent", success: "pos", failed: "neg", skipped: "neutral" } as const;
@@ -70,7 +73,8 @@ export function JobsCard({ jobs }: { jobs: JobRow[] }) {
           {
             key: "tier",
             header: t("columns.tier"),
-            cell: (job) => t(`tiers.${job.tier}`),
+            cell: (job) =>
+              job.schedule ? <JobSchedule name={job.name} view={job.schedule} /> : t(`tiers.${job.tier}`),
             muted: true,
             className: "text-sm",
             card: "labelled",

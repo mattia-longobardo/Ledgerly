@@ -136,6 +136,14 @@ function JobsSection({ prefs }: { prefs: Preferences }) {
               lastRun: job.lastRun ? formatInstant(new Date(job.lastRun.startedAt), prefs) : null,
               status: job.lastRun?.status ?? null,
               error: job.lastRun?.error ?? null,
+              schedule: job.schedule && {
+                schedule: { rules: job.schedule.rules },
+                timeZone: job.schedule.timeZone,
+                // On the instance's clock, as the rules: the dialog shows the same zone.
+                next: job.schedule.next
+                  ? formatInstant(new Date(job.schedule.next), { ...prefs, timeZone: job.schedule.timeZone })
+                  : null,
+              },
             }))}
           />
         )}

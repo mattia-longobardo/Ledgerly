@@ -14,7 +14,13 @@ export {
   pluginProvider,
 } from "./rules";
 export type { SyncKind } from "./rules";
-export { DEFAULT_SYNC_SCHEDULE, previewSchedule } from "./schedule";
+export {
+  DEFAULT_SYNC_SCHEDULE,
+  nextSyncAt,
+  nextSyncTimes,
+  previewSchedule,
+  syncScheduleSchema,
+} from "./schedule";
 export type { SyncSchedule } from "./schedule";
 export {
   IntegrationError,

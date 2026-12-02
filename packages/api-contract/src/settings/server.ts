@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { defineRoute } from "../route";
 import { instant } from "../primitives";
+import { syncScheduleSchema } from "./schedule";
 
 /** The AI services Ledgerly can read a document with: one today (spec D18). */
 const AI_PROVIDERS = ["openai"] as const;
@@ -361,6 +362,15 @@ const job = z.object({
       error: z.string().nullable(),
     })
     .nullable(),
+  /** The rules an admin can change, on the instance's clock; null for a job on a fixed tier. */
+  schedule: z
+    .object({
+      rules: syncScheduleSchema.shape.rules,
+      timeZone: z.string(),
+      /** The next run by the rules; null when none is left («only by hand»). */
+      next: instant().nullable(),
+    })
+    .nullable(),
 });
 
 export const listJobs = defineRoute({
@@ -385,6 +395,7 @@ export const listJobs = defineRoute({
             status: "success",
             error: null,
           },
+          schedule: null,
         },
       ],
     },
@@ -405,3 +416,6 @@ export const runJob = defineRoute({
   errors: ["not_found"],
   example: { params: { name: "fx-rates" } },
 });
+
+// The schedule of a job an admin sets (PERS-822): its own file, under the same `server` routes.
+export { previewJobSchedule, setJobSchedule } from "./server-jobs";
