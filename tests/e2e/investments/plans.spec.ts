@@ -367,10 +367,12 @@ test("archives a plan, shows it again, restores it, and deletes only a plan with
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
   await expect(planCard(page).getByRole("heading", { name: "Con addebito" })).toBeVisible();
 
-  await command("Senza prezzo", "Delete plan");
+  // «Senza cassa» only has a proposal, refused for its cash: nothing confirmed, so it goes.
+  await openPlans(page, "Senza liquidità");
+  await command("Senza cassa", "Delete plan");
   await page.getByRole("dialog").getByRole("button", { name: "Delete plan" }).click();
   await expect(page.getByText("Plan deleted")).toBeVisible();
-  await expect(planCard(page).getByRole("heading", { name: "Senza prezzo" })).toHaveCount(0);
+  await expect(page.getByText("No purchase plan yet")).toBeVisible();
 });
 
 // Screens of the redesign (plans UX §3, direction A) on the screen-check user, which no test writes:
