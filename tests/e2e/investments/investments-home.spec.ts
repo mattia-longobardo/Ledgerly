@@ -21,7 +21,8 @@ async function rowsTotal(page: Page): Promise<bigint> {
 test("the period drives the hero, the parts, the chart and the rows, which add up to the hero", async ({
   page,
 }) => {
-  await page.goto("/investments");
+  // «Stocks and crypto»: the hero of the services alone, which their rows add up to («All» adds the funds).
+  await page.goto("/investments?group=stocks_crypto");
   const year = page.getByRole("group", { name: "Date range" });
   await expect(year.getByRole("link", { name: "Year to date" })).toHaveAttribute("aria-current", "true");
   await expect(page.locator('[data-testid="period-text"] summary')).toHaveText(/ · year to date$/);
@@ -34,7 +35,7 @@ test("the period drives the hero, the parts, the chart and the rows, which add u
 
   // January of last year, before any of the seeded data: every number of the page moves with the period, and
   // a P&L that cannot be measured says so — never a zero.
-  await page.goto(`/investments?from=${LAST_YEAR}-01-01&to=${LAST_YEAR}-01-31`);
+  await page.goto(`/investments?group=stocks_crypto&from=${LAST_YEAR}-01-01&to=${LAST_YEAR}-01-31`);
   // The days the picker wrote win over the presets: none of them is the current one.
   await expect(year.locator('a[aria-current="true"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="period-text"] summary')).toHaveText(`January ${LAST_YEAR}`);
@@ -164,8 +165,9 @@ test("a service is highlighted in the chart from the keyboard, apart from the li
 test("PERS-145: the home's hero is the sum of the service pages, in the year running and the one before, with no estimate and no Other", async ({
   page,
 }) => {
-  for (const back of ["", "?off=1"]) {
-    await page.goto(`/investments${back}`);
+  // «Stocks and crypto»: «All» adds the pension funds to the hero (PERS-827).
+  for (const back of ["", "&off=1"]) {
+    await page.goto(`/investments?group=stocks_crypto${back}`);
     const heroCents = await hero(page).getAttribute("data-cents");
     const links = await page
       .getByTestId("service-row")
