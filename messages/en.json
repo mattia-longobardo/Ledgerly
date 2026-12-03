@@ -579,7 +579,7 @@
     },
     "jobs": {
       "title": "Scheduled jobs",
-      "description": "What the cron sidecar runs, and when it last ran. “Run now” takes the job's lock, so a job already running is skipped rather than started twice.",
+      "description": "What runs on a schedule, and when it last ran. “Run now” takes the job's lock, so a job already running is skipped rather than started twice.",
       "columns": {
         "job": "Job",
         "tier": "Runs",
@@ -4427,10 +4427,10 @@
       "updateValue": "Update value",
       "addAdjustment": "Add adjustment",
       "reconcile": "Reconcile",
-      "value": "Value",
+      "value": "Update value",
       "sell": "Sell",
-      "close": "Close",
-      "edit": "Edit",
+      "close": "Close position",
+      "edit": "Edit operation",
       "delete": "Delete",
       "holdingMenu": "Actions for {name}",
       "operationMenu": "Actions for the operation of {date}",
@@ -4548,7 +4548,7 @@
         "managed": "already a service",
         "synced": "read by Wallet"
       },
-      "submit": "Add",
+      "submit": "Add account",
       "newAccount": "New account",
       "name": "Name",
       "currency": "Currency",
@@ -4710,7 +4710,7 @@
       "fee": "Fee",
       "fxRate": "Exchange rate",
       "fxHint": "{account} per 1 {asset}. Empty: the ECB rate of the day.",
-      "submit": "Add",
+      "submit": "Add asset",
       "theProvider": "The source",
       "choose": "Choose an asset",
       "chooseProduct": "Choose a product",
@@ -4761,9 +4761,9 @@
       "noCandidates": "No transaction of the same amount within 3 days"
     },
     "holdingForm": {
-      "valuation": "Value · {name}",
+      "valuation": "Update value · {name}",
       "sell": "Sell · {name}",
-      "close": "Close · {name}",
+      "close": "Close position · {name}",
       "valuationDescription": "The new price from this date, or the new value of a position kept by value.",
       "sellDescription": "Part of the position sold: the proceeds go to cash.",
       "closeDescription": "The whole position sold: it is worth zero from this date and the proceeds go to cash.",
@@ -4791,6 +4791,8 @@
     "confirm": {
       "deleteTitle": "Delete this operation?",
       "deleteDescription": "{kind} of {date}, {amount}. The value is rewritten from that day; the operation stays in the revisions.",
+      "unlinkTitle": "Unlink this transfer?",
+      "unlinkDescription": "{transfer}. Both legs become a plain deposit and withdrawal again.",
       "zeroTitle": "Was the account emptied?",
       "zeroDescription": "The reading of {date} counts as zero from that day.",
       "disconnectTitle": "Disconnect {name}?",
@@ -5154,7 +5156,6 @@
       "fees": "Fees",
       "feesNote": "every fee of the period, trades included",
       "chips": "Type of activity",
-      "chip": "{label} · {count}",
       "families": {
         "all": "All",
         "trades": "Buys and sells",
@@ -5166,7 +5167,6 @@
         "withdrawal": "Withdrawal"
       },
       "search": "Search asset or description",
-      "searchSubmit": "Search",
       "clear": "Clear",
       "asset": "Only {name}",
       "assetAll": "Show every asset",
@@ -5226,11 +5226,13 @@
       },
       "corrections": {
         "title": "Manual corrections",
+        "description": "The days on which you corrected the value the service gave.",
         "empty": "No correction. A correction changes the value of a stretch of days when the service gets it wrong (e.g. a missing balance): add it from the ⋯ menu at the top.",
         "until": "until {date}"
       },
       "key": {
         "title": "API key",
+        "description": "The key Ledgerly reads the service with, its checks and when it syncs.",
         "permissions": "Permissions",
         "ip": "IP restriction",
         "ipOn": "Active",
@@ -5239,6 +5241,7 @@
         "schedule": "Sync"
       },
       "settings": {
+        "description": "How Ledgerly keeps the service and its link.",
         "keeps": "What Ledgerly keeps",
         "modes": {
           "assets": "Positions (one row per asset)",
@@ -5426,10 +5429,13 @@
       "priceAuto": "Automatic price",
       "priceManual": "Manual price",
       "priceOn": "{mode} · {date}",
-      "priceSwitch": "Automatic price · {name}",
+      "priceToAuto": "Use the automatic price",
+      "priceToManual": "Type the price by hand",
       "priceSaved": "Price mode of {name} saved",
       "stale": "To update",
       "editTitle": "Edit operation · {name}",
+      "submit": "Record operation",
+      "editSubmit": "Save operation",
       "currentInstrument": "Now: {name} ({mic}). Search to change it.",
       "readFailed": "Couldn't read the operation."
     },
@@ -5483,7 +5489,7 @@
         "day": "Daily"
       },
       "actions": "Commands of {name}",
-      "edit": "Edit",
+      "edit": "Edit plan",
       "pause": "Pause",
       "resume": "Start again",
       "end": "End plan",
@@ -5536,7 +5542,7 @@
         "editTitle": "Edit {name}",
         "newDescription": "Each execution buys whole shares at the first close on or after its date, split by percentage. A plan never records a deposit.",
         "editDescription": "The changes count from the next execution: an open proposal stays as it is.",
-        "create": "Create",
+        "create": "Create plan",
         "save": "Save",
         "cancel": "Cancel",
         "name": "Name",

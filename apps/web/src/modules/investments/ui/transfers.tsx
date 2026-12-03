@@ -1,12 +1,12 @@
 "use client";
 
-// Transfers between the person's services (§2.4): link a proposed pair, or unlink a linked leg.
+// Transfers between the person's services (§2.4): link a proposed pair, or unlink a linked leg (asked first).
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { Button } from "@ledgerly/ui/button";
 import { useRouter } from "@ledgerly/ui/router";
 import { linkTransfer, unlinkTransfer, type ActionResult } from "../calls";
-import { useOutcome } from "./dialog-kit";
+import { ConfirmAction, useOutcome } from "./dialog-kit";
 
 function useTransferAction() {
   const text = useTranslations("investments");
@@ -50,26 +50,34 @@ export function LinkTransferButton({
   );
 }
 
-/** "Unlink transfer" on a linked leg: both legs are plain deposits and withdrawals again. */
-export function UnlinkTransferButton({
+/** "Unlink transfer", asked first: both legs are plain deposits and withdrawals again. */
+export function UnlinkTransferDialog({
   accountId,
   eventId,
   label,
+  onClose,
 }: {
   accountId: string;
   eventId: string;
+  /** Which transfer, in words. */
   label: string;
+  onClose: () => void;
 }) {
-  const { pending, run, text } = useTransferAction();
+  const text = useTranslations("investments");
+  const outcome = useOutcome();
+  const router = useRouter();
   return (
-    <Button
-      size="xs"
-      variant="ghost"
-      disabled={pending}
-      aria-label={`${text("actions.unlinkTransfer")}: ${label}`}
-      onClick={() => run(() => unlinkTransfer(accountId, eventId), text("toasts.transferUnlinked"))}
-    >
-      {text("actions.unlinkTransfer")}
-    </Button>
+    <ConfirmAction
+      onClose={onClose}
+      title={text("confirm.unlinkTitle")}
+      description={text("confirm.unlinkDescription", { transfer: label })}
+      confirm={text("actions.unlinkTransfer")}
+      onConfirm={async () => {
+        const result = await unlinkTransfer(accountId, eventId);
+        outcome(result, text("toasts.transferUnlinked"));
+        router.refresh();
+        return result.ok;
+      }}
+    />
   );
 }

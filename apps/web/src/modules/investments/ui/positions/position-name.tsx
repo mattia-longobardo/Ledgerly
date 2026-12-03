@@ -36,7 +36,7 @@ export function PositionName({
       >
         <span className="truncate">{asset?.name ?? text("positions.unknownAsset")}</span>
       </Link>
-      <span className="text-xs text-muted">
+      <span className="text-sm text-muted">
         {[
           asset?.symbol,
           asset ? text(`classes.${asset.class}`) : null,

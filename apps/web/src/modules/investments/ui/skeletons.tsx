@@ -1,13 +1,12 @@
-// The shapes of the Investments screens while their code and their data are read.
+// The shapes of the Investments screens' content while their code and their data are read: the page
+// around them is drawn already (its top bar and breadcrumb).
 import { Card } from "@ledgerly/ui/card";
 import { Skeleton } from "@ledgerly/ui/skeleton";
-
-const FRAME = "@container mx-auto flex w-full max-w-[1920px] flex-col gap-4 p-6 max-md:p-4";
 
 /** The home: the period, the hero, the parts, the chart. */
 export function HomeSkeleton() {
   return (
-    <main data-testid="investments-loading" className={FRAME}>
+    <div data-testid="investments-loading" className="flex flex-col gap-4">
       <Skeleton className="h-7 w-72 max-w-full" />
       <Skeleton className="h-16 w-80 max-w-full" />
       <div className="grid grid-cols-2 gap-4 @4xl:grid-cols-4">
@@ -20,20 +19,20 @@ export function HomeSkeleton() {
       <Card>
         <Skeleton className="h-52 w-full" />
       </Card>
-    </main>
+    </div>
   );
 }
 
 /** A service: its header, its tabs, its first card. */
 export function ServiceSkeleton() {
   return (
-    <main data-testid="investments-loading" className={FRAME}>
+    <div data-testid="investments-loading" className="flex flex-col gap-4">
       <Skeleton className="h-5 w-56 max-w-full" />
       <Skeleton className="h-8 w-72 max-w-full" />
       <Skeleton className="h-9 w-96 max-w-full" />
       <Card>
         <Skeleton className="h-52 w-full" />
       </Card>
-    </main>
+    </div>
   );
 }

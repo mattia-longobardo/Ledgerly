@@ -6,11 +6,10 @@
 // field of `total` and `groups` of `GET /investments/home`: the screen adds nothing up.
 import { useTranslations } from "next-intl";
 import { Card, CardHeader } from "@ledgerly/ui/card";
-import { cn } from "@ledgerly/ui/cn";
 import { KpiTile } from "@ledgerly/ui/kpi-tile";
+import { LinkTabs } from "@ledgerly/ui/link-controls";
 import { Link } from "@ledgerly/ui/router";
 import { toneOfSign } from "@ledgerly/ui/tone";
-import { withParams } from "@ledgerly/ui/url";
 import { centsOf } from "../present";
 import { chipKpis, CHIPS, type HomeContext } from "./home-view";
 
@@ -22,26 +21,16 @@ type Kpis = HomeContext["home"]["total"];
 function Chips({ context }: { context: HomeContext }) {
   const text = useTranslations("investments.portfolio");
   const { chip, section, kept } = context;
+  // «All» is no parameter: an empty value drops `group` from the address.
   return (
-    <nav aria-label={text("chips")} className="flex flex-wrap gap-2">
-      {CHIPS.map((one) => (
-        <Link
-          key={one}
-          href={withParams(
-            "/investments",
-            { ...section.params, ...kept },
-            { group: one === "all" ? undefined : one },
-          )}
-          aria-current={one === chip ? "page" : undefined}
-          className={cn(
-            "focus-ring inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium",
-            one === chip ? "border-fg bg-fg text-card" : "border-border text-muted hover:text-fg",
-          )}
-        >
-          {text(`groups.${one}`)}
-        </Link>
-      ))}
-    </nav>
+    <LinkTabs
+      label={text("chips")}
+      path="/investments"
+      params={{ ...section.params, ...kept }}
+      name="group"
+      current={chip === "all" ? "" : chip}
+      options={CHIPS.map((one) => ({ value: one === "all" ? "" : one, label: text(`groups.${one}`) }))}
+    />
   );
 }
 

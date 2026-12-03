@@ -2,52 +2,37 @@
 
 // The filters of a service's Activity (§3.5): a chip per family with its count, the search, and the
 // asset the address names. Links: the back button walks them.
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { Badge } from "@ledgerly/ui/badge";
-import { Button } from "@ledgerly/ui/button";
-import { cn } from "@ledgerly/ui/cn";
+import { IconButton } from "@ledgerly/ui/button";
 import { Input } from "@ledgerly/ui/input";
+import { LinkTabs } from "@ledgerly/ui/link-controls";
 import { Link } from "@ledgerly/ui/router";
 import type { ServicePage } from "../service/service-view";
 import { activityHref, currentOf, type Events, FAMILIES, type Filters } from "./activity-view";
 
-function FamilyChips({
-  events,
-  filters,
-  href,
-}: {
-  events: Events;
-  filters: Filters;
-  href: ReturnType<typeof activityHref>;
-}) {
+function FamilyChips({ page, events, filters }: { page: ServicePage; events: Events; filters: Filters }) {
   const text = useTranslations("investments");
   const chips = [
     "all" as const,
     ...FAMILIES.filter((key) => events.counts[key] > 0 || key === filters.family),
   ];
+  // «All» is no parameter: an empty value drops `type`; a chip starts on the first page.
   return (
-    <nav aria-label={text("activityTab.chips")} className="flex flex-wrap gap-1.5">
-      {chips.map((key) => {
-        const active = (filters.family ?? "all") === key;
-        return (
-          <Link
-            key={key}
-            href={href({ type: key === "all" ? undefined : key })}
-            aria-current={active ? "true" : undefined}
-            data-testid="activity-chip"
-            className={cn(
-              "focus-ring inline-flex min-h-7 items-center rounded-full border px-3 text-sm font-medium",
-              active ? "border-fg bg-fg text-bg" : "border-border text-muted hover:text-fg",
-            )}
-          >
-            {text("activityTab.chip", {
-              label: text(`activityTab.families.${key}`),
-              count: String(events.counts[key]),
-            })}
-          </Link>
-        );
-      })}
-    </nav>
+    <LinkTabs
+      label={text("activityTab.chips")}
+      path={`/investments/${page.id}/activity`}
+      params={{ ...currentOf(page, filters), p: undefined }}
+      name="type"
+      current={filters.family ?? ""}
+      options={chips.map((key) => ({
+        value: key === "all" ? "" : key,
+        label: text(`activityTab.families.${key}`),
+        count: events.counts[key],
+      }))}
+    />
   );
 }
 
@@ -68,9 +53,9 @@ function SearchForm({ page, filters }: { page: ServicePage; filters: Filters }) 
         placeholder={text("activityTab.search")}
         className="w-56 max-md:w-full"
       />
-      <Button type="submit" size="sm">
-        {text("activityTab.searchSubmit")}
-      </Button>
+      <IconButton label={text("activityTab.search")} type="submit" size={28} bordered>
+        <Search aria-hidden className="size-3.5" />
+      </IconButton>
     </form>
   );
 }
@@ -89,7 +74,7 @@ export function ActivityFilters({
   return (
     <div className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <FamilyChips events={events} filters={filters} href={href} />
+        <FamilyChips page={page} events={events} filters={filters} />
         <SearchForm page={page} filters={filters} />
       </div>
       {filters.asset !== null && (
@@ -120,12 +105,12 @@ export function ActivityPager({
   const text = useTranslations("investments");
   const href = activityHref(page, filters);
   const pageLink =
-    "focus-ring inline-grid size-7 place-items-center rounded-ctl border border-border bg-card hover:bg-hover";
-  const arrow = (target: number | null, label: string, sign: string) =>
+    "focus-ring inline-grid size-7 place-items-center rounded-ctl border border-border bg-card text-muted hover:bg-hover hover:text-fg";
+  const arrow = (target: number | null, label: string, sign: ReactNode) =>
     target === null ? (
-      <button type="button" disabled aria-label={label} className={cn(pageLink, "text-faint")}>
+      <IconButton label={label} disabled bordered className="text-faint hover:bg-card hover:text-faint">
         {sign}
-      </button>
+      </IconButton>
     ) : (
       <Link
         href={href({ p: target === 1 ? undefined : String(target) })}
@@ -146,8 +131,16 @@ export function ActivityPager({
         })}
       </span>
       <span className="flex items-center gap-1.5">
-        {arrow(events.page > 1 ? events.page - 1 : null, text("activityTab.previous"), "‹")}
-        {arrow(events.page < events.pages ? events.page + 1 : null, text("activityTab.next"), "›")}
+        {arrow(
+          events.page > 1 ? events.page - 1 : null,
+          text("activityTab.previous"),
+          <ChevronLeft aria-hidden className="size-3.5" />,
+        )}
+        {arrow(
+          events.page < events.pages ? events.page + 1 : null,
+          text("activityTab.next"),
+          <ChevronRight aria-hidden className="size-3.5" />,
+        )}
       </span>
     </div>
   );

@@ -8,8 +8,8 @@ import { useTranslations } from "next-intl";
 import { formatDate } from "@ledgerly/format/format";
 import { civilDateIn } from "@ledgerly/format/dates";
 import { Badge } from "@ledgerly/ui/badge";
-import { Card, CardHeader } from "@ledgerly/ui/card";
 import { cn } from "@ledgerly/ui/cn";
+import { SettingsSection } from "@ledgerly/ui/section";
 import { TONE_TEXT } from "@ledgerly/ui/tone";
 import { useProductLabel } from "../labels";
 import { instantText } from "../present";
@@ -235,31 +235,35 @@ export function ReceivedCard({
   const text = useTranslations("investments");
   const rows = useRows(page, connection, sync);
   return (
-    <Card padded={false} className="min-w-0" data-testid="received">
-      <CardHeader title={text("connection.received.title", { name: connection.name })} />
-      <p className="-mt-2 px-4 pb-2 text-sm text-muted">{text("connection.received.note")}</p>
-      <ul className="flex flex-col">
-        {rows.map((row) => {
-          const Icon = ICON[row.status];
-          return (
-            <li
-              key={row.key}
-              data-testid="received-row"
-              className="flex items-start gap-3 border-t border-border px-4 py-2.5 text-sm"
-            >
-              <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", ICON_TONE[row.status])} />
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-2 font-medium">
-                  {row.title}
-                  <Badge tone={TONE[row.status]}>{text(`connection.status.${row.status}`)}</Badge>
+    <div data-testid="received" className="min-w-0">
+      <SettingsSection
+        title={text("connection.received.title", { name: connection.name })}
+        description={text("connection.received.note")}
+        padded={false}
+      >
+        <ul className="flex flex-col">
+          {rows.map((row) => {
+            const Icon = ICON[row.status];
+            return (
+              <li
+                key={row.key}
+                data-testid="received-row"
+                className="flex items-start gap-3 border-t border-border px-4 py-2.5 text-sm first:border-t-0"
+              >
+                <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", ICON_TONE[row.status])} />
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="flex flex-wrap items-center gap-2 font-medium">
+                    {row.title}
+                    <Badge tone={TONE[row.status]}>{text(`connection.status.${row.status}`)}</Badge>
+                  </span>
+                  <span className="text-muted">{row.text}</span>
                 </span>
-                <span className="text-muted">{row.text}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <CoverageDetails page={page} connection={connection} sync={sync} />
-    </Card>
+              </li>
+            );
+          })}
+        </ul>
+        <CoverageDetails page={page} connection={connection} sync={sync} />
+      </SettingsSection>
+    </div>
   );
 }

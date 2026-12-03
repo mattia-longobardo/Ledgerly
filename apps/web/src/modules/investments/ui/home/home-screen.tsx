@@ -102,7 +102,6 @@ function HomeView({ context }: { context: HomeContext }) {
 }
 
 function HomeRead({ say, section }: { say: Say; section: SectionQuery }) {
-  const text = useTranslations("investments");
   const words = useTranslations("common.period");
   const query = useSearchParams();
   const view: ChartView = VIEWS.find((key) => key === query.get("view")) ?? "pnl";
@@ -112,37 +111,39 @@ function HomeRead({ say, section }: { say: Say; section: SectionQuery }) {
   const read = useLatest(useApi(investments.getInvestmentsHome, { query: { ...section.api, group: chip } }));
   return (
     <Ready state={read} skeleton={<HomeSkeleton />}>
-      {(home) => (
-        <Page title={text("title")} actions={<AddInvestmentButton size="sm" />}>
-          {home.groups.length === 0 ? (
-            <Empty />
-          ) : (
-            <HomeView
-              context={homeContext(home, say, section, {
-                view,
-                by: grouping,
-                chip,
-                name: answeredPeriodText(home.period, say.todayOn, say.locale, words),
-              })}
-            />
-          )}
-        </Page>
-      )}
+      {(home) =>
+        home.groups.length === 0 ? (
+          <Empty />
+        ) : (
+          <HomeView
+            context={homeContext(home, say, section, {
+              view,
+              by: grouping,
+              chip,
+              name: answeredPeriodText(home.period, say.todayOn, say.locale, words),
+            })}
+          />
+        )
+      }
     </Ready>
   );
 }
 
+/** The page first, its top bar included; its content once read (as Budgets). */
 export function InvestmentsHomeScreen() {
+  const text = useTranslations("investments");
   const query = useSearchParams();
   const say = useSay();
   return (
-    <Ready state={say} skeleton={<HomeSkeleton />}>
-      {(person) => (
-        <HomeRead
-          say={person}
-          section={parseSectionQuery(Object.fromEntries(query.entries()), person.todayOn)}
-        />
-      )}
-    </Ready>
+    <Page title={text("title")} actions={<AddInvestmentButton size="sm" />}>
+      <Ready state={say} skeleton={<HomeSkeleton />}>
+        {(person) => (
+          <HomeRead
+            say={person}
+            section={parseSectionQuery(Object.fromEntries(query.entries()), person.todayOn)}
+          />
+        )}
+      </Ready>
+    </Page>
   );
 }

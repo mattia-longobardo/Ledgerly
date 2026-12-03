@@ -579,7 +579,7 @@
     },
     "jobs": {
       "title": "Job pianificati",
-      "description": "Quello che esegue il sidecar cron, e quando è andato l'ultima volta. «Esegui adesso» prende il lock del job, quindi un job già in corso viene saltato invece che avviato due volte.",
+      "description": "Quello che gira in automatico, e quando è andato l'ultima volta. «Esegui adesso» prende il lock del job, quindi un job già in corso viene saltato invece che avviato due volte.",
       "columns": {
         "job": "Job",
         "tier": "Esecuzione",
@@ -4427,10 +4427,10 @@
       "updateValue": "Aggiorna valore",
       "addAdjustment": "Aggiungi rettifica",
       "reconcile": "Riconcilia",
-      "value": "Valuta",
+      "value": "Aggiorna valore",
       "sell": "Vendi",
-      "close": "Chiudi",
-      "edit": "Modifica",
+      "close": "Chiudi posizione",
+      "edit": "Modifica operazione",
       "delete": "Elimina",
       "holdingMenu": "Azioni per {name}",
       "operationMenu": "Azioni per l'operazione del {date}",
@@ -4548,7 +4548,7 @@
         "managed": "già un servizio",
         "synced": "letto da Wallet"
       },
-      "submit": "Aggiungi",
+      "submit": "Aggiungi conto",
       "newAccount": "Conto nuovo",
       "name": "Nome",
       "currency": "Valuta",
@@ -4710,7 +4710,7 @@
       "fee": "Commissione",
       "fxRate": "Cambio",
       "fxHint": "{account} per 1 {asset}. Vuoto: cambio BCE del giorno.",
-      "submit": "Aggiungi",
+      "submit": "Aggiungi asset",
       "theProvider": "La sorgente",
       "choose": "Scegli un asset",
       "chooseProduct": "Scegli un prodotto",
@@ -4761,9 +4761,9 @@
       "noCandidates": "Nessun movimento dello stesso importo entro 3 giorni"
     },
     "holdingForm": {
-      "valuation": "Valuta · {name}",
+      "valuation": "Aggiorna valore · {name}",
       "sell": "Vendi · {name}",
-      "close": "Chiudi · {name}",
+      "close": "Chiudi posizione · {name}",
       "valuationDescription": "Il nuovo prezzo da questa data, o il nuovo valore di una posizione tenuta per valore.",
       "sellDescription": "Parte della posizione venduta: il ricavato va in liquidità.",
       "closeDescription": "Tutta la posizione venduta: vale zero da questa data e il ricavato va in liquidità.",
@@ -4791,6 +4791,8 @@
     "confirm": {
       "deleteTitle": "Eliminare questa operazione?",
       "deleteDescription": "{kind} del {date}, {amount}. Il valore viene ricalcolato da quel giorno; l'operazione resta nelle revisioni.",
+      "unlinkTitle": "Scollegare questo giroconto?",
+      "unlinkDescription": "{transfer}. I due movimenti tornano un versamento e un prelievo semplici.",
       "zeroTitle": "Il conto è stato svuotato?",
       "zeroDescription": "La lettura del {date} conta come zero da quel giorno.",
       "disconnectTitle": "Scollegare {name}?",
@@ -5154,7 +5156,6 @@
       "fees": "Commissioni",
       "feesNote": "tutte le commissioni del periodo, operazioni incluse",
       "chips": "Tipo di movimento",
-      "chip": "{label} · {count}",
       "families": {
         "all": "Tutti",
         "trades": "Acquisti e vendite",
@@ -5166,7 +5167,6 @@
         "withdrawal": "Prelievo"
       },
       "search": "Cerca asset o descrizione",
-      "searchSubmit": "Cerca",
       "clear": "Azzera",
       "asset": "Solo {name}",
       "assetAll": "Mostra tutti gli asset",
@@ -5226,11 +5226,13 @@
       },
       "corrections": {
         "title": "Correzioni manuali",
+        "description": "I giorni in cui hai corretto il valore dato dal servizio.",
         "empty": "Nessuna correzione. Una correzione cambia il valore di un tratto di giorni quando il servizio sbaglia (es. un saldo mancante): aggiungila dal menu ⋯ in alto.",
         "until": "fino al {date}"
       },
       "key": {
         "title": "Chiave API",
+        "description": "La chiave con cui Ledgerly legge il servizio, i suoi controlli e quando si sincronizza.",
         "permissions": "Permessi",
         "ip": "Restrizione IP",
         "ipOn": "Attiva",
@@ -5239,6 +5241,7 @@
         "schedule": "Sincronizzazione"
       },
       "settings": {
+        "description": "Come Ledgerly tiene il servizio e il suo link.",
         "keeps": "Cosa tiene Ledgerly",
         "modes": {
           "assets": "Posizioni (una riga per asset)",
@@ -5426,10 +5429,13 @@
       "priceAuto": "Prezzo automatico",
       "priceManual": "Prezzo manuale",
       "priceOn": "{mode} · {date}",
-      "priceSwitch": "Prezzo automatico · {name}",
+      "priceToAuto": "Usa il prezzo automatico",
+      "priceToManual": "Inserisci il prezzo a mano",
       "priceSaved": "Modo del prezzo di {name} salvato",
       "stale": "Da aggiornare",
       "editTitle": "Modifica operazione · {name}",
+      "submit": "Registra operazione",
+      "editSubmit": "Salva operazione",
       "currentInstrument": "Ora: {name} ({mic}). Cerca per cambiarlo.",
       "readFailed": "Impossibile leggere l'operazione."
     },
@@ -5483,7 +5489,7 @@
         "day": "Giornaliero"
       },
       "actions": "Comandi di {name}",
-      "edit": "Modifica",
+      "edit": "Modifica piano",
       "pause": "Metti in pausa",
       "resume": "Riprendi",
       "end": "Concludi il piano",
@@ -5536,7 +5542,7 @@
         "editTitle": "Modifica {name}",
         "newDescription": "Ogni esecuzione compra quote intere alla prima chiusura alla data o dopo, divise per percentuale. Un piano non registra mai un versamento.",
         "editDescription": "Le modifiche valgono dalla prossima esecuzione: una proposta aperta resta com'è.",
-        "create": "Crea",
+        "create": "Crea piano",
         "save": "Salva",
         "cancel": "Annulla",
         "name": "Nome",

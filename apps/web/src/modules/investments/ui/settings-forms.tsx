@@ -5,6 +5,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 import { Button } from "@ledgerly/ui/button";
+import { CardFooter } from "@ledgerly/ui/card";
 import { Field } from "@ledgerly/ui/field";
 import { Input } from "@ledgerly/ui/input";
 import { useRouter } from "@ledgerly/ui/router";
@@ -20,7 +21,7 @@ export function ServiceUrlForm({ accountId, url }: { accountId: string; url: str
   const { error, clear, report } = useInvestmentResult();
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         const value = String(new FormData(event.currentTarget).get("url") ?? "");
@@ -47,9 +48,11 @@ export function ServiceUrlForm({ accountId, url }: { accountId: string; url: str
           {error}
         </p>
       )}
-      <Button type="submit" size="sm" disabled={pending} className="self-start">
-        {text("actions.saveUrl")}
-      </Button>
+      <CardFooter>
+        <Button type="submit" variant="primary" disabled={pending} className="ml-auto">
+          {text("actions.saveUrl")}
+        </Button>
+      </CardFooter>
     </form>
   );
 }

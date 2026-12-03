@@ -40,7 +40,7 @@ async function amounts(page: Page): Promise<string[]> {
 async function openEdit(page: Page, amount: string): Promise<Locator> {
   const row = page.getByTestId("activity-row").filter({ hasText: amount });
   await row.getByRole("button", { name: /^Actions for the operation of / }).click();
-  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Edit operation", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Edit operation · Broker" });
   await expect(dialog).toBeVisible();
   return dialog;
@@ -66,7 +66,7 @@ test.describe("a manual portfolio", () => {
       await dialog.getByLabel("Quantity").fill("10");
       await dialog.getByLabel("Unit price").fill("100");
       await dialog.getByLabel("Fee").fill("1");
-      await dialog.getByRole("button", { name: "Save" }).click();
+      await dialog.getByRole("button", { name: "Record operation" }).click();
       await expect(dialog).toBeHidden();
       await expect.poll(() => amounts(page)).toEqual(["1.000,00", "200,00", "5.000,00", "100,00"]);
     });
@@ -85,7 +85,7 @@ test.describe("a manual portfolio", () => {
     await test.step("the server's refusal stays on the form, in its words", async () => {
       const dialog = page.getByRole("dialog", { name: "Edit operation · Broker" });
       await dialog.getByLabel("Quantity").fill("1000");
-      await dialog.getByRole("button", { name: "Save" }).click();
+      await dialog.getByRole("button", { name: "Save operation" }).click();
       await expect(dialog.getByRole("alert")).toContainText("Not enough cash on that day");
     });
 
@@ -94,7 +94,7 @@ test.describe("a manual portfolio", () => {
       await dialog.getByLabel("Date").fill(dayFrom(-3));
       await dialog.getByLabel("Quantity").fill("12");
       await dialog.getByLabel("Unit price").fill("90");
-      await dialog.getByRole("button", { name: "Save" }).click();
+      await dialog.getByRole("button", { name: "Save operation" }).click();
       await expect(dialog).toBeHidden();
       await expect.poll(() => amounts(page)).toEqual(["1.080,00", "200,00", "5.000,00", "100,00"]);
       await tabs(page).getByRole("link", { name: "Positions" }).click();

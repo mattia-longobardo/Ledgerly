@@ -79,7 +79,7 @@ function Hits({
           />
           <span className="flex flex-col">
             <span className="font-medium">{hit.name}</span>
-            <span className="text-xs text-muted">
+            <span className="text-sm text-muted">
               {[hit.isin, hit.listings[0]?.ticker, classes(hit.class)].filter(Boolean).join(" · ")}
             </span>
           </span>

@@ -6,7 +6,9 @@
 import { useTranslations } from "next-intl";
 import { formatDate } from "@ledgerly/format/format";
 import { Badge } from "@ledgerly/ui/badge";
+import { Banner } from "@ledgerly/ui/banner";
 import { cn } from "@ledgerly/ui/cn";
+import { HeroFigure } from "@ledgerly/ui/hero-figure";
 import { Link } from "@ledgerly/ui/router";
 import { TONE_TEXT, toneOfSign } from "@ledgerly/ui/tone";
 import { centsOf } from "../present";
@@ -111,30 +113,29 @@ export function OverviewHero({ page }: { page: ServicePage }) {
   const rate = pnl.displayReturn?.modifiedDietz ?? null;
   return (
     <section aria-labelledby="pnl-title" className="flex flex-col gap-1">
-      <h2 id="pnl-title" className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted">
-        {text("home.hero.title", { period: name })}
-        <StatusBadge page={page} />
-      </h2>
-      <p
-        data-testid="pnl-hero"
-        data-cents={hero === null ? "" : String(centsOf(hero))}
-        data-local-cents={pnl.local === null ? "" : String(centsOf(pnl.local.pnl))}
-        className="flex flex-wrap items-baseline gap-x-3"
-      >
-        <span
-          className={cn(
-            "text-hero leading-tight font-semibold tracking-title tabular-nums",
-            TONE_TEXT[toneOfSign(centsOf(hero))],
-          )}
-        >
-          {hero === null ? text("home.hero.undetermined") : display(hero, { signed: true })}
-        </span>
-        {rate !== null && (
-          <span className={cn("text-lg font-semibold tabular-nums", TONE_TEXT[toneOfSign(rate)])}>
-            {percent(rate)}
-          </span>
-        )}
-      </p>
+      <HeroFigure
+        captionId="pnl-title"
+        caption={
+          <>
+            {text("home.hero.title", { period: name })}
+            <StatusBadge page={page} />
+          </>
+        }
+        value={hero === null ? text("home.hero.undetermined") : display(hero, { signed: true })}
+        tone={toneOfSign(centsOf(hero))}
+        valueData={{
+          "data-testid": "pnl-hero",
+          "data-cents": hero === null ? "" : String(centsOf(hero)),
+          "data-local-cents": pnl.local === null ? "" : String(centsOf(pnl.local.pnl)),
+        }}
+        extra={
+          rate !== null && (
+            <span className={cn("text-lg font-semibold tabular-nums", TONE_TEXT[toneOfSign(rate)])}>
+              {percent(rate)}
+            </span>
+          )
+        }
+      />
       <Bridge page={page} />
       <ValueLine page={page} />
       <HeroNotes page={page} />
@@ -148,22 +149,20 @@ export function PartialStrip({ page }: { page: ServicePage }) {
   const { pnl, service } = page.overview;
   if (!pnl.partial || !pnl.from) return null;
   return (
-    <p
-      data-testid="partial-strip"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[6px] border border-border bg-soft px-3 py-2 text-sm"
+    <Banner
+      tone="neutral"
+      testId="partial-strip"
+      title={text("home.status.partial")}
+      action={
+        <Link
+          href={page.href("connection")}
+          className="focus-ring inline-flex min-h-6 items-center rounded-sm text-sm text-accent hover:underline"
+        >
+          {text("service.partialLink")} →
+        </Link>
+      }
     >
-      <Badge tone="accent">
-        {text("home.status.from", { date: formatDate(pnl.from, "dayMonth", page.say.locale) })}
-      </Badge>
-      <span>
-        {text("service.partial", { date: formatDate(pnl.from, "long", page.say.locale), name: service.name })}
-      </span>
-      <Link
-        href={page.href("connection")}
-        className="focus-ring inline-flex min-h-6 items-center rounded-sm text-accent hover:underline"
-      >
-        {text("service.partialLink")} →
-      </Link>
-    </p>
+      {text("service.partial", { date: formatDate(pnl.from, "long", page.say.locale), name: service.name })}
+    </Banner>
   );
 }

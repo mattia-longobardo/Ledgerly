@@ -68,7 +68,12 @@ export function overviewGroups(rows: ViewRows) {
 
 type FundsHome = Awaited<ReturnType<typeof fundsHomeView>>;
 /** The funds' measure of the period, with the two parts of their gain in the display currency. */
-type FundsMeasure = GroupMeasure & { marketCents: Cents | null; feesCents: Cents | null };
+type FundsMeasure = GroupMeasure & {
+  marketCents: Cents | null;
+  feesCents: Cents | null;
+  /** The funds measured in the period: the positions their market gain comes from. */
+  positions: number;
+};
 
 /** The query of Funds for the period Investments measured: the same days for both groups. */
 function fundsQuery(period: InvestmentsPnl["period"]) {
@@ -126,6 +131,7 @@ async function fundsMeasure(
     // The parts the home sums with the services' (PERS-827): a fund's gain is the market's, less its fees.
     marketCents: display(summary.marketCents),
     feesCents: display(summary.feesCents),
+    positions: summary.lines.filter((line) => line.status === "measured").length,
   };
 }
 

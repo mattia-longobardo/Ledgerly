@@ -45,7 +45,7 @@ test("a manual portfolio: cash first, a purchase, no sale of more than is held",
     // No value to type: the value is the cash and the positions.
     await expect(dialog.getByLabel("Value today")).toHaveCount(0);
     await dialog.getByLabel("Name").fill("Nuovo");
-    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await dialog.getByRole("button", { name: "Add account", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("heading", { name: "Nuovo", level: 1 })).toBeVisible();
   });
@@ -56,14 +56,14 @@ test("a manual portfolio: cash first, a purchase, no sale of more than is held",
     await pickInstrument(dialog);
     await dialog.getByLabel("Quantity").fill("2");
     await dialog.getByLabel("Unit price").fill("100");
-    await dialog.getByRole("button", { name: "Save" }).click();
+    await dialog.getByRole("button", { name: "Record operation" }).click();
     await expect(dialog.getByRole("alert")).toContainText("Not enough cash on that day");
     await expect(dialog.getByRole("button", { name: "Record a deposit" })).toHaveCount(0);
     await dialog.getByLabel("Type").selectOption("income");
     await expect(dialog.getByLabel("Date")).toHaveValue(TODAY);
     await expect(dialog.getByRole("alert")).toHaveCount(0);
     await dialog.getByLabel("Amount").fill("1000");
-    await dialog.getByRole("button", { name: "Save" }).click();
+    await dialog.getByRole("button", { name: "Record operation" }).click();
     await expect(dialog).toBeHidden();
   });
 
@@ -73,13 +73,21 @@ test("a manual portfolio: cash first, a purchase, no sale of more than is held",
     await dialog.getByLabel("Quantity").fill("2");
     await dialog.getByLabel("Unit price").fill("100");
     await dialog.getByLabel("Fee").fill("1");
-    await dialog.getByRole("button", { name: "Save" }).click();
+    await dialog.getByRole("button", { name: "Record operation" }).click();
     await expect(dialog).toBeHidden();
     await openTab(page, "Positions");
     const row = page.getByTestId("open-row").filter({ hasText: "Vanguard" });
     await expect(row).toBeVisible();
     await expect(row.getByTestId("price-mode")).toContainText(/(Automatic|Manual) price/);
-    await expect(row.getByRole("switch", { name: /^Automatic price · Vanguard/ })).toBeVisible();
+    // The price mode changes from the row's `⋯`, the only command in the row.
+    await row
+      .getByRole("button", { name: /^Actions for Vanguard/ })
+      .filter({ visible: true })
+      .click();
+    await expect(
+      page.getByRole("menuitem", { name: /^(Use the automatic price|Type the price by hand)$/ }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.getByTestId("cash-row")).toContainText("799,00");
   });
 
@@ -90,7 +98,7 @@ test("a manual portfolio: cash first, a purchase, no sale of more than is held",
     await position.selectOption({ index: 1 });
     await dialog.getByLabel("Quantity").fill("5");
     await dialog.getByLabel("Unit price").fill("100");
-    await dialog.getByRole("button", { name: "Save" }).click();
+    await dialog.getByRole("button", { name: "Record operation" }).click();
     await expect(dialog.getByRole("alert")).toContainText("You cannot sell more than you hold");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();

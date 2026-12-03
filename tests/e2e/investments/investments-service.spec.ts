@@ -172,8 +172,11 @@ test("Activity: the chips count the period and leave their own rows; the eToro p
   await tabs(page).getByRole("link", { name: "Activity" }).click();
   await expect(page).toHaveURL(new RegExp(`${base}/activity\\?preset=all$`));
   await expect(page.getByTestId("activity-row").first()).toBeVisible();
-  const chip = page.getByTestId("activity-chip").filter({ hasText: "Deposits and withdrawals" });
-  const count = Number((await chip.textContent())!.replace(/.*·\s*/, ""));
+  const chip = page
+    .getByRole("group", { name: "Type of activity" })
+    .getByRole("link", { name: /^Deposits and withdrawals/ });
+  // The chip's count follows its label: «Deposits and withdrawals12».
+  const count = Number((await chip.textContent())!.replace(/^\D*/, ""));
   await chip.click();
   await expect(page).toHaveURL(new RegExp(`${base}/activity\\?preset=all&type=flows$`));
   await expect(chip).toHaveAttribute("aria-current", "true");

@@ -62,7 +62,7 @@ function ValueCell({ service, context }: { service: HomeService; context: HomeCo
     <span className="inline-flex flex-col items-end">
       <span>{money(service.value, { currency: service.currency })}</span>
       {counterValue(service, home.currency) && (
-        <span className="text-xs text-muted">≈ {money(service.displayValue)}</span>
+        <span className="text-sm text-muted">≈ {money(service.displayValue)}</span>
       )}
     </span>
   );
@@ -146,7 +146,7 @@ function useColumns(context: HomeContext): DataColumn<HomeService>[] {
       cell: (service) => (
         <span className="flex flex-col items-start">
           <NameCell service={service} context={context} />
-          <span className="pl-7 text-xs text-muted">{text(`categories.${service.category}`)}</span>
+          <span className="pl-7 text-sm text-muted">{text(`categories.${service.category}`)}</span>
         </span>
       ),
     },
@@ -201,11 +201,11 @@ function ServiceCard({ service, context }: { service: HomeService; context: Home
     <>
       <span className="flex min-w-0 flex-col gap-0.5">
         <NameCell service={service} context={context} />
-        <span className="pl-7 text-xs text-muted tabular-nums">{line}</span>
+        <span className="pl-7 text-sm text-muted tabular-nums">{line}</span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5 text-right tabular-nums">
         <PnlCell service={service} context={context} />
-        <span className="text-xs">
+        <span className="text-sm">
           <ReturnCell service={service} context={context} />
         </span>
       </span>

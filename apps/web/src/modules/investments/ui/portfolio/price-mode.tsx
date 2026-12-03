@@ -1,13 +1,11 @@
 "use client";
 
 // The price of a position of a manual portfolio (R5d): automatic (the market's daily close) or typed
-// by hand, its day, and «to update» when the server says it is older than 5 working days. The switch
-// changes the mode of that position; the server refuses `auto` on a market it has no price for.
+// by hand, its day, and «to update» when the server says it is older than 5 working days. The row's
+// `⋯` changes the mode of that position; the server refuses `auto` on a market it has no price for.
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
 import { formatDate } from "@ledgerly/format/format";
 import { Badge } from "@ledgerly/ui/badge";
-import { Switch } from "@ledgerly/ui/switch";
 import { setPriceMode } from "../../calls";
 import { useOutcome } from "../dialog-kit";
 import type { PositionsPage } from "../positions/positions-view";
@@ -18,45 +16,33 @@ interface Price {
   stale: boolean;
 }
 
-export function PriceMode({
-  view,
-  holdingId,
-  name,
-  price,
-}: {
-  view: PositionsPage;
-  holdingId: string | null;
-  name: string;
-  price: Price;
-}) {
+/** The price mode and its day, in the row; it changes from the row's `⋯` (see `usePriceModeItem`). */
+export function PriceMode({ view, price }: { view: PositionsPage; price: Price }) {
   const text = useTranslations("investments.portfolioOps");
-  const outcome = useOutcome();
-  const [pending, startTransition] = useTransition();
-  // The switch moves at once; the answer of the server puts it back on a refusal.
-  const [auto, setAuto] = useState(price.mode === "auto");
-  const { page } = view;
-  const day = price.on === null ? null : formatDate(price.on, "dayMonth", page.say.locale);
-  const mode = auto ? text("priceAuto") : text("priceManual");
-  const editable = holdingId !== null && !view.past && price.mode !== "provider";
+  const day = price.on === null ? null : formatDate(price.on, "dayMonth", view.page.say.locale);
+  const mode = price.mode === "auto" ? text("priceAuto") : text("priceManual");
   return (
-    <span className="flex flex-wrap items-center gap-1 text-xs text-muted" data-testid="price-mode">
-      {editable && (
-        <Switch
-          checked={auto}
-          disabled={pending}
-          label={text("priceSwitch", { name })}
-          onCheckedChange={(next) => {
-            setAuto(next);
-            startTransition(async () => {
-              const result = await setPriceMode(page.id, holdingId, next ? "auto" : "manual");
-              if (!result.ok) setAuto(!next);
-              outcome(result, text("priceSaved", { name }));
-            });
-          }}
-        />
-      )}
+    <span className="flex flex-wrap items-center gap-1 text-sm text-muted" data-testid="price-mode">
       <span>{day === null ? mode : text("priceOn", { mode, date: day })}</span>
       {price.stale && <Badge tone="warn">{text("stale")}</Badge>}
     </span>
   );
+}
+
+/** The `⋯` item that turns the price mode over; none on a past period or a provider's price. */
+export function usePriceModeItem(
+  view: PositionsPage,
+  holdingId: string | null,
+  name: string,
+  price: Price | undefined,
+): { label: string; onSelect: () => void } | null {
+  const text = useTranslations("investments.portfolioOps");
+  const outcome = useOutcome();
+  if (price === undefined || holdingId === null || view.past || price.mode === "provider") return null;
+  const next = price.mode === "auto" ? "manual" : "auto";
+  return {
+    label: next === "auto" ? text("priceToAuto") : text("priceToManual"),
+    onSelect: async () =>
+      outcome(await setPriceMode(view.page.id, holdingId, next), text("priceSaved", { name })),
+  };
 }

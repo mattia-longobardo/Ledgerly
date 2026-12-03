@@ -27,7 +27,7 @@ const planCard = (page: Page): Locator => page.getByTestId("plan-card");
 
 /** The pill of a plan in the picker. */
 const pill = (page: Page, name: string): Locator =>
-  page.getByRole("navigation", { name: "Plans" }).getByRole("link", { name: new RegExp(`^${name}`) });
+  page.getByRole("group", { name: "Plans" }).getByRole("link", { name: new RegExp(`^${name}`) });
 
 /** «Confirm 2 purchases»: the dialog's submit, whatever the count. */
 const CONFIRM = /^Confirm \d+ purchases?$/;
@@ -38,9 +38,9 @@ const runs = (page: Page): Locator => page.getByTestId("plan-run").filter({ visi
 async function choosePlan(page: Page, name: string): Promise<void> {
   await expect(planCard(page)).toBeVisible();
   // A portfolio with one plan shows no picker: its card is the plan.
-  if ((await page.getByRole("navigation", { name: "Plans" }).count()) > 0) {
+  if ((await page.getByRole("group", { name: "Plans" }).count()) > 0) {
     await pill(page, name).click();
-    await expect(pill(page, name)).toHaveAttribute("aria-current", "page");
+    await expect(pill(page, name)).toHaveAttribute("aria-current", "true");
   }
   await expect(planCard(page).getByRole("heading", { name, exact: true })).toBeVisible();
 }
@@ -69,13 +69,13 @@ async function addInstrument(dialog: Locator, isin: string): Promise<void> {
 test("empty: a portfolio with no plan says so, and «New plan» opens the form", async ({ page }) => {
   await openPlans(page, "Vuoto");
   await expect(page.getByText("No purchase plan yet")).toBeVisible();
-  await page.getByRole("button", { name: "New plan" }).click();
+  await page.getByRole("button", { name: "New plan" }).first().click();
   await expect(page.getByRole("dialog", { name: "New purchase plan · Vuoto" })).toBeVisible();
 });
 
 test("form error: percentages of 60 and 30 are refused with the sum's message", async ({ page }) => {
   await openPlans(page, "Piani");
-  await page.getByRole("button", { name: "New plan" }).click();
+  await page.getByRole("button", { name: "New plan" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New purchase plan · Piani" });
   await dialog.getByLabel("Name").fill("Piano sbagliato");
   await dialog.getByLabel("Amount of each execution").fill("100");
@@ -85,7 +85,7 @@ test("form error: percentages of 60 and 30 are refused with the sum's message", 
   await dialog.getByLabel("Percentage of Beta Bond ETF").fill("30");
   await dialog.getByLabel("Day of the month").fill("10");
   await expect(dialog.getByTestId("weights-sum")).toContainText("Total 90 %");
-  await dialog.getByRole("button", { name: "Create" }).click();
+  await dialog.getByRole("button", { name: "Create plan" }).click();
   await expect(dialog.getByRole("alert")).toContainText("The percentages must make 100 %");
   await expect(dialog).toBeVisible();
 });
@@ -94,7 +94,7 @@ test("active plan: a plan of 2 instruments shows its percentages, amount, cadenc
   page,
 }) => {
   await openPlans(page, "Piani");
-  await page.getByRole("button", { name: "New plan" }).click();
+  await page.getByRole("button", { name: "New plan" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New purchase plan · Piani" });
   await dialog.getByLabel("Name").fill("PAC mensile");
   await dialog.getByLabel("Amount of each execution").fill("150");
@@ -103,7 +103,7 @@ test("active plan: a plan of 2 instruments shows its percentages, amount, cadenc
   await dialog.getByLabel("Percentage of Alfa World ETF").fill("60");
   await dialog.getByLabel("Percentage of Beta Bond ETF").fill("40");
   await dialog.getByLabel("Day of the month").fill("10");
-  await dialog.getByRole("button", { name: "Create" }).click();
+  await dialog.getByRole("button", { name: "Create plan" }).click();
   await expect(dialog).toBeHidden();
   await choosePlan(page, "PAC mensile");
   const card = planCard(page);

@@ -5,7 +5,6 @@
 // A table from `md`, a card each below it (DataTable). Every figure is a field of the API. A manual
 // portfolio's position names where its price comes from (R5d), and its cash shows even at zero.
 import { useTranslations } from "next-intl";
-import { lazy, Suspense } from "react";
 import { priceText, quantityText } from "@ledgerly/domain/investments/client";
 import { formatDate, NULL_DISPLAY } from "@ledgerly/format/format";
 import { Badge } from "@ledgerly/ui/badge";
@@ -15,16 +14,14 @@ import { LinkTabs } from "@ledgerly/ui/link-controls";
 import { Link } from "@ledgerly/ui/router";
 import { Td, TotalRow, Tr } from "@ledgerly/ui/table";
 import { TONE_TEXT, toneOfSign } from "@ledgerly/ui/tone";
-import { HoldingMenu, type HoldingSummary, ReconcileButton } from "../holdings";
+import { HoldingMenu, type HoldingSummary } from "../holdings";
 import { useProductLabel } from "../labels";
+import { PriceMode, usePriceModeItem } from "../portfolio/price-mode";
 import { centsOf } from "../present";
 import { PositionName } from "./position-name";
 import type { OpenRow, PositionsPage } from "./positions-view";
 
 type Text = ReturnType<typeof useTranslations<"investments.positions">>;
-
-// Only a manual portfolio's rows have a price mode: a synced service's page does not load it.
-const PriceMode = lazy(() => import("../portfolio/price-mode").then((one) => ({ default: one.PriceMode })));
 
 /** A row's asset, with its inferred cost and, in a manual portfolio, its price mode. */
 function RowName({ view, row }: { view: PositionsPage; row: OpenRow }) {
@@ -43,11 +40,7 @@ function RowName({ view, row }: { view: PositionsPage; row: OpenRow }) {
         inferred || priced ? (
           <>
             {inferred && <Badge tone="neutral">{text("inferredCost")}</Badge>}
-            {priced && (
-              <Suspense fallback={null}>
-                <PriceMode view={view} holdingId={row.holdingId} name={priced.name} price={priced.price} />
-              </Suspense>
-            )}
+            {priced && <PriceMode view={view} price={priced.price} />}
           </>
         ) : null
       }
@@ -80,10 +73,10 @@ function useCells(view: PositionsPage) {
       <span className="inline-flex flex-col items-end">
         <span className={TONE_TEXT[toneOfSign(centsOf(row.pnl))]}>{money(row.pnl, { signed: true })}</span>
         {row.pnl === null ? (
-          <span className="text-xs text-muted">{text("noCost")}</span>
+          <span className="text-sm text-muted">{text("noCost")}</span>
         ) : (
           row.periodReturn !== null && (
-            <span className="text-xs text-muted">
+            <span className="text-sm text-muted">
               {text("periodReturn", { rate: percent(row.periodReturn) })}
             </span>
           )
@@ -117,12 +110,12 @@ function holdingOf(view: PositionsPage, row: OpenRow): HoldingSummary | null {
 /** The commands act on today: only on the period still running, and on a manual position (§3.4). */
 function Actions({ view, row }: { view: PositionsPage; row: OpenRow }) {
   const holding = holdingOf(view, row);
-  const context = view.page.context;
+  const asset = view.page.context.portfolio ? view.assetOf(row.assetId) : undefined;
+  const price = usePriceModeItem(view, row.holdingId, asset?.name ?? "", asset?.price);
   if (holding === null) return null;
   return (
     <span className="flex items-center justify-end gap-1">
-      {holding.conflict && <ReconcileButton holding={holding} context={context} />}
-      <HoldingMenu holding={holding} context={context} />
+      <HoldingMenu holding={holding} context={view.page.context} extra={price ? [price] : []} />
     </span>
   );
 }
@@ -165,7 +158,7 @@ function OpenCard({ view, row }: { view: PositionsPage; row: OpenRow }) {
     <>
       <span className="flex min-w-0 flex-col gap-0.5">
         {cells.name(row)}
-        <span className="text-xs text-muted tabular-nums">
+        <span className="text-sm text-muted tabular-nums">
           {text("mobileLine", {
             quantity: cells.quantity(row),
             price: cells.price(row),
@@ -176,7 +169,7 @@ function OpenCard({ view, row }: { view: PositionsPage; row: OpenRow }) {
       <span className="flex shrink-0 flex-col items-end gap-0.5 tabular-nums">
         <span className="font-medium">{money(row.at.value)}</span>
         {cells.pnl(row)}
-        <span className="text-xs text-muted">{text("onCostShort", { rate: percent(row.at.onCost) })}</span>
+        <span className="text-sm text-muted">{text("onCostShort", { rate: percent(row.at.onCost) })}</span>
         <Actions view={view} row={row} />
       </span>
     </>
@@ -209,7 +202,7 @@ function useTotals(view: PositionsPage, text: Text) {
   const cashName = (
     <span className="flex flex-col">
       <span className="font-medium">{text("cash")}</span>
-      <span className="text-xs text-muted">{text("cashNote", { currency })}</span>
+      <span className="text-sm text-muted">{text("cashNote", { currency })}</span>
     </span>
   );
   const footer = (

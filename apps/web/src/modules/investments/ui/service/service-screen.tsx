@@ -20,6 +20,7 @@ import { Page } from "@ledgerly/ui/shell/page";
 import { TabLinks } from "@ledgerly/ui/tab-links";
 import type { Params } from "@ledgerly/ui/url";
 import { type Say, useSay } from "@/platform/say";
+import { ServiceActions } from "../service-actions";
 import { Ready } from "../ready";
 import { ServiceSkeleton } from "../skeletons";
 import { useServiceHeader } from "./service-header";
@@ -40,6 +41,16 @@ const ActivityTab = lazy(() =>
 const ConnectionTab = lazy(() =>
   import("../connection/connection-tab").then((tab) => ({ default: tab.ConnectionTab })),
 );
+// «New plan» is the Plans tab's own code: it loads with it.
+const LazyNewPlan = lazy(() => import("../plans/plans-tab").then((tab) => ({ default: tab.NewPlan })));
+
+function NewPlan({ page }: { page: ServicePage }) {
+  return (
+    <Suspense fallback={null}>
+      <LazyNewPlan page={page} />
+    </Suspense>
+  );
+}
 
 /** The address's own parameters that belong to the period, and the page of a list. */
 const PERIOD_KEYS = new Set(["preset", "from", "to", "off", "p"]);
@@ -142,24 +153,52 @@ function TabBody({ page }: { page: ServicePage }) {
   );
 }
 
+/** The page's commands: the service's, and «New plan» on Plans (on a phone beside the title, §11.1). */
+function ServiceCommands({ page, phone }: { page: ServicePage; phone?: boolean }) {
+  const { service } = page.overview;
+  const plans = page.tab === "plans" && page.context.portfolio;
+  if (phone)
+    return plans ? (
+      <span className="md:hidden">
+        <NewPlan page={page} />
+      </span>
+    ) : null;
+  return (
+    <span className="flex items-center gap-2">
+      {plans && (
+        <span className="max-md:hidden">
+          <NewPlan page={page} />
+        </span>
+      )}
+      <ServiceActions
+        context={page.context}
+        provider={service.provider}
+        connected={service.origin === "synced" && (service.sync?.connected ?? false)}
+      />
+    </span>
+  );
+}
+
 function ServiceView({ page }: { page: ServicePage }) {
-  const text = useTranslations("investments");
   const tabs = useTabs(page);
   const header = useServiceHeader(page);
-  const open = tabs.findIndex((tab) => tab.key === page.tab);
-  const name = page.overview.service.name;
   return (
-    <Page
-      title={open <= 0 ? name : `${name} / ${tabs[open].label}`}
-      parent={{ href: "/investments", label: text("title") }}
+    <PortfolioDetail
+      header={{ ...header, titleAside: <ServiceCommands page={page} phone /> }}
+      tabs={<ServiceNav page={page} tabs={tabs} />}
+      period={<ServicePeriod page={page} />}
     >
-      <PortfolioDetail
-        header={header}
-        tabs={<ServiceNav page={page} tabs={tabs} />}
-        period={<ServicePeriod page={page} />}
-      >
-        <TabBody page={page} />
-      </PortfolioDetail>
+      <TabBody page={page} />
+    </PortfolioDetail>
+  );
+}
+
+/** The page frame, drawn before the service is read: the breadcrumb ends on its name only. */
+function Frame({ name, actions, children }: { name: string; actions?: ReactNode; children: ReactNode }) {
+  const text = useTranslations("investments");
+  return (
+    <Page title={name} parent={{ href: "/investments", label: text("title") }} actions={actions}>
+      {children}
     </Page>
   );
 }
@@ -180,38 +219,44 @@ function ServiceRead({
   const read = useLatest(
     useApi(investments.getInvestment, { params: { accountId: id }, query: section.api }),
   );
+  const overview = read.data;
+  const page =
+    overview &&
+    servicePage({
+      id,
+      tab,
+      say,
+      section,
+      search: new URLSearchParams(search.toString()),
+      overview,
+      name: answeredPeriodText(overview.period, say.todayOn, say.locale, words),
+    });
   return (
-    <Ready state={read} skeleton={<ServiceSkeleton />}>
-      {(overview) => (
-        <ServiceView
-          page={servicePage({
-            id,
-            tab,
-            say,
-            section,
-            search: new URLSearchParams(search.toString()),
-            overview,
-            name: answeredPeriodText(overview.period, say.todayOn, say.locale, words),
-          })}
-        />
-      )}
-    </Ready>
+    <Frame name={overview?.service.name ?? ""} actions={page && <ServiceCommands page={page} />}>
+      <Ready state={read} skeleton={<ServiceSkeleton />}>
+        {() => page && <ServiceView page={page} />}
+      </Ready>
+    </Frame>
   );
 }
 
 export function ServiceScreen({ id, tab }: { id: string; tab: ServiceTabKey }) {
   const search = useSearchParams();
   const say = useSay();
+  if (say.data)
+    return (
+      <ServiceRead
+        id={id}
+        tab={tab}
+        say={say.data}
+        section={parseSectionQuery(Object.fromEntries(search.entries()), say.data.todayOn)}
+      />
+    );
   return (
-    <Ready state={say} skeleton={<ServiceSkeleton />}>
-      {(person) => (
-        <ServiceRead
-          id={id}
-          tab={tab}
-          say={person}
-          section={parseSectionQuery(Object.fromEntries(search.entries()), person.todayOn)}
-        />
-      )}
-    </Ready>
+    <Frame name="">
+      <Ready state={say} skeleton={<ServiceSkeleton />}>
+        {() => null}
+      </Ready>
+    </Frame>
   );
 }

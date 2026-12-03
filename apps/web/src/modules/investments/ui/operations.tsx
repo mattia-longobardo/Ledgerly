@@ -52,31 +52,30 @@ interface OperationSummary {
   instrument: RowInstrument;
 }
 
-export function OperationMenu({
-  operation,
-  context,
-}: {
+interface OperationMenuProps {
   operation: OperationSummary;
   context: ServiceContext;
-}) {
+  /** The row's other commands, before the operation's own: one `⋯` per row. */
+  extra?: { label: string; onSelect: () => void }[];
+}
+
+export function OperationMenu({ operation, context, extra = [] }: OperationMenuProps) {
   const text = useTranslations("investments");
   const errorText = useErrorText();
   const router = useRouter();
   const [open, setOpen] = useState<"edit" | "delete" | null>(null);
-  if (operation.origin !== "manual") return null;
+  const manual = operation.origin === "manual";
+  if (!manual && extra.length === 0) return null;
   const date = formatDate(operation.on, "long", context.locale);
   const kind = text(`kinds.${operation.kind}`);
   const close = () => setOpen(null);
   const edit = operation.editable && isFormKind(operation.kind);
+  const editItem = { label: text("actions.edit"), onSelect: () => setOpen("edit" as const) };
+  const deleteItem = { label: text("actions.delete"), onSelect: () => setOpen("delete"), danger: true };
+  const own = manual ? [...(edit ? [editItem] : []), deleteItem] : [];
   return (
     <>
-      <ActionMenu
-        label={text("actions.operationMenu", { date })}
-        items={[
-          ...(edit ? [{ label: text("actions.edit"), onSelect: () => setOpen("edit" as const) }] : []),
-          { label: text("actions.delete"), onSelect: () => setOpen("delete"), danger: true },
-        ]}
-      />
+      <ActionMenu label={text("actions.operationMenu", { date })} items={[...extra, ...own]} />
       {open === "edit" && (
         <LazyEdit
           eventId={operation.id}

@@ -346,7 +346,7 @@ export function RecordOperationDialog({
       error={record.refused === null ? null : errorText(record.refused)}
       pending={record.pending}
       cancelLabel={text("form.cancel")}
-      submitLabel={text("form.save")}
+      submitLabel={text(editing ? "portfolioOps.editSubmit" : "portfolioOps.submit")}
       finalFocus={opener}
     >
       <KindField id={`${id}-kind`} kind={kind} fixed={editing} onChange={record.pickKind} />

@@ -9,7 +9,7 @@ import { useState } from "react";
 import { quantityText } from "@ledgerly/domain/investments/client";
 import { formatDate, NULL_DISPLAY } from "@ledgerly/format/format";
 import { Badge } from "@ledgerly/ui/badge";
-import { Button } from "@ledgerly/ui/button";
+import { LinkButton } from "@ledgerly/ui/button";
 import { Card } from "@ledgerly/ui/card";
 import { cn } from "@ledgerly/ui/cn";
 import { useApi } from "@ledgerly/ui/data";
@@ -38,7 +38,7 @@ function RunState({ run, text }: { run: Run; text: PlansText }) {
         {text(`runStates.${run.state}`)}
       </StatusBadge>
       {note && (
-        <span data-testid="run-reason" className="text-xs text-muted">
+        <span data-testid="run-reason" className="text-sm text-muted">
           {note}
         </span>
       )}
@@ -65,7 +65,7 @@ function Purchases({ run, text, page }: { run: Run; text: PlansText; page: Servi
               .join(" · ")}
       </span>
       {run.lines.length > 0 && (
-        <details className="text-xs text-muted">
+        <details className="text-sm text-muted">
           <summary className="focus-ring inline-flex min-h-6 cursor-pointer items-center rounded-sm">
             {text("lines")}
           </summary>
@@ -87,7 +87,7 @@ function Purchases({ run, text, page }: { run: Run; text: PlansText; page: Servi
       {run.state === "recorded" && (
         <Link
           href={page.href("activity")}
-          className="focus-ring inline-flex min-h-6 items-center rounded-sm text-xs underline hover:no-underline"
+          className="focus-ring inline-flex min-h-6 items-center rounded-sm text-sm font-medium text-accent hover:underline"
         >
           {text("toActivity")}
         </Link>
@@ -205,9 +205,7 @@ function RunsTable({ page, plan, runs }: { page: ServicePage; plan: Plan; runs: 
       />
       {!all && history.length > HISTORY_SHOWN && (
         <div className="px-4 pt-3">
-          <Button size="sm" variant="ghost" onClick={() => setAll(true)}>
-            {text("showAll", { count: runs.length })}
-          </Button>
+          <LinkButton onClick={() => setAll(true)}>{text("showAll", { count: runs.length })}</LinkButton>
         </div>
       )}
     </div>
@@ -221,7 +219,7 @@ export function PlanRuns({ page, plan }: { page: ServicePage; plan: Plan }) {
     <Card className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">{text("runsTitle")}</h2>
-        <span className="text-xs text-muted">{text("runsNote")}</span>
+        <span className="text-sm text-muted">{text("runsNote")}</span>
       </div>
       <Loaded state={read}>{(answer) => <RunsTable page={page} plan={plan} runs={answer.runs} />}</Loaded>
     </Card>

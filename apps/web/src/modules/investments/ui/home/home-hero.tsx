@@ -8,6 +8,7 @@ import { formatDate } from "@ledgerly/format/format";
 import { AlertsSummary } from "@ledgerly/ui/alerts-summary";
 import { Badge } from "@ledgerly/ui/badge";
 import { cn } from "@ledgerly/ui/cn";
+import { HeroFigure } from "@ledgerly/ui/hero-figure";
 import { TONE_TEXT, toneOfSign } from "@ledgerly/ui/tone";
 import { centsOf } from "../present";
 import { chipKpis, type HomeContext } from "./home-view";
@@ -104,40 +105,34 @@ export function HomeHero({ context }: { context: HomeContext }) {
   return (
     <section aria-labelledby="pnl-title" className="flex flex-wrap items-end justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 id="pnl-title" className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted">
-          {pnl.available
-            ? text("home.hero.available", { period: name })
-            : text("home.hero.title", { period: name })}
-          <StatusBadge pnl={pnl} />
-        </h2>
-        <p
-          data-testid="pnl-hero"
-          data-cents={hero === null ? "" : String(centsOf(hero))}
-          className="flex flex-wrap items-baseline gap-x-3"
-        >
-          <span
-            className={cn(
-              "text-hero leading-tight font-semibold tracking-title tabular-nums",
-              TONE_TEXT[toneOfSign(centsOf(hero))],
-            )}
-          >
-            {hero === null ? text("home.hero.undetermined") : money(hero, { signed: true })}
-          </span>
-          {pnl.modifiedDietz !== null && (
-            <span
-              className={cn("text-lg font-semibold tabular-nums", TONE_TEXT[toneOfSign(pnl.modifiedDietz)])}
-            >
-              {percent(pnl.modifiedDietz)}
-            </span>
-          )}
-        </p>
-        {period.firstOn !== null && period.to < period.firstOn ? (
-          <p className="text-sm text-muted">
-            {text("home.hero.noData", { date: formatDate(period.firstOn, "long", say.locale) })}
-          </p>
-        ) : (
-          coverage.length > 0 && <p className="text-sm text-muted">{coverage.join(" · ")}</p>
-        )}
+        <HeroFigure
+          captionId="pnl-title"
+          caption={
+            <>
+              {pnl.available
+                ? text("home.hero.available", { period: name })
+                : text("home.hero.title", { period: name })}
+              <StatusBadge pnl={pnl} />
+            </>
+          }
+          value={hero === null ? text("home.hero.undetermined") : money(hero, { signed: true })}
+          tone={toneOfSign(centsOf(hero))}
+          valueData={{ "data-testid": "pnl-hero", "data-cents": hero === null ? "" : String(centsOf(hero)) }}
+          extra={
+            pnl.modifiedDietz !== null && (
+              <span
+                className={cn("text-lg font-semibold tabular-nums", TONE_TEXT[toneOfSign(pnl.modifiedDietz)])}
+              >
+                {percent(pnl.modifiedDietz)}
+              </span>
+            )
+          }
+          note={
+            period.firstOn !== null && period.to < period.firstOn
+              ? text("home.hero.noData", { date: formatDate(period.firstOn, "long", say.locale) })
+              : coverage.length > 0 && coverage.join(" · ")
+          }
+        />
         <ValueLine context={context} />
       </div>
       <AlertsSummary

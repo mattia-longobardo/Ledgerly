@@ -9,14 +9,15 @@ import { PROVIDER_SCHEDULE } from "@ledgerly/domain/investments/client";
 import { civilDateIn } from "@ledgerly/format/dates";
 import { formatDate, formatInstant, NULL_DISPLAY } from "@ledgerly/format/format";
 import { Badge } from "@ledgerly/ui/badge";
-import { Card } from "@ledgerly/ui/card";
+import { Banner } from "@ledgerly/ui/banner";
 import { useApi } from "@ledgerly/ui/data";
+import { SettingsSection } from "@ledgerly/ui/section";
 import { ConnectionSchedule } from "@/ui/connection-schedule";
 import { KeyCheckLine } from "../key-check";
 import { instantText } from "../present";
 import { useProviderWords } from "../provider-words";
 import type { ServicePage } from "../service/service-view";
-import { ConfirmRevokedButton, DisconnectButton, ReplaceKeyButton, SyncButtons } from "../sync";
+import { ConfirmRevokedButton, KeyCommands } from "../sync";
 import type { Connection, Sync } from "./connection-view";
 
 /** The schedule of the connection, from Settings › Integrations' own read. */
@@ -89,23 +90,27 @@ function KeyFacts({ page, connection, sync }: { page: ServicePage; connection: C
 function Revoke({ page, connection }: { page: ServicePage; connection: Connection }) {
   const text = useTranslations("investments");
   return (
-    <div className="flex flex-col gap-2 rounded-[6px] border border-border p-3 text-sm">
-      <p className="font-medium">{text("sync.revokeTitle")}</p>
-      <p className="text-muted">{text("sync.revokeSteps")}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        {connection.provider?.revokeUrl && (
-          <a
-            href={connection.provider.revokeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="focus-ring inline-flex min-h-6 items-center gap-1 rounded-sm text-accent hover:underline"
-          >
-            {text("sync.revokeOpen")}
-          </a>
-        )}
-        <ConfirmRevokedButton accountId={page.id} />
-      </div>
-    </div>
+    <Banner
+      tone="neutral"
+      title={text("sync.revokeTitle")}
+      action={
+        <div className="flex flex-wrap items-center gap-2">
+          {connection.provider?.revokeUrl && (
+            <a
+              href={connection.provider.revokeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-ring inline-flex min-h-6 items-center gap-1 rounded-sm text-sm text-accent hover:underline"
+            >
+              {text("sync.revokeOpen")}
+            </a>
+          )}
+          <ConfirmRevokedButton accountId={page.id} />
+        </div>
+      }
+    >
+      {text("sync.revokeSteps")}
+    </Banner>
   );
 }
 
@@ -122,34 +127,35 @@ export function KeyCard({
   const brand = useProviderWords(sync.provider)?.brand;
   const state = sync.state ?? "error";
   return (
-    <Card className="flex min-w-0 flex-col gap-3" data-testid="service-connection">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{text("connection.key.title")}</h2>
-        {sync.connected && (
-          <Badge tone={state === "active" ? "pos" : state === "revoked" ? "neg" : "warn"}>
-            {text(`sync.states.${state}`)}
-          </Badge>
+    <div data-testid="service-connection" className="min-w-0">
+      <SettingsSection title={text("connection.key.title")} description={text("connection.key.description")}>
+        {sync.connected ? (
+          <>
+            {/* One command and the others in `⋯`, as Settings › Banks and the page's top bar. */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Badge tone={state === "active" ? "pos" : state === "revoked" ? "neg" : "warn"}>
+                {text(`sync.states.${state}`)}
+              </Badge>
+              <KeyCommands
+                accountId={page.id}
+                name={connection.name}
+                provider={connection.provider}
+                menuLabel={text("connection.key.title")}
+              />
+            </div>
+            <KeyFacts page={page} connection={connection} sync={sync} />
+            {sync.lastError && (
+              <p className="text-sm text-warn">{text("sync.lastError", { error: sync.lastError })}</p>
+            )}
+            {sync.rotateDue && <p className="text-sm text-warn">{text("sync.rotate")}</p>}
+            <Schedule page={page} sync={sync} name={connection.name} />
+          </>
+        ) : (
+          <p className="text-sm text-muted">{text("sync.disconnected")}</p>
         )}
-      </div>
-      {sync.connected ? (
-        <>
-          <KeyFacts page={page} connection={connection} sync={sync} />
-          {sync.lastError && (
-            <p className="text-sm text-warn">{text("sync.lastError", { error: sync.lastError })}</p>
-          )}
-          {sync.rotateDue && <p className="text-sm text-warn">{text("sync.rotate")}</p>}
-          <Schedule page={page} sync={sync} name={connection.name} />
-          <div className="flex flex-wrap gap-2">
-            <SyncButtons accountId={page.id} />
-            {connection.provider && <ReplaceKeyButton accountId={page.id} provider={connection.provider} />}
-            <DisconnectButton accountId={page.id} name={connection.name} />
-          </div>
-        </>
-      ) : (
-        <p className="text-sm text-muted">{text("sync.disconnected")}</p>
-      )}
-      {sync.revokePending && <Revoke page={page} connection={connection} />}
-      {brand && <p className="text-xs text-muted">{brand}</p>}
-    </Card>
+        {sync.revokePending && <Revoke page={page} connection={connection} />}
+        {brand && <p className="text-sm text-muted">{brand}</p>}
+      </SettingsSection>
+    </div>
   );
 }

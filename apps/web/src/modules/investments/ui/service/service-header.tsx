@@ -1,7 +1,7 @@
 "use client";
 
-// A service's header (docs/design/investments-ux.md §1.1, §3.2, U3): what it is, how its sync stands,
-// its site and its commands. The sync's last error is the Connection tab's read (SEC-08): only the
+// A service's header (docs/design/investments-ux.md §1.1, §3.2, U3): what it is, how its sync stands
+// and its site; its commands are in the page's top bar (ServiceActions). The sync's last error is the Connection tab's read (SEC-08): only the
 // session reads it, and only when the sync is in error.
 import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -9,7 +9,6 @@ import { investments } from "@ledgerly/api-contract/investments";
 import { useApi } from "@ledgerly/ui/data";
 import type { DetailHeader } from "@ledgerly/ui/detail-header";
 import { instantText } from "../present";
-import { ServiceActions } from "../service-actions";
 import type { ServicePage } from "./service-view";
 
 /** «Synced today 07:30», or «Never synced». */
@@ -76,12 +75,5 @@ export function useServiceHeader(page: ServicePage): Parameters<typeof DetailHea
       ),
     ],
     title: service.name,
-    actions: (
-      <ServiceActions
-        context={page.context}
-        provider={service.provider}
-        connected={service.origin === "synced" && (sync?.connected ?? false)}
-      />
-    ),
   };
 }

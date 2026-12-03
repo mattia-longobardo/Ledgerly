@@ -61,7 +61,7 @@ export function TopContributions({ page }: { page: ServicePage }) {
                   >
                     <span className="truncate">{asset?.name ?? text("positions.unknownAsset")}</span>
                   </Link>
-                  <span className="text-xs text-muted">
+                  <span className="text-sm text-muted">
                     {[asset?.symbol, stateOf(text, row)].filter(Boolean).join(" · ")}
                   </span>
                 </span>
@@ -100,7 +100,7 @@ export function LatestActivity({ page }: { page: ServicePage }) {
             >
               <span className="flex min-w-0 flex-col">
                 <span>{describe(row).sentence}</span>
-                <span className="text-xs text-muted">
+                <span className="text-sm text-muted">
                   {formatDate(row.on, "long", say.locale)}
                   {row.realized !== null && (
                     <>

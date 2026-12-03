@@ -4,8 +4,8 @@
 // readings, 18–27 Oct») and the reconstructed ones into another; «Confirm zero» on a reading of nothing.
 import { useTranslations } from "next-intl";
 import { formatDate } from "@ledgerly/format/format";
-import { Card, CardHeader } from "@ledgerly/ui/card";
 import { RunLog, type RunLogRow } from "@ledgerly/ui/run-log";
+import { SettingsSection } from "@ledgerly/ui/section";
 import type { ServicePage } from "../service/service-view";
 import { ConfirmZeroButton } from "../settings-forms";
 import type { Connection, Reading } from "./connection-view";
@@ -65,24 +65,31 @@ export function ReadingsCard({ page, connection }: { page: ServicePage; connecti
   const latest = connection.readings[0] ?? null;
   const rows = useRows(page, connection);
   return (
-    <Card padded={false} className="min-w-0" data-testid="sync-history">
-      <CardHeader title={text("connection.history.title")} />
-      <p className="-mt-2 px-4 pb-2 text-sm text-muted">{text("connection.history.note")}</p>
-      {latest?.status === "pending_zero" && (
-        <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
-          <p className="text-sm text-warn">{text("readings.pendingZero")}</p>
-          <ConfirmZeroButton
-            accountId={page.id}
-            readingId={latest.id}
-            dateLabel={formatDate(latest.on, "long", page.say.locale)}
-          />
-        </div>
-      )}
-      {rows.length === 0 ? (
-        <p className="px-4 pb-4 text-sm text-muted">{text("connection.history.empty")}</p>
-      ) : (
-        <RunLog rows={rows} testId="reading-run" />
-      )}
-    </Card>
+    <div data-testid="sync-history" className="min-w-0">
+      <SettingsSection
+        title={text("connection.history.title")}
+        description={text("connection.history.note")}
+        padded={false}
+      >
+        {latest?.status === "pending_zero" && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+            <p className="text-sm text-warn">{text("readings.pendingZero")}</p>
+            <ConfirmZeroButton
+              accountId={page.id}
+              readingId={latest.id}
+              dateLabel={formatDate(latest.on, "long", page.say.locale)}
+            />
+          </div>
+        )}
+        {rows.length === 0 ? (
+          <p className="px-4 py-3 text-sm text-muted">{text("connection.history.empty")}</p>
+        ) : (
+          // The card's border already draws the first row's top line.
+          <div className="[&_li:first-child]:border-t-0">
+            <RunLog rows={rows} testId="reading-run" />
+          </div>
+        )}
+      </SettingsSection>
+    </div>
   );
 }

@@ -6,13 +6,14 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useId, useState, useTransition } from "react";
 import { Button } from "@ledgerly/ui/button";
 import { FormDialog } from "@ledgerly/ui/form-dialog";
+import { ActionMenu } from "@ledgerly/ui/menu";
 import { useRouter } from "@ledgerly/ui/router";
 import { notify } from "@ledgerly/ui/toast";
 import { confirmKeyRevoked, disconnectProvider, replaceKey, syncNow, verifyKey } from "../calls";
 import { clearKeys, type ConnectableProvider, KeyFields, keysOf } from "./connect";
-import { ConfirmAction, FORM_GRID, Opener, useInvestmentResult, useOutcome } from "./dialog-kit";
+import { ConfirmAction, FORM_GRID, useInvestmentResult, useOutcome } from "./dialog-kit";
 
-export function SyncNowButton({ accountId }: { accountId: string }) {
+function SyncNowButton({ accountId }: { accountId: string }) {
   const text = useTranslations("investments");
   const router = useRouter();
   const outcome = useOutcome();
@@ -34,46 +35,49 @@ export function SyncNowButton({ accountId }: { accountId: string }) {
   );
 }
 
-export function SyncButtons({ accountId }: { accountId: string }) {
+/** «Sync now», and the key's other commands in `⋯` (as Settings › Banks): the header's and the key card's. */
+export function KeyCommands({
+  accountId,
+  name,
+  provider,
+  menuLabel,
+}: {
+  accountId: string;
+  name: string;
+  provider: ConnectableProvider | null;
+  menuLabel: string;
+}) {
   const text = useTranslations("investments");
   const router = useRouter();
   const outcome = useOutcome();
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
+  const [open, setOpen] = useState<"replace" | "disconnect" | null>(null);
+  const close = () => setOpen(null);
+  const items = [
+    {
+      label: text("sync.verify"),
+      onSelect: () =>
+        startTransition(async () => {
+          outcome(await verifyKey(accountId), text("toasts.verified"));
+          router.refresh();
+        }),
+    },
+    ...(provider ? [{ label: text("sync.replace"), onSelect: () => setOpen("replace") }] : []),
+    { label: text("sync.disconnect"), onSelect: () => setOpen("disconnect"), danger: true },
+  ];
   return (
-    <span className="flex flex-wrap gap-2">
+    <span className="flex items-center gap-2">
       <SyncNowButton accountId={accountId} />
-      <Button
-        size="sm"
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            outcome(await verifyKey(accountId), text("toasts.verified"));
-            router.refresh();
-          })
-        }
-      >
-        {text("sync.verify")}
-      </Button>
+      <ActionMenu label={menuLabel} items={items} />
+      {open === "replace" && provider && (
+        <ReplaceKeyDialog onClose={close} accountId={accountId} provider={provider} />
+      )}
+      {open === "disconnect" && <DisconnectDialog onClose={close} accountId={accountId} name={name} />}
     </span>
   );
 }
 
-export function ReplaceKeyButton({
-  accountId,
-  provider,
-}: {
-  accountId: string;
-  provider: ConnectableProvider;
-}) {
-  const text = useTranslations("investments");
-  return (
-    <Opener label={text("sync.replace")}>
-      {(close) => <ReplaceKeyDialog onClose={close} accountId={accountId} provider={provider} />}
-    </Opener>
-  );
-}
-
-export function ReplaceKeyDialog({
+function ReplaceKeyDialog({
   onClose,
   accountId,
   provider,
@@ -119,7 +123,7 @@ export function ReplaceKeyDialog({
 }
 
 /** «Disconnect»: asks first; the service becomes manual and keeps its history. */
-export function DisconnectDialog({
+function DisconnectDialog({
   onClose,
   accountId,
   name,
@@ -146,19 +150,6 @@ export function DisconnectDialog({
         return result.ok;
       }}
     />
-  );
-}
-
-export function DisconnectButton({ accountId, name }: { accountId: string; name: string }) {
-  const text = useTranslations("investments");
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button size="sm" variant="danger" onClick={() => setOpen(true)}>
-        {text("sync.disconnect")}
-      </Button>
-      {open && <DisconnectDialog onClose={() => setOpen(false)} accountId={accountId} name={name} />}
-    </>
   );
 }
 

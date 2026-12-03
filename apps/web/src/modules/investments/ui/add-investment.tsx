@@ -1,6 +1,6 @@
 "use client";
 
-// «Add investment» (rewrite plan R5b, decisions B1c and ST-3): one dialog of three choices in place of
+// «Add investment» (rewrite plan R5b, decisions B1c and ST-3): one dialog of four choices in place of
 // the catalog and its «Coming soon». «Connect a service» lists the providers of
 // `GET /investments/catalog`, which has no provider to come; «Account with value only» makes the
 // service of a value typed by hand; «Manual portfolio» one of cash and positions typed by hand (R5d);
@@ -13,10 +13,10 @@ import { profile } from "@ledgerly/api-contract/settings";
 import type { RouteOutput } from "@ledgerly/api-client";
 import { numberStyle } from "@ledgerly/format/format";
 import { Button, ButtonLink } from "@ledgerly/ui/button";
+import { ChoiceList } from "@ledgerly/ui/choice-list";
 import { useApi } from "@ledgerly/ui/data";
 import { Loaded } from "@ledgerly/ui/loaded";
 import { Modal } from "@ledgerly/ui/modal";
-import { Link } from "@ledgerly/ui/router";
 import { ConnectDialog, type ConnectableProvider } from "./connect";
 import { ValueAccountDialog } from "./manual-service";
 
@@ -29,45 +29,38 @@ type Catalog = RouteOutput<typeof investments.getInvestmentsCatalog>;
 type Provider = Catalog["providers"][number];
 type Step = "choose" | "connect" | "value" | "portfolio" | { provider: ConnectableProvider };
 
-const CHOICE =
-  "focus-ring flex w-full flex-col items-start gap-0.5 rounded-md border border-border p-3 text-left hover:bg-hover";
-
-function Choice({ title, description }: { title: string; description: string }) {
-  return (
-    <>
-      <span className="font-medium">{title}</span>
-      <span className="text-sm text-muted">{description}</span>
-    </>
-  );
-}
-
-/** The three choices. */
+/** The four choices; «Pension fund» opens a page of its own. */
 function ChooseDialog({ onClose, onPick }: { onClose: () => void; onPick: (step: Step) => void }) {
   const text = useTranslations("investments.add");
+  const common = useTranslations("common");
+  const pick = (key: "connect" | "value" | "portfolio") => ({
+    key,
+    title: text(key),
+    description: text(`${key}Description`),
+    onSelect: () => onPick(key),
+  });
   return (
-    <Modal open onOpenChange={(open) => !open && onClose()} title={text("title")} width={520}>
-      <ul className="flex flex-col gap-2">
-        <li>
-          <button type="button" className={CHOICE} onClick={() => onPick("connect")}>
-            <Choice title={text("connect")} description={text("connectDescription")} />
-          </button>
-        </li>
-        <li>
-          <button type="button" className={CHOICE} onClick={() => onPick("value")}>
-            <Choice title={text("value")} description={text("valueDescription")} />
-          </button>
-        </li>
-        <li>
-          <button type="button" className={CHOICE} onClick={() => onPick("portfolio")}>
-            <Choice title={text("portfolio")} description={text("portfolioDescription")} />
-          </button>
-        </li>
-        <li>
-          <Link href={NEW_FUND_HREF} className={CHOICE} onClick={onClose}>
-            <Choice title={text("fund")} description={text("fundDescription")} />
-          </Link>
-        </li>
-      </ul>
+    <Modal
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={text("title")}
+      width={520}
+      footer={<Button onClick={onClose}>{common("cancel")}</Button>}
+    >
+      <ChoiceList
+        choices={[
+          pick("connect"),
+          pick("value"),
+          pick("portfolio"),
+          {
+            key: "fund",
+            title: text("fund"),
+            description: text("fundDescription"),
+            onSelect: onClose,
+            href: NEW_FUND_HREF,
+          },
+        ]}
+      />
     </Modal>
   );
 }

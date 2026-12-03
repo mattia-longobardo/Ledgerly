@@ -36,7 +36,7 @@ function MovementsList({ page, movements }: { page: ServicePage; movements: Pick
         >
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate">{describe(row.payee, row.amount)}</span>
-            <span className="text-xs text-muted">{formatDate(row.on, "long", say.locale)}</span>
+            <span className="text-sm text-muted">{formatDate(row.on, "long", say.locale)}</span>
           </span>
           <span
             className={cn("shrink-0 font-medium tabular-nums", TONE_TEXT[toneOfSign(centsOf(row.amount))])}

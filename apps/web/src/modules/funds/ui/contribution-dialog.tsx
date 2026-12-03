@@ -8,6 +8,7 @@ import { Button } from "@ledgerly/ui/button";
 import { Field } from "@ledgerly/ui/field";
 import { Input } from "@ledgerly/ui/input";
 import { Modal } from "@ledgerly/ui/modal";
+import { Opener } from "@ledgerly/ui/opener";
 import { notify } from "@ledgerly/ui/toast";
 import { deleteContributionAction, saveContributionAction } from "../calls";
 import type { ContributionForm } from "@ledgerly/domain/funds/client";
@@ -192,15 +193,12 @@ function ContributionDialog({
 }
 
 /** A button that opens the dialog, and the dialog: a new form each time it opens. */
-function Opener({
+function ContributionOpener({
   setup,
   initial,
   locked,
   follows,
-  label,
-  ariaLabel,
-  variant,
-  size,
+  ...button
 }: {
   setup: ContributionSetup;
   initial: ContributionForm | null;
@@ -211,34 +209,20 @@ function Opener({
   variant: "primary" | "secondary" | "ghost";
   size: "xs" | "sm" | "md" | "lg";
 }) {
-  const [open, setOpen] = useState(false);
-  const [round, setRound] = useState(0);
-  const opener = useRef<HTMLButtonElement>(null);
   return (
-    <>
-      <Button
-        ref={opener}
-        variant={variant}
-        size={size}
-        aria-label={ariaLabel}
-        onClick={() => {
-          setRound((current) => current + 1);
-          setOpen(true);
-        }}
-      >
-        {label}
-      </Button>
-      <ContributionDialog
-        key={round}
-        setup={setup}
-        initial={initial}
-        locked={locked}
-        follows={follows}
-        open={open}
-        onOpenChange={setOpen}
-        finalFocus={opener}
-      />
-    </>
+    <Opener {...button}>
+      {(close, opener) => (
+        <ContributionDialog
+          setup={setup}
+          initial={initial}
+          locked={locked}
+          follows={follows}
+          open
+          onOpenChange={(open) => !open && close()}
+          finalFocus={opener}
+        />
+      )}
+    </Opener>
   );
 }
 
@@ -254,7 +238,7 @@ export function ContributionButton({
   variant?: "primary" | "secondary";
   size?: "sm" | "md" | "lg";
 }) {
-  return <Opener setup={setup} initial={null} label={label} variant={variant} size={size} />;
+  return <ContributionOpener setup={setup} initial={null} label={label} variant={variant} size={size} />;
 }
 
 /** "Edit" on a line of the register. */
@@ -274,7 +258,7 @@ export function EditContributionButton({
   ariaLabel: string;
 }) {
   return (
-    <Opener
+    <ContributionOpener
       setup={setup}
       initial={form}
       locked={locked}

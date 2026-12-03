@@ -10,9 +10,10 @@ import { plans } from "@ledgerly/api-contract/investments";
 import { Button } from "@ledgerly/ui/button";
 import { cn } from "@ledgerly/ui/cn";
 import { useApi } from "@ledgerly/ui/data";
+import { LinkTabs } from "@ledgerly/ui/link-controls";
 import { Loaded } from "@ledgerly/ui/loaded";
-import { Link } from "@ledgerly/ui/router";
 import { EmptyState } from "@ledgerly/ui/states";
+import { tabPath } from "../service/service-tabs";
 import type { ServicePage } from "../service/service-view";
 import { ToOverview } from "../service/to-overview";
 import { PlanCard } from "./plan-card";
@@ -34,62 +35,56 @@ function chosenPlan(list: readonly Plan[], wanted: string | null): Plan | null {
 
 const ORDER: Readonly<Record<Plan["state"], number>> = { active: 0, paused: 1, ended: 2 };
 
-/** The plans as pills: active, paused, then ended (quiet); what waits: executions, or an amount to type. */
+/** The plans as tabs: active, paused, then ended (quiet); what waits: executions, or an amount to type. */
 function PlanPicker({ page, list, chosen }: { page: ServicePage; list: readonly Plan[]; chosen: string }) {
   const text = useTranslations("investments.plans");
   const sorted = [...list].sort((one, other) => ORDER[one.state] - ORDER[other.state]);
+  const options = sorted.map((plan) => {
+    const waiting =
+      plan.toConfirm > 0
+        ? {
+            tone: "bg-soft text-accent",
+            shown: String(plan.toConfirm),
+            label: text("toConfirm", { count: plan.toConfirm }),
+          }
+        : plan.waitingPrice > 0
+          ? {
+              tone: "bg-warn-bg text-warn",
+              shown: "!",
+              label: text("waitingPrice", { count: plan.waitingPrice }),
+            }
+          : plan.amount === null && plan.state !== "ended"
+            ? { tone: "bg-warn-bg text-warn", shown: "!", label: text("amountMissing") }
+            : null;
+    const label = (
+      <>
+        {plan.state === "ended" ? text("pickerEnded", { name: plan.name }) : plan.name}
+        {waiting && (
+          <span className={cn("ml-1.5 shrink-0 rounded-full px-1.5 text-xs font-semibold", waiting.tone)}>
+            <span aria-hidden>{waiting.shown}</span>
+            <span className="sr-only">{waiting.label}</span>
+          </span>
+        )}
+      </>
+    );
+    return { value: plan.id, label };
+  });
   return (
-    <nav aria-label={text("picker")} className="min-w-0 flex-1">
-      <ul className="flex flex-wrap gap-2">
-        {sorted.map((plan) => {
-          const waiting =
-            plan.toConfirm > 0
-              ? {
-                  tone: "bg-soft text-accent",
-                  shown: String(plan.toConfirm),
-                  label: text("toConfirm", { count: plan.toConfirm }),
-                }
-              : plan.waitingPrice > 0
-                ? {
-                    tone: "bg-warn-bg text-warn",
-                    shown: "!",
-                    label: text("waitingPrice", { count: plan.waitingPrice }),
-                  }
-                : plan.amount === null && plan.state !== "ended"
-                  ? { tone: "bg-warn-bg text-warn", shown: "!", label: text("amountMissing") }
-                  : null;
-          return (
-            <li key={plan.id} className="max-w-full">
-              <Link
-                href={page.href("plans", { plan: plan.id })}
-                aria-current={plan.id === chosen ? "page" : undefined}
-                data-testid="plan-pill"
-                className={cn(
-                  "focus-ring inline-flex min-h-8 max-w-full items-center gap-2 rounded-full border border-border px-3 text-sm hover:bg-sel",
-                  "aria-[current=page]:border-fg aria-[current=page]:bg-sel aria-[current=page]:font-semibold",
-                  plan.state === "ended" && "text-muted",
-                )}
-              >
-                <span className="truncate">
-                  {plan.state === "ended" ? text("pickerEnded", { name: plan.name }) : plan.name}
-                </span>
-                {waiting && (
-                  <span className={cn("shrink-0 rounded-full px-1.5 text-xs font-semibold", waiting.tone)}>
-                    <span aria-hidden>{waiting.shown}</span>
-                    <span className="sr-only">{waiting.label}</span>
-                  </span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <div className="min-w-0 flex-1">
+      <LinkTabs
+        label={text("picker")}
+        path={tabPath(page.id, "plans")}
+        params={page.section.params}
+        name="plan"
+        current={chosen}
+        options={options}
+      />
+    </div>
   );
 }
 
-/** «New plan», and its form while open. */
-function NewPlan({ page, primary }: { page: ServicePage; primary?: boolean }) {
+/** «New plan», and its form while open: in the page's top bar, and in the empty state. */
+export function NewPlan({ page, primary }: { page: ServicePage; primary?: boolean }) {
   const text = useTranslations("investments.plans");
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
@@ -127,7 +122,6 @@ function PlansView({ page, list }: { page: ServicePage; list: readonly Plan[] })
     <>
       <div className="flex flex-wrap items-start justify-between gap-2 max-md:flex-col">
         {list.length > 1 ? <PlanPicker page={page} list={list} chosen={chosen.id} /> : <span />}
-        <NewPlan page={page} />
       </div>
       <PlanCard key={`card-${chosen.id}`} page={page} plan={chosen} />
       <PlanRuns key={chosen.id} page={page} plan={chosen} />

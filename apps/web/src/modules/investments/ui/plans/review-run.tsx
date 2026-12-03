@@ -102,7 +102,7 @@ function usePreview(
 function CloseOf({ line, text, page }: { line: Line; text: PlansText; page: ServicePage }) {
   if (line.price === null || line.priceOn === null) return null;
   return (
-    <span className="text-xs text-muted">
+    <span className="text-sm text-muted">
       {text("review.close", {
         price: priceText(line.price, line.priceCurrency ?? "", page.say.format),
         date: formatDate(line.priceOn, "long", page.say.locale),
@@ -276,7 +276,7 @@ function NoCash({ plan }: { plan: Plan }) {
           account && (
             <Link
               href={`/accounts/${account.id}`}
-              className="focus-ring inline-flex min-h-6 items-center rounded-sm text-sm underline hover:no-underline"
+              className="focus-ring inline-flex min-h-6 items-center rounded-sm text-sm font-medium text-accent hover:underline"
             >
               {text("openAccount", { account: account.name })}
             </Link>

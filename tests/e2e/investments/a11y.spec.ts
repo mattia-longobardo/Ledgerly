@@ -102,7 +102,7 @@ async function plansTab(page: Page, portfolio: string) {
 async function openPlan(page: Page, plan: string) {
   await plansTab(page, "Piani");
   await page
-    .getByRole("navigation", { name: "Plans" })
+    .getByRole("group", { name: "Plans" })
     .getByRole("link", { name: new RegExp(`^${plan}`) })
     .click();
   await expect(page.getByTestId("plan-card").getByRole("heading", { name: plan, exact: true })).toBeVisible();
@@ -110,7 +110,7 @@ async function openPlan(page: Page, plan: string) {
 
 async function planEdit(page: Page) {
   await openPlan(page, "Tre ETF");
-  await page.getByTestId("plan-card").getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByTestId("plan-card").getByRole("button", { name: "Edit plan", exact: true }).click();
   await settledDialog(page);
 }
 
@@ -188,7 +188,7 @@ const OVERLAYS: Screen[] = [
         .filter({ visible: true })
         .first()
         .click();
-      await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Edit operation", exact: true }).click();
       await settledDialog(page);
     },
   },
@@ -208,7 +208,7 @@ const OVERLAYS: Screen[] = [
     roots: ['[role="dialog"]'],
     open: async (page) => {
       await plansTab(page, "Piani");
-      await page.getByRole("button", { name: "New plan" }).click();
+      await page.getByRole("button", { name: "New plan" }).first().click();
       for (const isin of ["XXE2EPLAN015", "XXE2EPLAN023"]) {
         await page.getByRole("searchbox", { name: "Instrument" }).fill(isin);
         await page.getByTestId("instrument-hit").first().click();
@@ -295,7 +295,7 @@ const OVERLAYS: Screen[] = [
     roots: ['[role="dialog"]'],
     open: async (page) => {
       await serviceTab(page, "eToro", "connection");
-      await page.getByRole("button", { name: "Disconnect", exact: true }).first().click();
+      await headerCommand(page, "More actions", "Disconnect");
       await settledDialog(page);
     },
   },

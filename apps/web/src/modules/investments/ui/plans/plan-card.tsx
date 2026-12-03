@@ -11,7 +11,7 @@ import { accounts as accountRoutes } from "@ledgerly/api-contract/accounts";
 import { formatDate, formatDecimalText, NULL_DISPLAY } from "@ledgerly/format/format";
 import { Badge } from "@ledgerly/ui/badge";
 import { Banner } from "@ledgerly/ui/banner";
-import { Button } from "@ledgerly/ui/button";
+import { Button, LinkButton } from "@ledgerly/ui/button";
 import { Card } from "@ledgerly/ui/card";
 import { CompositionParts } from "@ledgerly/ui/composition-card";
 import { useApi } from "@ledgerly/ui/data";
@@ -57,13 +57,7 @@ function DebitStat({ plan, onChoose }: { plan: Plan; onChoose?: () => void }) {
         <dd className="font-semibold">{text("stats.debitNone")}</dd>
         {onChoose && (
           <dd>
-            <button
-              type="button"
-              onClick={onChoose}
-              className="focus-ring inline-flex min-h-6 items-center rounded-sm text-xs underline hover:no-underline"
-            >
-              {text("stats.debitChoose")}
-            </button>
+            <LinkButton onClick={onChoose}>{text("stats.debitChoose")}</LinkButton>
           </dd>
         )}
       </div>
@@ -181,7 +175,7 @@ export function PlanCard({ page, plan }: { page: ServicePage; plan: Plan }) {
         </div>
         {live && (
           <div className="flex items-center gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
               {text("edit")}
             </Button>
             <PlanMenu page={page} plan={plan} />

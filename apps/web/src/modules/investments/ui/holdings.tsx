@@ -5,7 +5,7 @@
 import { useTranslations } from "next-intl";
 import { lazy, Suspense, useState } from "react";
 import { ActionMenu } from "@ledgerly/ui/menu";
-import { Opener, type ServiceContext } from "./dialog-kit";
+import type { ServiceContext } from "./dialog-kit";
 
 const PositionDialog = lazy(() =>
   import("./holding-dialogs").then((one) => ({ default: one.PositionDialog })),
@@ -26,7 +26,16 @@ export interface HoldingSummary {
 
 export type HoldingKind = "valuation" | "sell" | "close";
 
-export function HoldingMenu({ holding, context }: { holding: HoldingSummary; context: ServiceContext }) {
+export function HoldingMenu({
+  holding,
+  context,
+  extra = [],
+}: {
+  holding: HoldingSummary;
+  context: ServiceContext;
+  /** The row's other commands (the price mode): one `⋯` per row. */
+  extra?: { label: string; onSelect: () => void }[];
+}) {
   const text = useTranslations("investments");
   const [open, setOpen] = useState<HoldingKind | "reconcile" | null>(null);
   if (holding.origin !== "manual") return null;
@@ -40,6 +49,7 @@ export function HoldingMenu({ holding, context }: { holding: HoldingSummary; con
         ]
       : []),
     ...(holding.conflict ? [{ label: text("actions.reconcile"), onSelect: () => setOpen("reconcile") }] : []),
+    ...extra,
   ];
   if (items.length === 0) return null;
   return (
@@ -51,18 +61,5 @@ export function HoldingMenu({ holding, context }: { holding: HoldingSummary; con
         </Suspense>
       )}
     </>
-  );
-}
-
-export function ReconcileButton({ holding, context }: { holding: HoldingSummary; context: ServiceContext }) {
-  const text = useTranslations("investments");
-  return (
-    <Opener label={text("actions.reconcile")} size="xs">
-      {(close) => (
-        <Suspense fallback={null}>
-          <PositionDialog onClose={close} kind="reconcile" holding={holding} context={context} />
-        </Suspense>
-      )}
-    </Opener>
   );
 }

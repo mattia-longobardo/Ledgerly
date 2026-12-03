@@ -144,6 +144,7 @@ function homeServices(rows: ReturnType<typeof homeRows>, portfolio: Portfolio) {
 interface FundsParts {
   marketCents: Cents | null;
   feesCents: Cents | null;
+  positions: number;
 }
 
 /**
@@ -173,12 +174,14 @@ function withFunds(parts: PnlParts | null, funds: FundsParts | null): PnlParts |
 
 /** The P&L of the hero and its parts: the services', the chip's funds and return when given. */
 function homePnl(portfolio: Portfolio, chip?: { funds: FundsParts | null; rate: number | null }) {
+  const funds = chip?.funds?.marketCents == null ? 0 : chip.funds.positions;
   return {
     status: portfolio.status,
     available: portfolio.available,
     parts: fullParts(chip ? withFunds(portfolio.parts, chip.funds) : portfolio.parts),
     transfers: money(portfolio.transfersCents),
-    openPositions: portfolio.services.reduce((sum, one) => sum + one.openPositions, 0),
+    // The funds whose gain the parts hold count too: the note under «Unrealized» counts what it sums.
+    openPositions: portfolio.services.reduce((sum, one) => sum + one.openPositions, funds),
     modifiedDietz: ratio(chip ? chip.rate : portfolio.rate),
     rateReason: portfolio.rateReason,
     partial: portfolio.partial,

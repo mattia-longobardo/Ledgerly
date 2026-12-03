@@ -48,7 +48,7 @@ function PositionRow({
   return (
     <fieldset
       data-testid="conversion-position"
-      className={`${FORM_GRID} col-span-full rounded-md border border-border p-3`}
+      className={`${FORM_GRID} col-span-full rounded-card border border-border p-3`}
     >
       <legend className="px-1 text-sm font-medium">
         {text("convertForm.position", { number: index + 1 })}

@@ -1,7 +1,7 @@
 "use client";
 
-// The commands of a service's header (docs/design/investments-ux.md §3.2, PERS-342). A synced one:
-// «Sync», and the key in `⋯` — nothing that moves its value. A manual one on an account typed by hand:
+// The commands of a service, in the page's top bar (docs/design/investments-ux.md §3.2, PERS-342). A
+// synced one: «Sync», and the key in `⋯` — nothing that moves its value. A manual one on an account typed by hand:
 // «Update value», and «Switch to positions» in `⋯` (R5d). A manual portfolio: «Record operation» (R5d).
 // A manual one on an account a source of Accounts reads: none, the value is that source's.
 import { useTranslations } from "next-intl";
@@ -25,9 +25,9 @@ import { notify } from "@ledgerly/ui/toast";
 import { updateServiceValue } from "../calls";
 import type { ConnectableProvider } from "./connect";
 import { FORM_GRID, type ServiceContext, useInvestmentResult } from "./dialog-kit";
-import { DisconnectDialog, ReplaceKeyDialog, SyncNowButton } from "./sync";
+import { KeyCommands } from "./sync";
 
-type HeaderDialog = "value" | "replace" | "disconnect" | "operation" | "convert";
+type HeaderDialog = "value" | "operation" | "convert";
 
 // The portfolio's dialogs and the registry's search load when one opens.
 const RecordOperationDialog = lazy(() =>
@@ -113,13 +113,11 @@ function HeaderDialogs({
   open,
   close,
   context,
-  provider,
   opener,
 }: {
   open: HeaderDialog | null;
   close: () => void;
   context: ServiceContext;
-  provider: ConnectableProvider | null;
   opener: RefObject<HTMLButtonElement | null>;
 }) {
   if (open === "value") return <UpdateValueDialog onClose={close} context={context} opener={opener} />;
@@ -133,28 +131,7 @@ function HeaderDialogs({
         )}
       </Suspense>
     );
-  if (open === "replace" && provider)
-    return <ReplaceKeyDialog onClose={close} accountId={context.accountId} provider={provider} />;
-  if (open === "disconnect")
-    return <DisconnectDialog onClose={close} accountId={context.accountId} name={context.name} />;
   return null;
-}
-
-/** The commands of `⋯`: «Switch to positions» of a service kept by value, and the key's. */
-function useMore(
-  context: ServiceContext,
-  connected: boolean,
-  keyed: boolean,
-  setOpen: (open: HeaderDialog) => void,
-) {
-  const text = useTranslations("investments");
-  return [
-    ...(context.valueEditable ? [{ label: text("header.convert"), onSelect: () => setOpen("convert") }] : []),
-    ...(connected && keyed ? [{ label: text("sync.replace"), onSelect: () => setOpen("replace") }] : []),
-    ...(connected
-      ? [{ label: text("sync.disconnect"), onSelect: () => setOpen("disconnect"), danger: true }]
-      : []),
-  ];
 }
 
 export function ServiceActions({
@@ -170,23 +147,35 @@ export function ServiceActions({
   const [open, setOpen] = useState<HeaderDialog | null>(null);
   const valueButton = useRef<HTMLButtonElement>(null);
   const close = () => setOpen(null);
-  const more = useMore(context, connected, provider !== null, setOpen);
   return (
-    <span className="flex flex-wrap items-center gap-2">
+    <span className="flex items-center gap-2">
       {context.portfolio && (
-        <Button ref={valueButton} variant="primary" onClick={() => setOpen("operation")}>
+        <Button ref={valueButton} size="sm" variant="primary" onClick={() => setOpen("operation")}>
           {text("header.recordOperation")}
         </Button>
       )}
       {context.synced
-        ? connected && <SyncNowButton accountId={context.accountId} />
+        ? connected && (
+            <KeyCommands
+              accountId={context.accountId}
+              name={context.name}
+              provider={provider}
+              menuLabel={text("actions.more")}
+            />
+          )
         : context.valueEditable && (
-            <Button ref={valueButton} variant="primary" onClick={() => setOpen("value")}>
-              {text("header.updateValue")}
-            </Button>
+            <>
+              <Button ref={valueButton} size="sm" variant="primary" onClick={() => setOpen("value")}>
+                {text("header.updateValue")}
+              </Button>
+              {/* A service kept by value: «Switch to positions». */}
+              <ActionMenu
+                label={text("actions.more")}
+                items={[{ label: text("header.convert"), onSelect: () => setOpen("convert") }]}
+              />
+            </>
           )}
-      {more.length > 0 && <ActionMenu label={text("actions.more")} items={more} />}
-      <HeaderDialogs open={open} close={close} context={context} provider={provider} opener={valueButton} />
+      <HeaderDialogs open={open} close={close} context={context} opener={valueButton} />
     </span>
   );
 }

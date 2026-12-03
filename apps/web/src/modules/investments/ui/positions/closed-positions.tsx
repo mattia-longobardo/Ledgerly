@@ -103,13 +103,13 @@ function ClosedTable({ view, closed, invested }: { view: PositionsPage; closed: 
         <>
           <span className="flex min-w-0 flex-col gap-0.5">
             {cells.name(group)}
-            <span className="text-xs text-muted">{cells.dates(group)}</span>
+            <span className="text-sm text-muted">{cells.dates(group)}</span>
           </span>
           <span className="flex shrink-0 flex-col items-end tabular-nums">
             <span className={cn("font-medium", TONE_TEXT[toneOfSign(centsOf(group.realized))])}>
               {money(group.realized, { signed: true })}
             </span>
-            <span className="text-xs text-muted">
+            <span className="text-sm text-muted">
               {money(group.cost)} → {money(group.proceeds)}
             </span>
           </span>

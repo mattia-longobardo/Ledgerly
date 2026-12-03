@@ -3,6 +3,7 @@
 // The events of the page under the heading of their month (§3.5), each in one sentence with what a sale
 // realized and its commands: a table from `md`, a card each below it (DataTable).
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { formatDate, monthName } from "@ledgerly/format/format";
 import { type DataColumn, DataTable } from "@ledgerly/ui/data-table";
 import { TONE_TEXT, toneOfSign } from "@ledgerly/ui/tone";
@@ -11,7 +12,7 @@ import { useEventText } from "../event-text";
 import { OperationMenu } from "../operations";
 import { centsOf } from "../present";
 import type { ServicePage } from "../service/service-view";
-import { UnlinkTransferButton } from "../transfers";
+import { UnlinkTransferDialog } from "../transfers";
 import type { EventRow, Events } from "./activity-view";
 
 /** "giugno 2026" → "Giugno 2026": a heading starts with a capital in every language. */
@@ -24,7 +25,7 @@ function Extra({ row }: { row: EventRow }) {
     row.leg.kind === "adjustment" && row.adjustmentClass !== null && row.adjustmentClass !== "data";
   if (!conversion && !adjustment) return null;
   return (
-    <span className="flex flex-wrap items-center gap-x-2 text-xs">
+    <span className="flex flex-wrap items-center gap-x-2 text-sm">
       {conversion && <span className="text-muted">{text("operations.conversion")}</span>}
       {adjustment && row.adjustmentClass && (
         <span className="text-muted">{text(`operationForm.classes.${row.adjustmentClass}`)}</span>
@@ -35,6 +36,7 @@ function Extra({ row }: { row: EventRow }) {
 
 function Actions({ page, row }: { page: ServicePage; row: EventRow }) {
   const text = useTranslations("investments");
+  const [unlinking, setUnlinking] = useState(false);
   return (
     <span className="flex items-center justify-end gap-1">
       {row.legTransactionId !== null && (
@@ -44,13 +46,6 @@ function Actions({ page, row }: { page: ServicePage; row: EventRow }) {
           label={text("activityTab.leg")}
           ariaLabel={text("activityTab.legLabel", { date: formatDate(row.on, "long", page.say.locale) })}
           testId="activity-leg"
-        />
-      )}
-      {row.transfer && (
-        <UnlinkTransferButton
-          accountId={page.id}
-          eventId={row.id}
-          label={`${text("operations.transferWith", { name: row.transfer.accountName })}, ${formatDate(row.on, "long", page.say.locale)}`}
         />
       )}
       <OperationMenu
@@ -67,7 +62,18 @@ function Actions({ page, row }: { page: ServicePage; row: EventRow }) {
           },
         }}
         context={page.context}
+        extra={
+          row.transfer ? [{ label: text("actions.unlinkTransfer"), onSelect: () => setUnlinking(true) }] : []
+        }
       />
+      {unlinking && row.transfer && (
+        <UnlinkTransferDialog
+          accountId={page.id}
+          eventId={row.id}
+          label={`${text("operations.transferWith", { name: row.transfer.accountName })}, ${formatDate(row.on, "long", page.say.locale)}`}
+          onClose={() => setUnlinking(false)}
+        />
+      )}
     </span>
   );
 }
@@ -165,7 +171,7 @@ function EventCard({ page, row }: { page: ServicePage; row: EventRow }) {
     <>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span>{words.detail === null ? words.label : `${words.label} · ${words.detail}`}</span>
-        <span className="text-xs text-muted">
+        <span className="text-sm text-muted">
           {formatDate(row.on, "long", page.say.locale)}
           {row.realized !== null && (
             <>

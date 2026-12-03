@@ -33,7 +33,7 @@ test("one total: each group's subtotal is Overview's, and the value today is Ove
 
 test("the chip «Pension funds» keeps its group only, and a fund opens at its account", async ({ page }) => {
   await page.goto("/investments?preset=all");
-  await page.getByRole("navigation", { name: "Groups" }).getByRole("link", { name: "Pension funds" }).click();
+  await page.getByRole("group", { name: "Groups" }).getByRole("link", { name: "Pension funds" }).click();
   await expect(page).toHaveURL(/group=pension_funds/);
   await expect(page).toHaveURL(/preset=all/);
   await expect(page.getByTestId("portfolio-group-stocks_crypto")).toHaveCount(0);

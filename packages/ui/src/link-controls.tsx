@@ -25,7 +25,7 @@ export function LinkTabs({
   name: string;
   current: string;
   /** `count`, when given, is shown after the label the way the filter chips show theirs. */
-  options: readonly { value: string; label: string; count?: number }[];
+  options: readonly { value: string; label: ReactNode; count?: number }[];
 }) {
   return (
     <div

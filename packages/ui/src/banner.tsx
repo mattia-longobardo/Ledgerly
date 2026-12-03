@@ -1,13 +1,15 @@
 // A banner on top of a page or of a section (PERS-615 §5): the cause in the title, what changed and
 // what to do below it, and the action beside. `alert` makes it a live region: a failure, or something
-// only the person can repair. Only today's tokens: `warn` and `neg` with their backgrounds (§7).
-import { CircleAlert } from "lucide-react";
+// only the person can repair. Only today's tokens: `warn` and `neg` with their backgrounds (§7), and
+// `neutral` for a note on the soft background.
+import { CircleAlert, Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
 const TONE = {
   warn: { box: "border-warn/40 bg-warn-bg", icon: "text-warn" },
   neg: { box: "border-neg/40 bg-neg-bg", icon: "text-neg" },
+  neutral: { box: "border-border bg-soft", icon: "text-muted" },
 } as const;
 
 export function Banner({
@@ -26,6 +28,7 @@ export function Banner({
   children?: ReactNode;
   testId?: string;
 }) {
+  const Icon = tone === "neutral" ? Info : CircleAlert;
   return (
     <div
       role={alert ? "alert" : undefined}
@@ -36,7 +39,7 @@ export function Banner({
       )}
     >
       <div className="flex min-w-0 gap-3">
-        <CircleAlert aria-hidden className={cn("mt-0.5 size-[18px] shrink-0", TONE[tone].icon)} />
+        <Icon aria-hidden className={cn("mt-0.5 size-[18px] shrink-0", TONE[tone].icon)} />
         <div className="flex min-w-0 flex-col gap-1">
           <p className="font-semibold">{title}</p>
           {children !== undefined && <div className="text-sm">{children}</div>}

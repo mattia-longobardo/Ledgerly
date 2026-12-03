@@ -93,6 +93,7 @@ export const FLOWS: Flow[] = [
       "plans",
       "legs",
       "edit-operation",
+      "screens",
     ],
     screens: ["a11y", "keyboard"],
   },

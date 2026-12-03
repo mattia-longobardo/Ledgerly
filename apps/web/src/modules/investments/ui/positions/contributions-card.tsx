@@ -38,7 +38,7 @@ function ContributionRow({ view, row }: { view: PositionsPage; row: Row }) {
         >
           <span className="truncate">{view.assetOf(row.assetId)?.name ?? text("unknownAsset")}</span>
         </Link>
-        <span className="text-xs text-muted">{state}</span>
+        <span className="text-sm text-muted">{state}</span>
       </span>
       <span aria-hidden className="relative block h-2 w-24 shrink-0 rounded-full bg-track max-md:hidden">
         <span className="absolute inset-y-[-2px] left-1/2 w-px bg-border" />

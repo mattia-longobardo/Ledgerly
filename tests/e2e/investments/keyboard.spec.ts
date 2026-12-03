@@ -101,7 +101,7 @@ test.describe("«Edit» of an operation (PERS-693)", () => {
     await focusOn(menu);
     expect(await focusIsVisible(page), "the menu draws no ring").toBe(true);
     await page.keyboard.press("Enter");
-    const edit = page.getByRole("menuitem", { name: "Edit", exact: true });
+    const edit = page.getByRole("menuitem", { name: "Edit operation", exact: true });
     // Opened from the keyboard, the menu starts on its first item: «Edit», before «Delete».
     await expect(edit).toBeFocused();
     await page.keyboard.press("Enter");
@@ -145,7 +145,7 @@ test.describe("the purchase plans (PERS-681)", () => {
     await page.goto("/investments");
     const service = page.getByRole("link", { name: "Piani", exact: true }).filter({ visible: true }).first();
     await page.goto(`${await service.getAttribute("href")}/plans`);
-    const opener = page.getByRole("button", { name: "New plan" });
+    const opener = page.getByRole("button", { name: "New plan" }).first();
     await focusOn(opener);
     expect(await focusIsVisible(page), "the button draws no ring").toBe(true);
     await page.keyboard.press("Enter");

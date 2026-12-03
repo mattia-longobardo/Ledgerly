@@ -36,7 +36,7 @@ async function addManual(page: Page, account: string) {
   await select.selectOption({ label: label ?? account });
   // An account of Accounts keeps its own name, currency and value: the fields of a new one go.
   await expect(dialog.getByLabel("Name")).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await dialog.getByRole("button", { name: "Add account", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("heading", { name: account, level: 1 })).toBeVisible();
 }

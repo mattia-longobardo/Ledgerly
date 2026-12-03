@@ -1,12 +1,11 @@
 "use client";
 
 // What the dialogs of Investments share (audit UI-INV-7): the service they act on, the words of a
-// refusal, a button that mounts its dialog only while open, and a confirmation that waits for its
-// write. The fields and the dialog frames are `packages/ui`'s (UI-DS-9…UI-DS-11).
+// refusal and a confirmation that waits for its write; the button that opens a dialog is
+// `@ledgerly/ui/opener`. The fields and the dialog frames are `packages/ui`'s (UI-DS-9…UI-DS-11).
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState, useTransition } from "react";
+import { useTransition } from "react";
 import type { NumberFormat, UiLocale } from "@ledgerly/format/format";
-import { Button } from "@ledgerly/ui/button";
 import { Field } from "@ledgerly/ui/field";
 import { ConfirmDialog } from "@ledgerly/ui/form-dialog";
 import { Input } from "@ledgerly/ui/input";
@@ -79,29 +78,6 @@ export function useOutcome(): (result: { ok: true } | { ok: false; error: string
   const errorText = useErrorText();
   return (result, done) =>
     notify(result.ok ? done : errorText(result.error), result.ok ? "success" : "error");
-}
-
-/** A dialog opened by a button, mounted only while open (its state starts fresh every time). */
-export function Opener({
-  label,
-  variant = "secondary",
-  size = "sm",
-  children,
-}: {
-  label: string;
-  variant?: "primary" | "secondary" | "ghost";
-  size?: "xs" | "sm" | "md";
-  children: (close: () => void) => ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button size={size} variant={variant} onClick={() => setOpen(true)}>
-        {label}
-      </Button>
-      {open && children(() => setOpen(false))}
-    </>
-  );
 }
 
 /** Asks before a destructive write; it closes once the write went through. */
