@@ -196,6 +196,7 @@ export const INVESTMENTS_ROUTES: readonly RouteContract[] = [
   investmentsPlans.listPlans,
   investmentsPlans.createPlan,
   investmentsPlans.updatePlan,
+  investmentsPlans.deletePlan,
   investmentsPlans.listPlanRuns,
   investmentsPlans.confirmPlanRun,
   investmentsPlans.linkPlanRunDebit,

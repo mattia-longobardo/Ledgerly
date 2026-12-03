@@ -12,7 +12,9 @@ import { cn } from "@ledgerly/ui/cn";
 import { useApi } from "@ledgerly/ui/data";
 import { LinkTabs } from "@ledgerly/ui/link-controls";
 import { Loaded } from "@ledgerly/ui/loaded";
+import { Link } from "@ledgerly/ui/router";
 import { EmptyState } from "@ledgerly/ui/states";
+import { withParams } from "@ledgerly/ui/url";
 import { tabPath } from "../service/service-tabs";
 import type { ServicePage } from "../service/service-view";
 import { ToOverview } from "../service/to-overview";
@@ -34,11 +36,22 @@ function chosenPlan(list: readonly Plan[], wanted: string | null): Plan | null {
 }
 
 const ORDER: Readonly<Record<Plan["state"], number>> = { active: 0, paused: 1, ended: 2 };
+const rank = (plan: Plan) => (plan.archived ? 3 : ORDER[plan.state]);
 
 /** The plans as tabs: active, paused, then ended (quiet); what waits: executions, or an amount to type. */
-function PlanPicker({ page, list, chosen }: { page: ServicePage; list: readonly Plan[]; chosen: string }) {
+function PlanPicker({
+  page,
+  list,
+  chosen,
+  archived,
+}: {
+  page: ServicePage;
+  list: readonly Plan[];
+  chosen: string;
+  archived: boolean;
+}) {
   const text = useTranslations("investments.plans");
-  const sorted = [...list].sort((one, other) => ORDER[one.state] - ORDER[other.state]);
+  const sorted = [...list].sort((one, other) => rank(one) - rank(other));
   const options = sorted.map((plan) => {
     const waiting =
       plan.toConfirm > 0
@@ -53,12 +66,16 @@ function PlanPicker({ page, list, chosen }: { page: ServicePage; list: readonly 
               shown: "!",
               label: text("waitingPrice", { count: plan.waitingPrice }),
             }
-          : plan.amount === null && plan.state !== "ended"
+          : plan.amount === null && plan.state !== "ended" && !plan.archived
             ? { tone: "bg-warn-bg text-warn", shown: "!", label: text("amountMissing") }
             : null;
     const label = (
       <>
-        {plan.state === "ended" ? text("pickerEnded", { name: plan.name }) : plan.name}
+        {plan.archived
+          ? text("pickerArchived", { name: plan.name })
+          : plan.state === "ended"
+            ? text("pickerEnded", { name: plan.name })
+            : plan.name}
         {waiting && (
           <span className={cn("ml-1.5 shrink-0 rounded-full px-1.5 text-xs font-semibold", waiting.tone)}>
             <span aria-hidden>{waiting.shown}</span>
@@ -74,7 +91,7 @@ function PlanPicker({ page, list, chosen }: { page: ServicePage; list: readonly 
       <LinkTabs
         label={text("picker")}
         path={tabPath(page.id, "plans")}
-        params={page.section.params}
+        params={archived ? { ...page.section.params, archived: "1" } : page.section.params}
         name="plan"
         current={chosen}
         options={options}
@@ -107,21 +124,49 @@ export function NewPlan({ page, primary }: { page: ServicePage; primary?: boolea
   );
 }
 
-function PlansView({ page, list }: { page: ServicePage; list: readonly Plan[] }) {
+/** «Archived (n)»: the archived plans, hidden by default (PERS-834), shown or hidden again. */
+function ArchivedToggle({ page, count, shown }: { page: ServicePage; count: number; shown: boolean }) {
   const text = useTranslations("investments.plans");
+  if (count === 0) return null;
+  const href = withParams(tabPath(page.id, "plans"), page.section.params, {
+    archived: shown ? undefined : "1",
+    plan: undefined,
+  });
+  return (
+    <Link href={href} className="text-sm font-medium text-accent hover:underline">
+      {shown ? text("hideArchived") : text("showArchived", { count })}
+    </Link>
+  );
+}
+
+function PlansView({ page, all }: { page: ServicePage; all: readonly Plan[] }) {
+  const text = useTranslations("investments.plans");
+  const shown = page.search.get("archived") === "1";
+  const archived = all.filter((plan) => plan.archived).length;
+  const list = shown ? all : all.filter((plan) => !plan.archived);
   if (list.length === 0)
     return (
       <EmptyState
         title={text("emptyTitle")}
         description={text("emptyDescription")}
-        actions={<NewPlan page={page} primary />}
+        actions={
+          <>
+            <NewPlan page={page} primary />
+            <ArchivedToggle page={page} count={archived} shown={shown} />
+          </>
+        }
       />
     );
   const chosen = chosenPlan(list, page.search.get("plan")) ?? list[0];
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-2 max-md:flex-col">
-        {list.length > 1 ? <PlanPicker page={page} list={list} chosen={chosen.id} /> : <span />}
+      <div className="flex flex-wrap items-center justify-between gap-2 max-md:flex-col max-md:items-start">
+        {list.length > 1 ? (
+          <PlanPicker page={page} list={list} chosen={chosen.id} archived={shown} />
+        ) : (
+          <span />
+        )}
+        <ArchivedToggle page={page} count={archived} shown={shown} />
       </div>
       <PlanCard key={`card-${chosen.id}`} page={page} plan={chosen} />
       <PlanRuns key={chosen.id} page={page} plan={chosen} />
@@ -131,7 +176,7 @@ function PlansView({ page, list }: { page: ServicePage; list: readonly Plan[] })
 
 function PlansRead({ page }: { page: ServicePage }) {
   const read = useApi(plans.listPlans, { params: { accountId: page.id } });
-  return <Loaded state={read}>{(answer) => <PlansView page={page} list={answer.plans} />}</Loaded>;
+  return <Loaded state={read}>{(answer) => <PlansView page={page} all={answer.plans} />}</Loaded>;
 }
 
 /** Only a manual portfolio has plans (§11.3.3): any other service goes back to its Overview. */

@@ -4,6 +4,15 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · Archive and delete a purchase plan (additive)
+
+- Added `archived` to each plan of `GET /investments/{accountId}/plans` (`list_investment_plans`) and
+  to the body of `PATCH /investments/{accountId}/plans/{planId}`: an archived plan makes no execution
+  and is out of «To do»; `false` puts it back.
+- Added `DELETE /investments/{accountId}/plans/{planId}` (`204`), for a plan with no confirmed
+  execution: its proposals and skipped dates go with it. With a confirmed execution, `409` `conflict`
+  with `reason` `has_executions`: the purchases keep their plan, archive it instead. Scope `write`.
+
 ## Unreleased · The return of a period is on the money paid in
 
 - `modifiedDietz` (`GET /investments`, `GET /investments/home`, `GET /investments/{accountId}`,

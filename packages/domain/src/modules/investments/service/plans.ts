@@ -92,6 +92,7 @@ const planUpdateSchema = z.object({
   debitAccountId: z.uuid().nullable().optional(),
   feeCents: z.bigint().nonnegative().nullable().optional(),
   feeRate: z.bigint().nonnegative().nullable().optional(),
+  archived: z.boolean().optional(),
 });
 export type PlanUpdate = z.input<typeof planUpdateSchema>;
 
@@ -232,7 +233,7 @@ export async function updatePlan(
   const endOn = parsed.endOn === undefined ? plan.endOn : parsed.endOn;
   const runsLimit = parsed.runsLimit === undefined ? plan.runsLimit : parsed.runsLimit;
   if (endOn !== null && runsLimit !== null) throw new RangeError("An end day or a number of instalments");
-  const { feeRate, amountCents, instruments, frequency, interval, day, ...rest } = parsed;
+  const { feeRate, amountCents, instruments, frequency, interval, day, archived, ...rest } = parsed;
   if (
     plan.model !== "basket" &&
     [amountCents, instruments, frequency, interval, day].some((one) => one !== undefined)
@@ -252,6 +253,7 @@ export async function updatePlan(
         ...rest,
         ...feeChanges(parsed.feeCents, feeRate),
         ...basketChanges(plan, { amountCents, frequency, interval, day }, today(ctx.timeZone)),
+        ...(archived === undefined ? {} : { archivedAt: archived ? new Date() : null }),
         updatedAt: new Date(),
       })
       .where(and(eq(investmentPlans.id, plan.id), userScoped(ctx).owns(investmentPlans)));

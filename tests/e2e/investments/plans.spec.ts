@@ -336,6 +336,39 @@ test.describe("below md", () => {
   });
 });
 
+// PERS-834: an old plan is archived (hidden by default, «Archived (n)» shows it) or deleted, asked
+// first; a plan with a confirmed execution is refused and keeps its purchases. Last: it deletes a plan.
+test("archives a plan, shows it again, restores it, and deletes only a plan with nothing confirmed", async ({
+  page,
+}) => {
+  const command = async (plan: string, item: string) => {
+    await choosePlan(page, plan);
+    await planCard(page)
+      .getByRole("button", { name: `Commands of ${plan}` })
+      .click();
+    await page.getByRole("menuitem", { name: item, exact: true }).click();
+  };
+  await openPlans(page, "Altri piani");
+  await command("Senza prezzo", "Archive plan");
+  await expect(page.getByText("Plan archived")).toBeVisible();
+  await expect(pill(page, "Senza prezzo")).toHaveCount(0);
+  await page.getByRole("link", { name: "Archived (1)" }).click();
+  await command("Senza prezzo", "Restore plan");
+  await expect(page.getByText("Plan restored")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Archived/ })).toHaveCount(0);
+
+  await command("Con addebito", "Delete plan");
+  await page.getByRole("dialog").getByRole("button", { name: "Delete plan" }).click();
+  await expect(page.getByText("This plan has a confirmed execution: archive it instead.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(planCard(page).getByRole("heading", { name: "Con addebito" })).toBeVisible();
+
+  await command("Senza prezzo", "Delete plan");
+  await page.getByRole("dialog").getByRole("button", { name: "Delete plan" }).click();
+  await expect(page.getByText("Plan deleted")).toBeVisible();
+  await expect(planCard(page).getByRole("heading", { name: "Senza prezzo" })).toHaveCount(0);
+});
+
 // Screens of the redesign (plans UX §3, direction A) on the screen-check user, which no test writes:
 // the plan chosen with a proposal to confirm, one waiting for its price, and a portfolio with no plan.
 test.describe("screens", () => {

@@ -335,6 +335,7 @@ async function activePlans(ctx: Pick<Ctx, "userId">): Promise<InvestmentPlan[]> 
       and(
         userScoped(ctx).owns(investmentPlans),
         eq(investmentPlans.state, "active"),
+        isNull(investmentPlans.archivedAt),
         eq(investmentAccounts.provider, PORTFOLIO_PROVIDER),
       ),
     );
@@ -406,6 +407,7 @@ export async function plansToDo(
       and(
         userScoped(ctx).owns(investmentPlanRuns),
         inArray(investmentPlanRuns.state, ["proposed", "waiting_price"]),
+        isNull(investmentPlans.archivedAt),
       ),
     );
   const fact = (row: (typeof rows)[number]): PlanFact => ({
@@ -429,6 +431,7 @@ export async function plansToDo(
         userScoped(ctx).owns(investmentPlans),
         eq(investmentPlans.model, "basket"),
         eq(investmentPlans.state, "active"),
+        isNull(investmentPlans.archivedAt),
         isNull(investmentPlans.executionAmountCents),
       ),
     );

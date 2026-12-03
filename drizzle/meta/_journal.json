@@ -624,6 +624,13 @@
       "when": 1796202000000,
       "tag": "0088_fund_account_flows",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796263068452,
+      "tag": "0089_plan_archive",
+      "breakpoints": true
     }
   ]
 }

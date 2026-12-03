@@ -103,8 +103,8 @@ export const updatePlan = defineRoute({
   summary:
     "Changes a plan: its name, its end, its debit account or its fee; for a basket also its amount, its " +
     "instruments and its cadence, from the next execution (a proposal open stays as it is; a new cadence, " +
-    "or the first amount of a converted plan, starts from today). Pauses it, starts it again or ends it. " +
-    "The executions already written stay as they are.",
+    "or the first amount of a converted plan, starts from today). Pauses it, starts it again or ends it; " +
+    "archives it or puts it back (`archived`). The executions already written stay as they are.",
   actions: [],
   params: byPlan,
   body: planUpdateBody,
@@ -112,6 +112,23 @@ export const updatePlan = defineRoute({
   status: 204,
   errors: INVESTMENT_ERRORS,
   example: { params: { accountId: ACCOUNT_ID, planId: PLAN_ID }, body: { state: "paused" } },
+});
+
+export const deletePlan = defineRoute({
+  id: "delete_investment_plan",
+  method: "DELETE",
+  path: "/investments/{accountId}/plans/{planId}",
+  scope: "write",
+  capability: "investments",
+  summary:
+    "Deletes a plan with no confirmed execution, with its proposals and skipped dates. `conflict` " +
+    "(`has_executions`) when an execution was confirmed: its purchases stay, archive the plan instead.",
+  actions: [],
+  params: byPlan,
+  response: null,
+  status: 204,
+  errors: INVESTMENT_ERRORS,
+  example: { params: { accountId: ACCOUNT_ID, planId: PLAN_ID } },
 });
 
 export const listPlanRuns = defineRoute({

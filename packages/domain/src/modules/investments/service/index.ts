@@ -65,6 +65,7 @@ export {
 export type { TransferInput } from "./transfers";
 export { listAssets, listInvestmentAccounts } from "./reads";
 export { createBasketPlan, createPlan, linkRunDebit, plansOfEvents, updatePlan } from "./plans";
+export { deletePlan } from "./plan-delete";
 export type { InvestmentPlan, InvestmentPlanRun, PlanInput, PlanUpdate } from "./plans";
 export { confirmBasketRun, previewRun } from "./plan-proposals";
 export type { PreviewLine } from "./plan-proposals";

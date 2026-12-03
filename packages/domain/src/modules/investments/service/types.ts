@@ -40,7 +40,9 @@ export type InvestmentErrorCode =
   // A sale of more than the quantity held that day (R5d).
   | "quantity_exceeded"
   // A write of the R5d model on a basket plan (PERS-681): «Record the past instalments».
-  | "plan_model_retired";
+  | "plan_model_retired"
+  // A plan with a confirmed execution cannot be deleted, only archived (PERS-834).
+  | "has_executions";
 
 export class InvestmentError extends Error {
   constructor(readonly code: InvestmentErrorCode) {
