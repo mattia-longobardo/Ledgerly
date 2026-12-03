@@ -14,6 +14,13 @@ import { InvestmentError, type WriteCtx } from "./types";
 export async function deletePlan(ctx: WriteCtx, accountId: string, planId: string): Promise<void> {
   const plan = await requirePlan(ctx, accountId, planId);
   await getDb().transaction(async (transaction) => {
+    // The plan's runs locked first: a confirmation that lands meanwhile waits, then the check sees it.
+    // Postgres locks no nullable side of an outer join, so the check below takes no lock itself.
+    await transaction
+      .select({ id: investmentPlanRuns.id })
+      .from(investmentPlanRuns)
+      .where(eq(investmentPlanRuns.planId, plan.id))
+      .for("update");
     const [confirmed] = await transaction
       .select({ id: investmentPlanRuns.id })
       .from(investmentPlanRuns)
@@ -29,8 +36,7 @@ export async function deletePlan(ctx: WriteCtx, accountId: string, planId: strin
           ),
         ),
       )
-      .limit(1)
-      .for("update");
+      .limit(1);
     if (confirmed) throw new InvestmentError("has_executions");
     await transaction
       .delete(investmentPlans)
