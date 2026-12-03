@@ -9,6 +9,7 @@ import {
   confirmBasketRun,
   confirmRun,
   createBasketPlan,
+  deletePlan,
   linkRunDebit,
   listPastRuns,
   listPlans,
@@ -98,6 +99,7 @@ function planOut(view: PlanView) {
     fee: noFee ? null : { amount: maybe(plan.feeCents), rate: percentOf(plan.feeRate) },
     mode: plan.mode,
     state: plan.state,
+    archived: plan.archivedAt !== null,
     nextDueOn,
     toConfirm,
     waitingPrice,
@@ -211,6 +213,9 @@ function serveWrites(app: Hono<ApiEnv>, guard: Guard): void {
         ...(instruments === undefined ? {} : { instruments: instrumentsOf(instruments) }),
       }),
     );
+  });
+  serve(app, guard, plans.deletePlan, async ({ ctx, params }) => {
+    await refusing(() => deletePlan(ctx, params.accountId, params.planId));
   });
   serve(app, guard, plans.listPastRuns, async ({ ctx, params }) =>
     pastRunsOut(params.planId, await refusing(() => listPastRuns(ctx, params.accountId, params.planId))),

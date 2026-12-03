@@ -60,6 +60,7 @@ const KNOWN_ERRORS = [
   "sync_refused",
   "not_a_transfer",
   "quantity_exceeded",
+  "has_executions",
 ] as const;
 
 /** A refusal's code in the person's words. */

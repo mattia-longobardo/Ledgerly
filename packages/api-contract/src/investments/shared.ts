@@ -95,6 +95,7 @@ export const INVESTMENT_REFUSALS = [
   "not_a_transfer",
   "quantity_exceeded",
   "plan_model_retired",
+  "has_executions",
   "unknown_provider",
   "invalid_credentials",
   "not_read_only",

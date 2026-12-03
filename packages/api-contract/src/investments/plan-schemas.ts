@@ -86,6 +86,8 @@ export const planOut = z.object({
   fee: feeOut.nullable(),
   mode: z.enum(PLAN_MODES),
   state: z.enum(PLAN_STATES),
+  /** Archived by the person: no execution, nothing to do; the screen hides it by default (PERS-834). */
+  archived: z.boolean(),
   nextDueOn: civilDate().nullable(),
   /** Instalments waiting for the person: to confirm, or with no price yet. */
   toConfirm: z.number().int(),
@@ -133,6 +135,7 @@ export const PLAN_EXAMPLE = {
   fee: { amount: "2.95", rate: null },
   mode: "propose",
   state: "active",
+  archived: false,
   nextDueOn: "2026-12-05",
   toConfirm: 0,
   waitingPrice: 0,
@@ -204,6 +207,8 @@ export const planUpdateBody = z
     day: z.number().int().min(1).max(31).optional(),
     mode: z.enum(PLAN_MODES).optional(),
     state: z.enum(PLAN_STATES).optional(),
+    /** Archives the plan (no execution, out of «To do») or puts it back. */
+    archived: z.boolean().optional(),
     endOn: civilDate().nullable().optional(),
     runsLimit: z.number().int().min(1).max(600).nullable().optional(),
     debitAccountId: id().nullable().optional(),

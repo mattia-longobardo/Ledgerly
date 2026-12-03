@@ -140,6 +140,16 @@ export function setPlanState(accountId: string, planId: string, state: PlanState
   return planWrite(() => done(call(plans.updatePlan, { params: { accountId, planId }, body: { state } })));
 }
 
+/** Archives a plan (no execution, out of «To do») or puts it back. */
+export function setPlanArchived(accountId: string, planId: string, archived: boolean): Promise<ActionResult> {
+  return planWrite(() => done(call(plans.updatePlan, { params: { accountId, planId }, body: { archived } })));
+}
+
+/** Deletes a plan with no confirmed execution; `has_executions` otherwise. */
+export function deletePlan(accountId: string, planId: string): Promise<ActionResult> {
+  return planWrite(() => done(call(plans.deletePlan, { params: { accountId, planId } })));
+}
+
 /** An instalment of a plan, as its route names it. */
 interface RunRef {
   accountId: string;

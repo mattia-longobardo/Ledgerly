@@ -22,6 +22,7 @@ import {
   confirmRun,
   createPlan,
   convertToPortfolio,
+  deletePlan,
   createPortfolioWithAccount,
   linkRunDebit,
   listPastRuns,
@@ -146,6 +147,42 @@ describe("a purchase plan", () => {
     expect(deposits).toHaveLength(0);
     expect((await readingsAt(ctx, [accountId], todayOn)).get(accountId)).toBe(999_00n);
     expect((await listPlans(ctx, accountId))[0]).toMatchObject({ toConfirm: 0, waitingPrice: 0 });
+  });
+
+  it("archived, makes no instalment and leaves «To do»; restored, both come back (PERS-834)", async () => {
+    const accountId = await portfolio(1_000_00n);
+    const { id: planId } = await createPlan(ctx, accountId, dueToday());
+    await closeToday("40");
+    await updatePlan(ctx, accountId, planId, { archived: true });
+    await runDuePlans(ctx);
+    expect(await runsOfDay()).toHaveLength(0);
+    expect((await listPlans(ctx, accountId))[0]).toMatchObject({ nextDueOn: null });
+    await updatePlan(ctx, accountId, planId, { archived: false });
+    await runDuePlans(ctx);
+    expect(await runsOfDay()).toMatchObject([{ state: "proposed" }]);
+    expect((await plansToDo(ctx)).toConfirm).toHaveLength(1);
+    await updatePlan(ctx, accountId, planId, { archived: true });
+    expect((await plansToDo(ctx)).toConfirm).toHaveLength(0);
+  });
+
+  it("is deleted with its proposals, and refused once an execution is confirmed (PERS-834)", async () => {
+    const accountId = await portfolio(1_000_00n);
+    const open = await createPlan(ctx, accountId, dueToday({ name: "Open" }));
+    const done = await createPlan(ctx, accountId, dueToday({ name: "Done" }));
+    await closeToday("40");
+    await runDuePlans(ctx);
+    const [run] = await listRuns(ctx, accountId, done.id);
+    const { eventId } = await confirmRun(ctx, { accountId, planId: done.id, runId: run.run.id }, {});
+    await expect(deletePlan(ctx, accountId, done.id)).rejects.toMatchObject({ code: "has_executions" });
+    await deletePlan(ctx, accountId, open.id);
+    expect((await listPlans(ctx, accountId)).map((one) => one.plan.name)).toEqual(["Done"]);
+    expect(await runsOfDay()).toMatchObject([{ planId: done.id, state: "recorded" }]);
+    const legs = await getDb()
+      .select()
+      .from(investmentOperations)
+      .where(eq(investmentOperations.eventId, eventId));
+    expect(legs.find((leg) => leg.leg === "main")).toMatchObject({ planRunId: run.run.id });
+    await expect(deletePlan(ctx, accountId, open.id)).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("writes an `auto` instalment by itself, and proposes it with its reason when the cash is short (P2)", async () => {

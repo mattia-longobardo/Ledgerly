@@ -158,7 +158,8 @@ function PlanBanner({ page, plan, onEdit }: { page: ServicePage; plan: Plan; onE
 export function PlanCard({ page, plan }: { page: ServicePage; plan: Plan }) {
   const text = useTranslations("investments.plans");
   const [editing, setEditing] = useState(false);
-  const live = plan.state !== "ended";
+  // An archived plan is read only, like an ended one: its menu puts it back (PERS-834).
+  const live = plan.state !== "ended" && !plan.archived;
   const edit = live ? () => setEditing(true) : undefined;
   return (
     <Card data-testid="plan-card" className="flex min-w-0 flex-col gap-4">
@@ -169,18 +170,19 @@ export function PlanCard({ page, plan }: { page: ServicePage; plan: Plan }) {
             <StatusBadge status={plan.state} tones={PLAN_TONES}>
               {text(`states.${plan.state}`)}
             </StatusBadge>
+            {plan.archived && <Badge tone="neutral">{text("archivedBadge")}</Badge>}
             {plan.amount === null && live && <Badge tone="warn">{text("amountMissing")}</Badge>}
           </div>
           <p className="text-sm text-muted">{cadenceText(plan, text, page)}</p>
         </div>
-        {live && (
-          <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
+          {live && (
             <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
               {text("edit")}
             </Button>
-            <PlanMenu page={page} plan={plan} />
-          </div>
-        )}
+          )}
+          <PlanMenu page={page} plan={plan} />
+        </div>
       </div>
       {live && <PlanBanner page={page} plan={plan} onEdit={() => setEditing(true)} />}
       <PlanStats page={page} plan={plan} onEdit={edit} />

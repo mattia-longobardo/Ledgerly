@@ -36805,6 +36805,9 @@
                               "ended"
                             ]
                           },
+                          "archived": {
+                            "type": "boolean"
+                          },
                           "nextDueOn": {
                             "type": [
                               "string",
@@ -36895,6 +36898,7 @@
                           "fee",
                           "mode",
                           "state",
+                          "archived",
                           "nextDueOn",
                           "toConfirm",
                           "waitingPrice",
@@ -37284,9 +37288,110 @@
       }
     },
     "/investments/{accountId}/plans/{planId}": {
+      "delete": {
+        "operationId": "delete_investment_plan",
+        "summary": "Deletes a plan with no confirmed execution, with its proposals and skipped dates. `conflict` (`has_executions`) when an execution was confirmed: its purchases stay, archive the plan instead.",
+        "tags": [
+          "investments"
+        ],
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "conflict, module_inactive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-scope": "write",
+        "x-addon": "investments"
+      },
       "patch": {
         "operationId": "update_investment_plan",
-        "summary": "Changes a plan: its name, its end, its debit account or its fee; for a basket also its amount, its instruments and its cadence, from the next execution (a proposal open stays as it is; a new cadence, or the first amount of a converted plan, starts from today). Pauses it, starts it again or ends it. The executions already written stay as they are.",
+        "summary": "Changes a plan: its name, its end, its debit account or its fee; for a basket also its amount, its instruments and its cadence, from the next execution (a proposal open stays as it is; a new cadence, or the first amount of a converted plan, starts from today). Pauses it, starts it again or ends it; archives it or puts it back (`archived`). The executions already written stay as they are.",
         "tags": [
           "investments"
         ],
@@ -37419,6 +37524,9 @@
                       "paused",
                       "ended"
                     ]
+                  },
+                  "archived": {
+                    "type": "boolean"
                   },
                   "endOn": {
                     "type": [

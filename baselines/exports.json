@@ -663,6 +663,7 @@
     "createPortfolio",
     "createPortfolioWithAccount",
     "deleteOperation",
+    "deletePlan",
     "describeEvent",
     "disconnectProvider",
     "ensureAssetSeed",

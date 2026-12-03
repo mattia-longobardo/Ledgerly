@@ -72,7 +72,7 @@ export async function listPlans(
     const own = runs.filter((run) => run.planId === plan.id);
     const known = new Set(own.map((run) => run.dueOn));
     const next =
-      plan.state === "active"
+      plan.state === "active" && plan.archivedAt === null
         ? (dueDates(scheduleOf(plan), addDays(todayOn, 400)).find(
             (day) => day >= todayOn && !known.has(day),
           ) ?? null)

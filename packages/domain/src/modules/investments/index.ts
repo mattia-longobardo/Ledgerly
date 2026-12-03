@@ -64,6 +64,7 @@ export {
   convertToPortfolio,
   createBasketPlan,
   createPlan,
+  deletePlan,
   linkRunDebit,
   linkedPayeeKeys,
   listPastRuns,

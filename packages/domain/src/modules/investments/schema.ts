@@ -556,6 +556,8 @@ export const investmentPlans = pgTable(
     model: text("model", { enum: PLAN_MODELS }).notNull().default("single"),
     /** A basket's amount of each execution, in the portfolio's currency; null on a converted plan: to type. */
     executionAmountCents: bigint("execution_amount_cents", { mode: "bigint" }),
+    /** Set when the person archives the plan: hidden by default, no execution, nothing to do (PERS-834). */
+    archivedAt: moment("archived_at"),
     /** The first day the job looks at: the due dates before it are «Record the past instalments» (P4). */
     createdOn: date("created_on").notNull(),
     createdAt: createdAtColumn(),
