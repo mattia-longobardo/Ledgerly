@@ -20,6 +20,8 @@ deprecated (`apiLevel` and `minClientLevel` 2).
   over the value at the start plus the money paid in less the money taken out in the period — the net
   invested the pages show — no longer Modified Dietz. When more went out than in, over the gross money
   put in (`method: "invested"`). Names and shapes stay, so no client breaks; the numbers change.
+- The OpenAPI document and the MCP tools describe `modifiedDietz` with this formula, and the summaries of
+  `list_investments` and `get_investment` no longer call it Modified Dietz.
 - `GET /investments/home` with `group` `all` or `pension_funds`: `pnl.parts` adds the pension funds'
   gain of the period (their market change in `unrealized`, their fees in `fees`) and
   `pnl.modifiedDietz` is the chip's `rate`. Without `group`, and with `stocks_crypto`, as before.

@@ -51,7 +51,7 @@ export const listInvestments = defineRoute({
   summary:
     "Every investment service with its value today, net invested, gain, simple return and XIRR, the " +
     "portfolio's totals in the display currency, and `pnl`, the profit and loss of the period with its " +
-    "Modified Dietz return.",
+    "return on the money paid in (`modifiedDietz`).",
   actions: [],
   query: legacyQuery,
   response: investmentsList.extend({
@@ -222,7 +222,7 @@ export const getInvestment = defineRoute({
   capability: "investments",
   summary:
     "A service's Overview in a period, with what its header and dialogs need: the service today, its P&L " +
-    "of the period with the Modified Dietz return, the chart, what each position added, the latest events.",
+    "of the period with its return on the money paid in, the chart, what each position added, the latest events.",
   actions: [],
   params: byService,
   query: periodQuery,
@@ -234,7 +234,7 @@ export const getInvestment = defineRoute({
       "One investment service by account id (from list_investments) in a period (default: the year " +
       "running; `period` = all, a year, or custom with `from` and `to`): its value today, its profit " +
       "and loss of the period in its own and in the display currency with the parts that add up to it " +
-      "and the Modified Dietz return, what each position added, and its latest events. Amounts are " +
+      "and the return on the money paid in (`modifiedDietz`), what each position added, and its latest events. Amounts are " +
       "decimal strings, returns are ratios.",
     arguments: {
       account_id: accountArgument,

@@ -179,8 +179,15 @@ export const legacyParts = z.object({
 /** The parts as the legacy answer spreads them: all present, or all absent when undetermined. */
 const spreadParts = legacyParts.partial();
 
-/** Modified Dietz of the period in the display currency (D9); null without capital to divide by. */
-export const modifiedDietz = ratio();
+/**
+ * The return of the period on the money paid in, in the display currency: P&L / (value at the start +
+ * money put in − money taken out). The name stays `modifiedDietz` so that no client breaks; it is no
+ * longer a Modified Dietz. Null without capital to divide by.
+ */
+export const modifiedDietz = ratio().describe(
+  "Return of the period on the money paid in: P&L / (value at the start + money put in − money taken out). " +
+    "Kept under this name for compatibility: it is not a Modified Dietz return. Null without capital to divide by.",
+);
 
 /** The P&L of the period, as `GET /investments` answers it in `pnl`, plus `modifiedDietz` (D9). */
 const legacyPnl = z.object({

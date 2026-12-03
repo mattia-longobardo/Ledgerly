@@ -28820,7 +28820,7 @@
     "/investments": {
       "get": {
         "operationId": "list_investments",
-        "summary": "Every investment service with its value today, net invested, gain, simple return and XIRR, the portfolio's totals in the display currency, and `pnl`, the profit and loss of the period with its Modified Dietz return.",
+        "summary": "Every investment service with its value today, net invested, gain, simple return and XIRR, the portfolio's totals in the display currency, and `pnl`, the profit and loss of the period with its return on the money paid in (`modifiedDietz`).",
         "tags": [
           "investments"
         ],
@@ -29346,6 +29346,7 @@
                                 ]
                               },
                               "modifiedDietz": {
+                                "description": "Return of the period on the money paid in: P&L / (value at the start + money put in − money taken out). Kept under this name for compatibility: it is not a Modified Dietz return. Null without capital to divide by.",
                                 "type": [
                                   "number",
                                   "null"
@@ -29365,6 +29366,7 @@
                           }
                         },
                         "modifiedDietz": {
+                          "description": "Return of the period on the money paid in: P&L / (value at the start + money put in − money taken out). Kept under this name for compatibility: it is not a Modified Dietz return. Null without capital to divide by.",
                           "type": [
                             "number",
                             "null"
@@ -29935,7 +29937,7 @@
     "/investments/{accountId}": {
       "get": {
         "operationId": "get_investment",
-        "summary": "A service's Overview in a period, with what its header and dialogs need: the service today, its P&L of the period with the Modified Dietz return, the chart, what each position added, the latest events.",
+        "summary": "A service's Overview in a period, with what its header and dialogs need: the service today, its P&L of the period with its return on the money paid in, the chart, what each position added, the latest events.",
         "tags": [
           "investments"
         ],
@@ -30961,6 +30963,7 @@
                               "type": "object",
                               "properties": {
                                 "modifiedDietz": {
+                                  "description": "Return of the period on the money paid in: P&L / (value at the start + money put in − money taken out). Kept under this name for compatibility: it is not a Modified Dietz return. Null without capital to divide by.",
                                   "type": [
                                     "number",
                                     "null"
@@ -31011,6 +31014,7 @@
                               "type": "object",
                               "properties": {
                                 "modifiedDietz": {
+                                  "description": "Return of the period on the money paid in: P&L / (value at the start + money put in − money taken out). Kept under this name for compatibility: it is not a Modified Dietz return. Null without capital to divide by.",
                                   "type": [
                                     "number",
                                     "null"
@@ -41846,6 +41850,7 @@
                                         "type": "object",
                                         "properties": {
                                           "modifiedDietz": {
+                                            "description": "Return of the period on the money paid in: P&L / (value at the start + money put in − money taken out). Kept under this name for compatibility: it is not a Modified Dietz return. Null without capital to divide by.",
                                             "type": [
                                               "number",
                                               "null"
@@ -41896,6 +41901,7 @@
                                         "type": "object",
                                         "properties": {
                                           "modifiedDietz": {
+                                            "description": "Return of the period on the money paid in: P&L / (value at the start + money put in − money taken out). Kept under this name for compatibility: it is not a Modified Dietz return. Null without capital to divide by.",
                                             "type": [
                                               "number",
                                               "null"
@@ -42118,6 +42124,7 @@
                           "maximum": 9007199254740991
                         },
                         "modifiedDietz": {
+                          "description": "Return of the period on the money paid in: P&L / (value at the start + money put in − money taken out). Kept under this name for compatibility: it is not a Modified Dietz return. Null without capital to divide by.",
                           "type": [
                             "number",
                             "null"

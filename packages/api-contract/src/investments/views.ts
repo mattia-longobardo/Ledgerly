@@ -50,7 +50,7 @@ const parts = legacyParts.extend({
   beforeFx: money(),
 });
 
-/** The return of a period: Modified Dietz, or the P&L on the money put in when there is no capital. */
+/** The return of a period on the money paid in (`modifiedDietz`, see its description). */
 const periodReturn = z.object({
   modifiedDietz,
   method: z.enum(["dietz", "invested"]),
@@ -253,7 +253,7 @@ export const investmentsHome = z.object({
     transfers: money(),
     /** Σ of the services' open positions. */
     openPositions: z.number().int(),
-    /** The aggregate Modified Dietz, only over one range for every service. */
+    /** The aggregate return on the money paid in, only over one range for every service. */
     modifiedDietz,
     rateReason: z.enum(["ok", "mixed_ranges", "not_computable", "none"]),
     partial: z.array(z.object({ accountId: id(), from: civilDate() })),
