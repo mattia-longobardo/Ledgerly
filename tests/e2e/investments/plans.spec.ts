@@ -360,8 +360,9 @@ test("archives a plan, shows it again, restores it, and deletes only a plan with
 
   await command("Con addebito", "Delete plan");
   await page.getByRole("dialog").getByRole("button", { name: "Delete plan" }).click();
+  // The refusal is said twice, on the dialog and in a toast.
   await expect(
-    page.getByRole("dialog").getByText("This plan has a confirmed execution: archive it instead."),
+    page.getByText("This plan has a confirmed execution: archive it instead.").first(),
   ).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
   await expect(planCard(page).getByRole("heading", { name: "Con addebito" })).toBeVisible();
