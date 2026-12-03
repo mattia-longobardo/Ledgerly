@@ -14,6 +14,8 @@ deprecated (`apiLevel` and `minClientLevel` 2).
 - `GET /investments/home` with `group` `all` or `pension_funds`: `pnl.parts` adds the pension funds'
   gain of the period (their market change in `unrealized`, their fees in `fees`) and
   `pnl.modifiedDietz` is the chip's `rate`. Without `group`, and with `stocks_crypto`, as before.
+- Same answer: `pnl.openPositions` counts, beside the services' open positions, the pension funds
+  whose gain `pnl.parts` sums (one each), so the note under «Unrealized» counts what it adds.
 
 ## Unreleased · The times of the prices job (additive)
 
