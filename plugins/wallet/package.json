@@ -1,6 +1,6 @@
 {
   "name": "@ledgerly/plugin-wallet",
-  "version": "0.97.1",
+  "version": "0.97.2",
   "private": true,
   "type": "module",
   "dependencies": {
