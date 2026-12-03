@@ -353,6 +353,7 @@ test("archives a plan, shows it again, restores it, and deletes only a plan with
   await expect(page.getByText("Plan archived")).toBeVisible();
   await expect(pill(page, "Senza prezzo")).toHaveCount(0);
   await page.getByRole("link", { name: "Archived (1)" }).click();
+  await expect(page.getByRole("link", { name: "Hide archived" })).toBeVisible();
   await command("Senza prezzo", "Restore plan");
   await expect(page.getByText("Plan restored")).toBeVisible();
   await expect(page.getByRole("link", { name: /^Archived/ })).toHaveCount(0);
