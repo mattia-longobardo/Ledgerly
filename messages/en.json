@@ -5019,9 +5019,8 @@
         "unavailable": "not available",
         "highlight": "Highlight {name} in the chart",
         "notComputable": "Return not computable: too little capital in the period",
-        "onInvested": "Return on the money put in: it went in and out inside the period, so Dietz has no average capital to divide by",
+        "onInvested": "Return on the money put in: more went out than in during the period, so the base is what went in",
         "xirr": "XIRR {rate}",
-        "largeFlows": "The flows are large next to the capital: Dietz is further from a time-weighted return",
         "share": "{share} of {net} net",
         "shareNotComputable": "Share of the net not computable"
       },
@@ -5114,9 +5113,7 @@
         "feesNote": "every fee of the period"
       },
       "chart": {
-        "unavailable": "no data before {date}",
-        "markers": "↑ deposit · ↓ withdrawal",
-        "summaryFlows": "Deposits in {deposits}, withdrawals in {withdrawals}."
+        "unavailable": "no data before {date}"
       },
       "top": {
         "title": "Main contributions",

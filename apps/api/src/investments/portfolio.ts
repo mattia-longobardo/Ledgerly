@@ -67,6 +67,8 @@ export function overviewGroups(rows: ViewRows) {
 }
 
 type FundsHome = Awaited<ReturnType<typeof fundsHomeView>>;
+/** The funds' measure of the period, with the two parts of their gain in the display currency. */
+type FundsMeasure = GroupMeasure & { marketCents: Cents | null; feesCents: Cents | null };
 
 /** The query of Funds for the period Investments measured: the same days for both groups. */
 function fundsQuery(period: InvestmentsPnl["period"]) {
@@ -94,7 +96,7 @@ async function fundsMeasure(
   pnl: Pick<InvestmentsPnl, "period" | "todayOn">,
   currencies: ReadonlySet<string>,
   read?: FundsHome,
-): Promise<GroupMeasure | null> {
+): Promise<FundsMeasure | null> {
   if (currencies.size !== 1) return null;
   const { todayOn } = pnl;
   const home = read ?? (await fundsHomeOf(ctx, pnl.period, todayOn));
@@ -121,6 +123,9 @@ async function fundsMeasure(
         ? null
         : (capital * Number(unit)) / 1_000_000,
     to: summary.valueTo,
+    // The parts the home sums with the services' (PERS-827): a fund's gain is the market's, less its fees.
+    marketCents: display(summary.marketCents),
+    feesCents: display(summary.feesCents),
   };
 }
 
@@ -152,7 +157,9 @@ export async function portfolioOf(
   );
   const measured = pnl.portfolio;
   const { netFlowsCents, capital } = portfolioMeasure(measured.services);
-  return portfolioView(listed, {
+  const fundsGroup =
+    fundCurrencies.size === 0 ? null : await fundsMeasure(ctx, pnl, fundCurrencies, input.funds);
+  const view = portfolioView(listed, {
     stocks_crypto:
       measured.parts === null
         ? null
@@ -163,9 +170,9 @@ export async function portfolioOf(
             capital,
             to: pnl.period.to,
           },
-    pension_funds:
-      fundCurrencies.size === 0 ? null : await fundsMeasure(ctx, pnl, fundCurrencies, input.funds),
+    pension_funds: fundsGroup,
   });
+  return { ...view, funds: fundsGroup };
 }
 
 /** `total` and `groups` of the home and of `GET /investments?include=funds`. */

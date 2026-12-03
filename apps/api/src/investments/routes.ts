@@ -145,6 +145,7 @@ async function homeAnswer(ctx: Ctx, query: HomeQuery) {
     funds: funds ? await fundLayers(ctx, funds, pnl, currencyOf) : [],
     gainCents: kpis?.gainCents ?? null,
     rate: kpis?.rate ?? null,
+    fundsParts: portfolio.funds,
   });
 }
 

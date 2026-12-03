@@ -8,6 +8,7 @@ import {
   investmentsHome,
   type ServiceDetail,
   investmentProviderName,
+  type PnlParts,
   type ServicePnl,
   serviceActivity,
   serviceMovements,
@@ -139,14 +140,46 @@ function homeServices(rows: ReturnType<typeof homeRows>, portfolio: Portfolio) {
   });
 }
 
-function homePnl(portfolio: Portfolio) {
+/** The two parts of the pension funds' gain in the period, in the display currency (PERS-827). */
+interface FundsParts {
+  marketCents: Cents | null;
+  feesCents: Cents | null;
+}
+
+/**
+ * The services' parts with the pension funds' added (PERS-827): a fund sells nothing and pays no
+ * income, so its market gain is unrealized and its fees are fees. Unchanged without funds.
+ */
+function withFunds(parts: PnlParts | null, funds: FundsParts | null): PnlParts | null {
+  if (funds === null || funds.marketCents === null) return parts;
+  const fees = -(funds.feesCents ?? 0n);
+  const base = parts ?? {
+    pnlCents: 0n,
+    realizedCents: 0n,
+    unrealizedChangeCents: 0n,
+    incomeCents: 0n,
+    feesCents: 0n,
+    correctionsCents: 0n,
+    fxCents: 0n,
+    unattributedCents: 0n,
+  };
+  return {
+    ...base,
+    pnlCents: base.pnlCents + funds.marketCents + fees,
+    unrealizedChangeCents: (base.unrealizedChangeCents ?? 0n) + funds.marketCents,
+    feesCents: base.feesCents + fees,
+  };
+}
+
+/** The P&L of the hero and its parts: the services', the chip's funds and return when given. */
+function homePnl(portfolio: Portfolio, chip?: { funds: FundsParts | null; rate: number | null }) {
   return {
     status: portfolio.status,
     available: portfolio.available,
-    parts: fullParts(portfolio.parts),
+    parts: fullParts(chip ? withFunds(portfolio.parts, chip.funds) : portfolio.parts),
     transfers: money(portfolio.transfersCents),
     openPositions: portfolio.services.reduce((sum, one) => sum + one.openPositions, 0),
-    modifiedDietz: ratio(portfolio.rate),
+    modifiedDietz: ratio(chip ? chip.rate : portfolio.rate),
     rateReason: portfolio.rateReason,
     partial: portfolio.partial,
     stale: portfolio.stale,
@@ -187,7 +220,12 @@ export function homeOut(
   home: HomeData,
   pnl: View,
   parts: Pick<Home, "total" | "groups">,
-  group?: Parameters<typeof chartOut>[3] & { gainCents: Cents | null; rate: number | null },
+  group?: Parameters<typeof chartOut>[3] & {
+    gainCents: Cents | null;
+    rate: number | null;
+    /** The pension funds' parts of the period (PERS-827), added where the chip draws the funds. */
+    fundsParts: FundsParts | null;
+  },
 ): Home {
   const { portfolio, period, todayOn } = pnl;
   const rows = homeRows(home, pnl);
@@ -199,7 +237,11 @@ export function homeOut(
     valueAtEnd:
       period.to < todayOn ? maybe(sumCents(pnl.chart.map((one) => one.values.at(-1) ?? null)).total) : null,
     services: homeServices(rows, portfolio),
-    pnl: homePnl(portfolio),
+    // The funds' parts only where the chip draws them: never on «Stocks and crypto».
+    pnl: homePnl(
+      portfolio,
+      group && { funds: group.funds.length > 0 ? group.fundsParts : null, rate: group.rate },
+    ),
     chart: group
       ? chartOut(pnl, group.gainCents, group.rate, group)
       : chartOut(pnl, portfolio.parts?.pnlCents ?? null, portfolio.rate),

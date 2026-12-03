@@ -14,7 +14,7 @@ import { Link } from "@ledgerly/ui/router";
 import { Td, TotalRow, Tr } from "@ledgerly/ui/table";
 import { TONE_TEXT, toneOfSign } from "@ledgerly/ui/tone";
 import { centsOf } from "../present";
-import type { HomeContext, HomeService } from "./home-view";
+import { chipKpis, type HomeContext, type HomeService } from "./home-view";
 
 function StateBadge({ service, context }: { service: HomeService; context: HomeContext }) {
   const text = useTranslations("investments");
@@ -94,7 +94,6 @@ function ReturnCell({ service, context }: { service: HomeService; context: HomeC
         measured.xirrStatus === "ok"
           ? text("home.services.xirr", { rate: context.percent(measured.xirr) })
           : null,
-        measured.largeFlows ? text("home.services.largeFlows") : null,
       ].filter((note) => note !== null)
     : [];
   return (
@@ -218,7 +217,9 @@ function ServiceCard({ service, context }: { service: HomeService; context: Home
 function useTotals(context: HomeContext) {
   const text = useTranslations("investments");
   const { home, money, percent } = context;
-  const hero = home.pnl.parts?.pnl ?? null;
+  // The services' own total: the hero may add the pension funds (PERS-827), this list never does.
+  const own = chipKpis(home, "stocks_crypto");
+  const hero = own?.gain ?? null;
   const transfers = home.pnl.transfers;
   const moved = centsOf(transfers) !== 0n;
   const heroTone = TONE_TEXT[toneOfSign(centsOf(hero))];
@@ -239,7 +240,7 @@ function useTotals(context: HomeContext) {
         <Td align="right" className={heroTone}>
           {money(hero, { signed: true })}
         </Td>
-        <Td align="right">{percent(home.pnl.modifiedDietz)}</Td>
+        <Td align="right">{percent(own?.rate ?? null)}</Td>
         <Td />
         <Td align="right">{percent(1, false)}</Td>
       </TotalRow>

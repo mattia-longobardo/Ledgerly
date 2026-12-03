@@ -1,8 +1,8 @@
 "use client";
 
 // The chart of a service (§3.3): the P&L of the period by bar, green for a gain and red for a loss, with
-// its running total, the band before the data and the flows' markers; the same as a share of the
-// period's return; or the value by day. Every bar, total, return and marker is a field of the API.
+// its running total and the band before the data; the same as a share of the
+// period's return; or the value by day. Every bar, total and return is a field of the API.
 import { useTranslations } from "next-intl";
 import { GAIN_COLOR, LOSS_COLOR } from "@ledgerly/design-tokens";
 import { formatDate, NULL_DISPLAY } from "@ledgerly/format/format";
@@ -22,34 +22,20 @@ type Chart = ServicePage["overview"]["chart"];
 
 const cents = (amounts: readonly (string | null)[]) => amounts.map(centsOf);
 
-/** The bars, the band before the data and the flows, in words for the chart's text. */
+/** The bars of the period, in words for the chart's text. */
 function useBarsSummary(page: ServicePage, shownBar: (index: number) => string) {
   const text = useTranslations("investments");
   const { overview, say, display, name } = page;
   const { chart, pnl, service } = overview;
   const named = (index: number) => intervalName(chart, index, say.locale);
   const best = bestAndWorst(cents(chart.bars));
-  const withMarker = (kinds: readonly string[]) =>
-    [...chart.intervals.keys()].filter((index) => kinds.includes(chart.markers[index] ?? ""));
-  const deposits = withMarker(["in", "both"]);
-  const withdrawals = withMarker(["out", "both"]);
-  return [
-    text("home.chart.summary", {
-      period: name,
-      total: pnl.display === null ? NULL_DISPLAY : display(pnl.display.pnl, { signed: true }),
-      best: best ? `${named(best.best)} (${shownBar(best.best)})` : NULL_DISPLAY,
-      worst: best ? `${named(best.worst)} (${shownBar(best.worst)})` : NULL_DISPLAY,
-      services: service.name,
-    }),
-    deposits.length + withdrawals.length > 0
-      ? text("service.chart.summaryFlows", {
-          deposits: deposits.map(named).join(", ") || NULL_DISPLAY,
-          withdrawals: withdrawals.map(named).join(", ") || NULL_DISPLAY,
-        })
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  return text("home.chart.summary", {
+    period: name,
+    total: pnl.display === null ? NULL_DISPLAY : display(pnl.display.pnl, { signed: true }),
+    best: best ? `${named(best.best)} (${shownBar(best.best)})` : NULL_DISPLAY,
+    worst: best ? `${named(best.worst)} (${shownBar(best.worst)})` : NULL_DISPLAY,
+    services: service.name,
+  });
 }
 
 /** The slots before the days measured: a band with its words, never a zero. */
@@ -115,7 +101,6 @@ function BarsChart({ page, view }: { page: ServicePage; view: ServiceView }) {
         note: text("home.chart.cumulative", { amount: shownLine(index) }),
       }))}
       unavailable={unavailable}
-      markers={chart.markers}
       summary={summary}
     />
   );
@@ -189,7 +174,6 @@ export function OverviewChart({ page, view }: { page: ServicePage; view: Service
             <span className="flex items-center gap-1.5">
               <span aria-hidden className="h-0.5 w-4 bg-fg" /> {text("home.chart.line")}
             </span>
-            {chart.markers.some(Boolean) && <span>{text("service.chart.markers")}</span>}
           </>
         )
       }

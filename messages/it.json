@@ -5019,9 +5019,8 @@
         "unavailable": "non disponibile",
         "highlight": "Evidenzia {name} nel grafico",
         "notComputable": "Rendimento non calcolabile: capitale troppo piccolo nel periodo",
-        "onInvested": "Rendimento sul capitale versato: il denaro è entrato e uscito nel periodo, quindi Dietz non ha un capitale medio su cui dividere",
+        "onInvested": "Rendimento sul capitale versato: nel periodo è uscito più denaro di quanto ne sia entrato, quindi la base è quanto è entrato",
         "xirr": "XIRR {rate}",
-        "largeFlows": "I flussi sono grandi rispetto al capitale: Dietz si allontana da un rendimento ponderato nel tempo",
         "share": "{share} di {net} netti",
         "shareNotComputable": "Quota sul netto non calcolabile"
       },
@@ -5114,9 +5113,7 @@
         "feesNote": "tutte le commissioni del periodo"
       },
       "chart": {
-        "unavailable": "dati non disponibili prima del {date}",
-        "markers": "↑ versamento · ↓ prelievo",
-        "summaryFlows": "Versamenti in {deposits}, prelievi in {withdrawals}."
+        "unavailable": "dati non disponibili prima del {date}"
       },
       "top": {
         "title": "Contributi principali",

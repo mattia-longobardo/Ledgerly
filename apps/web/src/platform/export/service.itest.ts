@@ -303,14 +303,8 @@ describe("the investments of the export", () => {
     await archiveAccount(ctx, await service(ctx, "Vecchio", "EUR", 50_000n, 50_000n));
     const zip = await readZip(await exportUserBytes(ctx));
     const json = JSON.parse(zip.get("ledgerly.json")!.toString("utf8")) as Record<string, unknown[]>;
-    // A service that opened today has no return of the year yet: `modifiedDietz` is null (D9).
-    const common = {
-      category: "broker",
-      provider: "manual",
-      mode: "total",
-      reliableFrom: null,
-      modifiedDietz: null,
-    };
+    // The return of the year is on the money paid in (PERS-827): opened today, the opening is all of it.
+    const common = { category: "broker", provider: "manual", mode: "total", reliableFrom: null };
     expect(json["investment-services"]).toEqual([
       {
         ...common,
@@ -319,6 +313,7 @@ describe("the investments of the export", () => {
         value: "1100.00",
         invested: "1000.00",
         gain: "100.00",
+        modifiedDietz: 0.1,
         simpleReturn: 0.1,
         xirr: "none",
         archived: false,
@@ -330,6 +325,7 @@ describe("the investments of the export", () => {
         value: "2300.00",
         invested: "2000.00",
         gain: "300.00",
+        modifiedDietz: 0.15,
         simpleReturn: 0.15,
         xirr: "none",
         archived: false,
@@ -341,6 +337,7 @@ describe("the investments of the export", () => {
         value: "500.00",
         invested: "500.00",
         gain: "0.00",
+        modifiedDietz: 0,
         simpleReturn: 0,
         xirr: "multiple",
         archived: true,

@@ -938,6 +938,18 @@ describe("PERS-342 a manual service is a view on its account", () => {
     });
   });
 
+  it("has a P&L of the day when its value is its positions at the day's prices (PERS-827)", () => {
+    // No balance read, as Fineco on 03/12/2026: the positions' value is of the day itself.
+    expect(accountPnl(fineco, "2026-11-20", eur(8100), true)).toEqual({
+      valueCents: eur(8100),
+      investedCents: eur(8000),
+      pnlCents: eur(100),
+      rate: 100 / 8000,
+      valuedOn: "2026-11-20",
+      stale: false,
+    });
+  });
+
   it("has no value before the account has a balance, and no P&L without one read", () => {
     const empty = view(
       [event("2026-11-11", [{ kind: "deposit", amountCents: eur(100) }])],

@@ -108,6 +108,9 @@ export function summaryOf(one: Loaded, todayOn: CivilDate, displayCurrency: stri
     warnings: warningsOf(one, todayOn),
     reliable,
     reliableFrom: reliable ? null : (one.sync?.reliableFrom ?? null),
-    manualPnl: one.day.origin === "manual" ? accountPnl(one.book, todayOn, valueCents) : null,
+    manualPnl:
+      one.day.origin === "manual"
+        ? accountPnl(one.book, todayOn, valueCents, one.day.mode === "assets")
+        : null,
   } satisfies ServiceSummary;
 }

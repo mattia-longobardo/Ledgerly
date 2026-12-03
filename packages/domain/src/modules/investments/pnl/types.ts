@@ -134,7 +134,7 @@ export interface ServicePnl {
   displayReturn: PeriodReturn | null;
   /** V(s⁻) in the display currency, at the rate of its day. */
   displayStartCents: Cents | null;
-  /** The average capital of Dietz (§4.3) in the display currency; for the portfolio. */
+  /** The capital the return divides by (PERS-827) in the display currency; for the portfolio. */
   displayCapitalCents: number | null;
   flows: PeriodFlow[];
   exits: Exit[];

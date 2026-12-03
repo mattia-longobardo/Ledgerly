@@ -143,10 +143,16 @@ export interface AccountPnl {
   stale: boolean;
 }
 
-export function accountPnl(book: Book, on: CivilDate, valueCents: Cents | null): AccountPnl {
+/**
+ * `priced`: the value is the positions' at the prices of `on` (R5d), so it is of that day and has a
+ * P&L without any balance or valuation (PERS-827).
+ */
+export function accountPnl(book: Book, on: CivilDate, valueCents: Cents | null, priced = false): AccountPnl {
   const { investedCents } = performance(flowsOn(book, on), null);
   let valuedOn: CivilDate | null = null;
-  if (book.accountBalances !== undefined) {
+  if (priced) {
+    valuedOn = on;
+  } else if (book.accountBalances !== undefined) {
     // A view on its account (PERS-342): the value is as old as the last balance read for it.
     for (const one of book.accountBalances) if (one.on <= on && one.observed) valuedOn = one.on;
   } else {

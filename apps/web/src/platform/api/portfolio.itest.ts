@@ -342,6 +342,19 @@ describe("the home's chart by chip", () => {
     }
     const last = chart.valueDays.length - 1;
     expect(chart.values[last]).toBe(sum([chart.services[0].values[last], chart.funds[0].values[last]]));
+    // The hero and its parts are the chip's (PERS-827): the funds' gain is in them, as unrealized and fees.
+    const services = await home(alice, "period=all&group=stocks_crypto");
+    const { parts } = all.body.pnl;
+    expect(parts.pnl).toBe(all.body.total.gain);
+    expect(all.body.pnl.modifiedDietz).toBe(all.body.total.rate);
+    expect(sum([parts.unrealized, parts.fees])).toBe(
+      sum([
+        services.body.pnl.parts.unrealized,
+        services.body.pnl.parts.fees,
+        kpisOf(all.body, "pension_funds").gain,
+      ]),
+    );
+    expect(parts.realized).toBe(services.body.pnl.parts.realized);
   });
 
   it("gives an empty chart to a chip with no data, and refuses a chip it does not know", async () => {

@@ -4,6 +4,17 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · The return of a period is on the money paid in
+
+- `modifiedDietz` (`GET /investments`, `GET /investments/home`, `GET /investments/{accountId}`,
+  `list_investments`, `get_investment`, the export) and `rate` of the KPIs and of `GET /funds`: the P&L
+  over the value at the start plus the money paid in less the money taken out in the period — the net
+  invested the pages show — no longer Modified Dietz. When more went out than in, over the gross money
+  put in (`method: "invested"`). Names and shapes stay, so no client breaks; the numbers change.
+- `GET /investments/home` with `group` `all` or `pension_funds`: `pnl.parts` adds the pension funds'
+  gain of the period (their market change in `unrealized`, their fees in `fees`) and
+  `pnl.modifiedDietz` is the chip's `rate`. Without `group`, and with `stocks_crypto`, as before.
+
 ## Unreleased · The times of the prices job (additive)
 
 - Added to each job of `GET /server/jobs`: `schedule`, the rules of a job an admin sets, with

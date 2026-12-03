@@ -1299,7 +1299,7 @@
          "youCents": "525100"
         },
         "paidInCents": "525100",
-        "rate": 0.005771125451022099,
+        "rate": 0.0055227575699866695,
         "start": {
          "cents": "0",
          "on": "2030-10-31"
@@ -1321,7 +1321,7 @@
         "youCents": "525100"
        },
        "paidInCents": "525100",
-       "rate": 0.005771125451022099,
+       "rate": 0.0055227575699866695,
        "valueCents": "528000",
        "valueFrom": "2030-12-31",
        "valueTo": "2030-12-31",
@@ -1343,7 +1343,7 @@
       "youCents": "525100"
      },
      "paidInCents": "525100",
-     "rate": 0.005771125451022099,
+     "rate": 0.0055227575699866695,
      "valueCents": "528000",
      "valueFrom": "2030-12-31",
      "valueTo": "2030-12-31",
@@ -1542,7 +1542,7 @@
          "youCents": "251000"
         },
         "paidInCents": "251000",
-        "rate": 0.02769987852413875,
+        "rate": 0.0238758456028651,
         "start": {
          "cents": "528000",
          "on": "2030-12-31"
@@ -1564,7 +1564,7 @@
         "youCents": "251000"
        },
        "paidInCents": "251000",
-       "rate": 0.02769987852413875,
+       "rate": 0.0238758456028651,
        "valueCents": "771900",
        "valueFrom": "2031-09-30",
        "valueTo": "2031-09-30",
@@ -1586,7 +1586,7 @@
       "youCents": "251000"
      },
      "paidInCents": "251000",
-     "rate": 0.02769987852413875,
+     "rate": 0.0238758456028651,
      "valueCents": "771900",
      "valueFrom": "2031-09-30",
      "valueTo": "2031-09-30",
@@ -1785,7 +1785,7 @@
          "youCents": "776100"
         },
         "paidInCents": "776100",
-        "rate": 0.033680011425130656,
+        "rate": 0.027829560585885486,
         "start": {
          "cents": "0",
          "on": "2030-10-31"
@@ -1807,7 +1807,7 @@
         "youCents": "776100"
        },
        "paidInCents": "776100",
-       "rate": 0.033680011425130656,
+       "rate": 0.027829560585885486,
        "valueCents": "771900",
        "valueFrom": "2031-09-30",
        "valueTo": "2031-09-30",
@@ -1829,7 +1829,7 @@
       "youCents": "776100"
      },
      "paidInCents": "776100",
-     "rate": 0.033680011425130656,
+     "rate": 0.027829560585885486,
      "valueCents": "771900",
      "valueFrom": "2031-09-30",
      "valueTo": "2031-09-30",
@@ -2019,7 +2019,7 @@
     "archived": false,
     "gainCents": "65000",
     "investedCents": "1200000",
-    "modifiedDietz": 0.07572815533980583,
+    "modifiedDietz": 0.05416666666666667,
     "reliableFrom": null,
     "simpleReturn": 0.05416666666666667,
     "valueCents": "1265000",
@@ -2058,7 +2058,7 @@
      "unattributedCents": "0",
      "unrealizedChangeCents": "65000"
     },
-    "rate": 0.07572815533980583,
+    "rate": 0.05416666666666667,
     "services": [
      {
       "display": {
@@ -2071,10 +2071,10 @@
        "unattributedCents": "0",
        "unrealizedChangeCents": "65000"
       },
-      "displayCapitalCents": 858333.3333333334,
+      "displayCapitalCents": 1200000,
       "displayReturn": {
-       "averageCapitalCents": 858333.3333333334,
-       "dietz": 0.07572815533980583,
+       "capitalCents": 1200000,
+       "dietz": 0.05416666666666667,
        "largeFlows": true,
        "xirr": null
       },
@@ -2111,8 +2111,8 @@
        "unrealizedChangeCents": "65000"
       },
       "localReturn": {
-       "averageCapitalCents": 858333.3333333334,
-       "dietz": 0.07572815533980583,
+       "capitalCents": 1200000,
+       "dietz": 0.05416666666666667,
        "largeFlows": true,
        "xirr": null
       },
@@ -2151,7 +2151,7 @@
      "unattributedCents": "0",
      "unrealizedChangeCents": "65000"
     },
-    "rate": 0.060214401294498385,
+    "rate": 0.05416666666666667,
     "services": [
      {
       "display": {
@@ -2164,10 +2164,10 @@
        "unattributedCents": "0",
        "unrealizedChangeCents": "65000"
       },
-      "displayCapitalCents": 1079475.982532751,
+      "displayCapitalCents": 1200000,
       "displayReturn": {
-       "averageCapitalCents": 1079475.982532751,
-       "dietz": 0.060214401294498385,
+       "capitalCents": 1200000,
+       "dietz": 0.05416666666666667,
        "largeFlows": true,
        "xirr": null
       },
@@ -2204,8 +2204,8 @@
        "unrealizedChangeCents": "65000"
       },
       "localReturn": {
-       "averageCapitalCents": 1079475.982532751,
-       "dietz": 0.060214401294498385,
+       "capitalCents": 1200000,
+       "dietz": 0.05416666666666667,
        "largeFlows": true,
        "xirr": null
       },

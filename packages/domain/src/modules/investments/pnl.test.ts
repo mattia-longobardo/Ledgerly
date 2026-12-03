@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import { NO_RATES, rateTable } from "../../platform/fx/rules";
-import { modifiedDietz } from "../../shared/returns";
 import {
   type AdjustmentClass,
   type CoverageWindow,
@@ -390,7 +389,7 @@ describe("pnlOf: cases by hand (§4.2)", () => {
     expect(pnl.local).toMatchObject({ pnlCents: 5_000n, unrealizedChangeCents: 5_000n });
   });
 
-  it("a flow halfway: Modified Dietz weighs it by the days it was in (§4.3)", () => {
+  it("a flow halfway: the return is on the start plus the money paid in (PERS-827)", () => {
     const book = totalBook([
       deposit("2025-01-02", 1000),
       accountValuation("2025-12-31", 1000),
@@ -401,8 +400,7 @@ describe("pnlOf: cases by hand (§4.2)", () => {
     expect(pnl.local?.pnlCents).toBe(10_000n);
     // Value only: the change of value is the unrealized, nothing is unattributed.
     expect(pnl.local).toMatchObject({ unrealizedChangeCents: 10_000n, unattributedCents: 0n });
-    const capital = 100_000 + (100_000 * 183) / 365;
-    expect(pnl.localReturn?.dietz).toBeCloseTo(10_000 / capital, 10);
+    expect(pnl.localReturn?.dietz).toBeCloseTo(10_000 / 200_000, 10);
     expect(pnl.localReturn?.xirr?.status).toBe("ok");
   });
 
@@ -1016,8 +1014,8 @@ describe("transfers and corrections (§4.9)", () => {
 
 // ——— Dietz and XIRR (§4.3, PERS-113 · 7) ———————————————————————————————————————————————————
 
-describe("Modified Dietz and XIRR (§4.3)", () => {
-  it("a deposit on the last day weighs nothing and changes no P&L", () => {
+describe("The return on the money paid in, and XIRR (PERS-827, §4.3)", () => {
+  it("a deposit on the last day changes no P&L and counts in the money paid in", () => {
     const book = totalBook([
       deposit("2025-01-02", 1000),
       accountValuation("2025-01-02", 1000),
@@ -1026,8 +1024,8 @@ describe("Modified Dietz and XIRR (§4.3)", () => {
     ]);
     const pnl = pnlOf(service(book), "2026-01-01", "2026-06-30", EUR_DISPLAY);
     expect(pnl.local?.pnlCents).toBe(10_000n);
-    expect(pnl.localReturn?.averageCapitalCents).toBe(100_000);
-    expect(pnl.localReturn?.dietz).toBeCloseTo(0.1, 10);
+    expect(pnl.localReturn?.capitalCents).toBe(150_000);
+    expect(pnl.localReturn?.dietz).toBeCloseTo(10_000 / 150_000, 10);
   });
 
   it("an account emptied before the period has no return, and a P&L of zero", () => {
@@ -1039,18 +1037,6 @@ describe("Modified Dietz and XIRR (§4.3)", () => {
     const pnl = pnlOf(service(book), ...year(2026), EUR_DISPLAY);
     expect(pnl.local?.pnlCents).toBe(0n);
     expect(pnl.localReturn?.dietz).toBeNull();
-  });
-
-  it("a leap year counts 366 days", () => {
-    const flows = [{ on: "2024-07-01", cents: 100_000n }];
-    const result = modifiedDietz({
-      from: "2024-01-01",
-      to: "2024-12-31",
-      startCents: 100_000n,
-      pnlCents: 10_000n,
-      flows,
-    });
-    expect(result.averageCapital).toBeCloseTo(100_000 + (100_000 * 183) / 366, 6);
   });
 
   it("a year without movements is the change of value; its XIRR agrees over a whole year", () => {
@@ -1075,19 +1061,22 @@ describe("Modified Dietz and XIRR (§4.3)", () => {
     );
     const pnl = pnlOf(service(book), null, "2026-10-29", EUR_DISPLAY);
     expect(pnl.localReturn?.xirr).toBeNull();
-    // The opening is a flow at the end of its day: in for 242 of the 243 days.
-    expect(pnl.localReturn?.dietz).toBeCloseTo(10_000 / ((100_000 * 242) / 243), 10);
+    // The opening is money paid in: the whole of it is the base.
+    expect(pnl.localReturn?.dietz).toBeCloseTo(0.1, 10);
   });
 
-  it("a one-day period has the capital of the day before; an account opened that day has none", () => {
+  it("a one-day period has the capital of the day before; an account opened that day its opening", () => {
     const book = totalBook(
       [openingValue("2026-03-01", 1000), accountValuation("2026-03-02", 1010)],
       "2026-03-01",
     );
     expect(pnlOf(service(book), "2026-03-02", "2026-03-02", EUR_DISPLAY).localReturn).toMatchObject({
-      averageCapitalCents: 100_000,
+      capitalCents: 100_000,
     });
-    expect(pnlOf(service(book), "2026-03-01", "2026-03-01", EUR_DISPLAY).localReturn?.dietz).toBeNull();
+    expect(pnlOf(service(book), "2026-03-01", "2026-03-01", EUR_DISPLAY).localReturn).toMatchObject({
+      capitalCents: 100_000,
+      dietz: 0,
+    });
   });
 });
 

@@ -77,43 +77,14 @@ export function xirr(flows: readonly DatedFlow[]): Xirr {
   return { status: "ok", rate: Math.expm1((a + b) / 2) };
 }
 
-/** Below this average capital a rate of return says nothing (§4.3). */
+/** Below this capital a rate of return says nothing (§4.3). */
 export const MIN_CAPITAL_CENTS = 100n;
 /** …nor below this share of the gross capital. */
 export const MIN_CAPITAL_SHARE = 0.01;
 
 /**
- * Modified Dietz (§4.3), the return of a period: under {@link periodReturn} on the Investments pages
- * and under {@link moneyWeighted} on the Funds pages. Over `[from, to]`: flows at the end of their day, weighted by the days left.
- * `null` when the average capital is ≤ 0 or below the threshold of {@link MIN_CAPITAL_CENTS} and
- * {@link MIN_CAPITAL_SHARE} of the gross capital (the start plus the money put in).
- */
-export function modifiedDietz(input: {
-  from: CivilDate;
-  to: CivilDate;
-  startCents: Cents;
-  pnlCents: Cents;
-  flows: readonly { on: CivilDate; cents: Cents }[];
-}): { rate: number | null; averageCapital: number; gross: number } {
-  const base = addDays(input.from, -1);
-  const days = daysBetween(base, input.to);
-  let capital = Number(input.startCents);
-  let gross = Number(input.startCents > 0n ? input.startCents : 0n);
-  for (const flow of input.flows) {
-    capital += (Number(flow.cents) * daysBetween(flow.on, input.to)) / days;
-    if (flow.cents > 0n) gross += Number(flow.cents);
-  }
-  const floor = Math.max(Number(MIN_CAPITAL_CENTS), MIN_CAPITAL_SHARE * gross);
-  return {
-    rate: capital <= 0 || capital < floor ? null : Number(input.pnlCents) / capital,
-    averageCapital: capital,
-    gross,
-  };
-}
-
-/**
- * The return of a span between two values with the money that moved in it: Modified Dietz, and the
- * money-weighted rate over 365 days or more. `from` is the day of the first value; a flow is money
+ * The return of a span between two values with the money that moved in it: the return on the money
+ * paid in ({@link paidInCapital}, PERS-827), and the money-weighted rate over 365 days or more. `from` is the day of the first value; a flow is money
  * put in (positive) or taken out (negative). The one recipe of Funds' fund and portfolio (FND-4).
  */
 export function moneyWeighted(input: {
@@ -127,12 +98,14 @@ export function moneyWeighted(input: {
   const { from, to, startCents, endCents, pnlCents, flows } = input;
   const days = daysBetween(from, to);
   if (days <= 0) return { rate: null, xirr: null, capital: null };
-  const dietz = modifiedDietz({ from: addDays(from, 1), to, startCents, pnlCents, flows });
+  // The return on the money paid in (PERS-827), as the Investments pages measure it.
+  const capital = paidInCapital(startCents, flows).cents;
+  const rate = capital < MIN_CAPITAL_CENTS ? null : Number(pnlCents) / Number(capital);
   return {
-    rate: dietz.rate,
+    rate,
     xirr: spanXirr({ from, to, startCents, endCents, flows }),
-    // The average capital the rate divides by, so that two rates can be summed (R5b, «Tutti»).
-    capital: dietz.rate === null ? null : dietz.averageCapital,
+    // The capital the rate divides by, so that two rates can be summed (R5b, «Tutti»).
+    capital: rate === null ? null : Number(capital),
   };
 }
 
@@ -187,23 +160,41 @@ export function returnOnNetCapital(pnlCents: Cents, netCents: Cents): number | n
 /** The return of a period on the Investments pages, the hero, a service's row and its Overview. */
 export interface PeriodReturn {
   /**
-   * The period's return (§4.3): Modified Dietz; when it has no average capital to divide by — the
-   * money went in and out inside the period, profit included (a broker in 2026) — the P&L on the money
-   * put in (PERS-145, `method: "invested"`). `null` when there is no capital at all.
+   * The period's return on the money paid in (PERS-827): the P&L over the value at the start plus the
+   * money put in less the money taken out in the period — the «net invested» the pages show. When
+   * more went out than in (a broker's profit taken out), over the gross money put in instead
+   * (`method: "invested"`). `null` below {@link MIN_CAPITAL_CENTS}. The wire still calls it
+   * `modifiedDietz` and the net base `method: "dietz"`, so that no reader of the API breaks.
    */
   dietz: number | null;
   method: "dietz" | "invested";
-  averageCapitalCents: number;
+  /** The capital the rate divides by, in cents: so that the rates of more services can be summed. */
+  capitalCents: number;
   /** XIRR over the period, only when it covers at least a year (§4.3). */
   xirr: Xirr | null;
-  /** Σ |flows| is more than the capital at the start: Dietz is further from a time-weighted return. */
+  /** Σ |flows| is more than the capital at the start. */
   largeFlows: boolean;
 }
 
 /**
- * The return of a period of a service on the Investments pages (§4.3): {@link modifiedDietz} over
- * `[from, to]`, or the P&L on the gross money put in when Dietz has no capital, and the XIRR of a
- * span of a year or more. A flow is money put in (positive) or taken out (negative).
+ * The capital a return of a period divides by (PERS-827): the start plus the net money put in, or
+ * the gross money put in when that is not above {@link MIN_CAPITAL_CENTS}. A flow is money put in
+ * (positive) or taken out (negative).
+ */
+function paidInCapital(
+  startCents: Cents,
+  flows: readonly { cents: Cents }[],
+): { cents: Cents; method: PeriodReturn["method"] } {
+  const net = flows.reduce((sum, flow) => sum + flow.cents, startCents);
+  if (net >= MIN_CAPITAL_CENTS) return { cents: net, method: "dietz" };
+  const gross = flows.reduce((sum, flow) => (flow.cents > 0n ? sum + flow.cents : sum), 0n);
+  return { cents: (startCents > 0n ? startCents : 0n) + gross, method: "invested" };
+}
+
+/**
+ * The return of a period of a service on the Investments pages (PERS-827): the P&L over
+ * {@link paidInCapital}, and the XIRR of a span of a year or more. A flow is money put in (positive)
+ * or taken out (negative).
  */
 export function periodReturn(input: {
   from: CivilDate;
@@ -214,17 +205,13 @@ export function periodReturn(input: {
   flows: readonly { on: CivilDate; cents: Cents }[];
 }): PeriodReturn {
   const { from, to, startCents, endCents, pnlCents, flows } = input;
-  const dietz = modifiedDietz({ from, to, startCents, pnlCents, flows });
-  const base = addDays(from, -1);
+  const capital = paidInCapital(startCents, flows);
   const moved = flows.reduce((sum, flow) => sum + abs(flow.cents), 0n);
-  // Money put in before the last day (an opening on the last day is no capital yet, §4.3).
-  const putIn = startCents > 0n || flows.some((flow) => flow.cents > 0n && flow.on < to);
-  const invested = dietz.rate === null && putIn && dietz.gross >= Number(MIN_CAPITAL_CENTS);
   return {
-    dietz: invested ? Number(pnlCents) / dietz.gross : dietz.rate,
-    method: invested ? "invested" : "dietz",
-    averageCapitalCents: dietz.averageCapital,
-    xirr: spanXirr({ from: base, to, startCents, endCents, flows }),
+    dietz: capital.cents < MIN_CAPITAL_CENTS ? null : Number(pnlCents) / Number(capital.cents),
+    method: capital.method,
+    capitalCents: Number(capital.cents),
+    xirr: spanXirr({ from: addDays(from, -1), to, startCents, endCents, flows }),
     largeFlows: moved > abs(startCents),
   };
 }

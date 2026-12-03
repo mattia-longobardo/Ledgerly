@@ -98,7 +98,7 @@ function inDisplay(
     startCents,
     parts: { pnlCents: total.pnlCents, ...parts, fxCents: total.pnlCents - converted },
     periodReturn: measured,
-    capitalCents: measured.averageCapitalCents,
+    capitalCents: measured.capitalCents,
   };
 }
 

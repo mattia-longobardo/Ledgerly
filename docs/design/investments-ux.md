@@ -440,6 +440,17 @@ Il P&L del periodo si scompone in parti **additive**; la somma è uguale al P&L 
 
 ### 4.3 Rendimento %
 
+> **Rendimento sul versato (PERS-827, 03/12/2026) — sostituisce Modified Dietz qui sotto.** Fineco 2026:
+> +17,51 € su 8.193,79 € versati mostrava +3,5 %, perché Dietz divideva per il capitale medio dell'anno
+> (523 €: i soldi sono entrati a novembre), e le barre «Rendimento %» arrivavano a −100 %. Ora, in
+> Investments e in Funds, `Rendimento = P&L(s', e) / (V(s'⁻) + Σ flussi del periodo)`: il valore
+> all'inizio più il versato meno il prelevato, il «versato netto» delle pagine (`paidInCapital` in
+> `packages/domain/src/shared/returns.ts`). Se nel periodo è uscito più di quanto è entrato, il
+> denominatore è il lordo versato (`method: "invested"`). Sotto 1 € di base: non calcolabile. Il portafoglio
+> e «Tutti» dividono Σ P&L per Σ basi. La vista «Rendimento %» resta P&L dell'intervallo ÷ la stessa base.
+> I campi API mantengono il nome `modifiedDietz` (docs/api-changelog.md).
+
+
 > **Vista «Rendimento %» del grafico (15/11/2026).** Terza vista accanto a P&L e Valore, nella home, nel servizio,
 > nella home di Funds e nel fondo. Ogni barra è il P&L dell'intervallo diviso per il capitale medio del periodo
 > (lo stesso denominatore del Modified Dietz): è la parte del rendimento del periodo fatta in quell'intervallo. La

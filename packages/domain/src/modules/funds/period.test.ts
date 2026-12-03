@@ -359,7 +359,7 @@ describe("a fund without a value", () => {
 });
 
 describe("the rate", () => {
-  it("is Modified Dietz, weighting a flow by the days left", () => {
+  it("is the gain on the start plus the money paid in (PERS-827)", () => {
     // 90 days from the base; 100,00 in at the start, 100,00 in 30 days before the end.
     const measure = measurePeriod({
       points: [
@@ -370,7 +370,7 @@ describe("the rate", () => {
       period: { from: "2026-01-02", to: "2026-04-01" },
     });
     expect(measure.gainCents).toBe(10_00n);
-    expect(measure.rate).toBeCloseTo(10 / (100 + (100 * 30) / 90), 6);
+    expect(measure.rate).toBeCloseTo(10 / 200, 6);
     expect(measure.xirr).toBeNull();
   });
 

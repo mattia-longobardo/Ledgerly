@@ -1,5 +1,5 @@
 // The P&L of the portfolio (§4.6, §4.8, §4.9): the services summed, the transfers between them, the rate.
-import { addDays, type CivilDate, daysBetween } from "../../../shared/dates";
+import { type CivilDate } from "../../../shared/dates";
 import type { Cents } from "../../../shared/money";
 import { MIN_CAPITAL_CENTS, MIN_CAPITAL_SHARE } from "../../../shared/returns";
 import { abs } from "../../../shared/money";
@@ -32,7 +32,7 @@ export interface PortfolioPnl {
   parts: PnlParts | null;
   /** Both legs of a transfer inside the portfolio and the period, in the display currency (§4.9). */
   transfersCents: Cents;
-  /** The aggregate Dietz, only over one range for every service (§4.8). */
+  /** The return on the money paid in (PERS-827), only over one range for every service (§4.8). */
   rate: number | null;
   rateReason: "ok" | "mixed_ranges" | "not_computable" | "none";
   contributions: Contribution[];
@@ -154,28 +154,17 @@ function transfersOf(included: readonly ServicePnl[]): { internal: PeriodFlow[];
   return { internal, transfersCents };
 }
 
-/** Σ of the services' average capitals over one range, the internal transfers taken out (§4.8). */
+/**
+ * The capital of the portfolio's rate (PERS-827): Σ of the services' capitals — their start plus the
+ * money paid in less the money taken out — the transfers between them out, since they put no money in.
+ */
 function averageCapitalOf(
   included: readonly ServicePnl[],
   internal: readonly PeriodFlow[],
 ): { capital: number; floor: number } {
-  const from = included[0].from!;
-  const to = included[0].to;
-  const days = daysBetween(addDays(from, -1), to);
   let capital = included.reduce((total, one) => total + (one.displayCapitalCents ?? 0), 0);
-  for (const flow of internal) capital -= (Number(flow.displayCents ?? 0n) * daysBetween(flow.on, to)) / days;
-  const moved = new Set(internal);
-  const gross = included.reduce(
-    (total, one) =>
-      total +
-      Math.max(0, Number(one.displayStartCents ?? 0n)) +
-      one.flows
-        .filter((flow) => !moved.has(flow))
-        .reduce((sum, flow) => sum + Math.max(0, Number(flow.displayCents ?? 0n)), 0),
-    0,
-  );
-  const floor = Math.max(Number(MIN_CAPITAL_CENTS), MIN_CAPITAL_SHARE * gross);
-  return { capital, floor };
+  for (const flow of internal) capital -= Number(flow.displayCents ?? 0n);
+  return { capital, floor: Number(MIN_CAPITAL_CENTS) };
 }
 
 /**

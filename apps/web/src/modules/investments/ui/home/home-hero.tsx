@@ -10,7 +10,7 @@ import { Badge } from "@ledgerly/ui/badge";
 import { cn } from "@ledgerly/ui/cn";
 import { TONE_TEXT, toneOfSign } from "@ledgerly/ui/tone";
 import { centsOf } from "../present";
-import type { HomeContext } from "./home-view";
+import { chipKpis, type HomeContext } from "./home-view";
 
 /** The state of the number: undetermined, on an old price, or available for part of the services. */
 function StatusBadge({ pnl }: { pnl: HomeContext["home"]["pnl"] }) {
@@ -39,15 +39,22 @@ function useCoverage(context: HomeContext): string[] {
   ];
 }
 
-/** The services' value today, and their value at the end of a past period. */
+/**
+ * The chip's value today and how many rows it counts — the pension funds too under «All» (PERS-827) —
+ * and the services' value at the end of a past period.
+ */
 function ValueLine({ context }: { context: HomeContext }) {
   const text = useTranslations("investments");
-  const { home, money, say } = context;
+  const { home, money, say, chip } = context;
+  const rows = home.groups
+    .filter((group) => chip === "all" || group.id === chip)
+    .flatMap((group) => group.rows)
+    .filter((row) => row.inTotal);
   return (
     <p className="text-sm text-muted">
       {text.rich("home.hero.value", {
-        value: money(home.totals.value),
-        count: home.services.length,
+        value: money(chipKpis(home, chip)?.value ?? home.totals.value),
+        count: rows.length,
         strong: (chunks) => <strong className="font-semibold text-fg tabular-nums">{chunks}</strong>,
       })}
       {home.valueAtEnd !== null && (
