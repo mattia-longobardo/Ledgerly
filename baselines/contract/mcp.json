@@ -111,7 +111,7 @@
    {
     "name": "get_investment",
     "title": "Investment service",
-    "description": "One investment service by account id (from list_investments) in a period (default: the year running; `period` = all, a year, or custom with `from` and `to`): its value today, its profit and loss of the period in its own and in the display currency with the parts that add up to it and the Modified Dietz return, what each position added, and its latest events. Amounts are decimal strings, returns are ratios.",
+    "description": "One investment service by account id (from list_investments) in a period (default: the year running; `period` = all, a year, or custom with `from` and `to`): its value today, its profit and loss of the period in its own and in the display currency with the parts that add up to it and the return on the money paid in (`modifiedDietz`), what each position added, and its latest events. Amounts are decimal strings, returns are ratios.",
     "inputSchema": {
      "$schema": "http://json-schema.org/draft-07/schema#",
      "type": "object",
