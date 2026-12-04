@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { pricesResponseSchema, PLUGIN_PATHS, SECRET_HEADER } from "@ledgerly/plugin-contract";
 import { checkPlugin } from "@plugin-contract/kit";
 import { prices } from "./handlers";
@@ -26,16 +26,15 @@ function chart(
           meta: {
             currency: extra.currency ?? "EUR",
             gmtoffset: OFFSET,
-            ...(extra.regular
-              ? {
-                  currentTradingPeriod: {
-                    regular: {
-                      start: Date.parse(extra.regular[0]) / 1000,
-                      end: Date.parse(extra.regular[1]) / 1000,
-                    },
-                  },
-                }
-              : {}),
+            // Yahoo's session of the day: still open until `end`.
+            ...(extra.regular && {
+              currentTradingPeriod: {
+                regular: {
+                  start: Date.parse(extra.regular[0]) / 1000,
+                  end: Date.parse(extra.regular[1]) / 1000,
+                },
+              },
+            }),
           },
           timestamp: days.map((day) => at(day)),
           indicators: { quote: [{ close: days.map((day) => closes[day]) }] },
@@ -64,7 +63,6 @@ function source(answers: Record<string, { status: number; body: unknown }>) {
 }
 
 const RANGE = { from: "2026-11-16", to: "2026-11-20" };
-const NOW = () => new Date("2026-11-22T12:00:00Z");
 
 describe("the symbol of a market", () => {
   it("adds the market's suffix, and none for the US", () => {
@@ -94,35 +92,42 @@ describe("the daily closes", () => {
         }),
       },
     });
-    expect(await dailyCloses("AAA.MI", RANGE, { fetchFn, now: NOW })).toEqual([
+    expect(await dailyCloses("AAA.MI", RANGE, { fetchFn })).toEqual([
       { on: "2026-11-16", close: "10.5", currency: "EUR" },
       { on: "2026-11-18", close: "11.12345679", currency: "EUR" },
     ]);
   });
 
-  it("leave out the bar of a session still open, and keep it once closed", async () => {
-    const body = chart(
-      { "2026-11-19": 10, "2026-11-20": 11 },
-      { regular: ["2026-11-20T08:00:00Z", "2026-11-20T16:30:00Z"] },
-    );
-    const { fetchFn } = source({ "AAA.MI": { status: 200, body } });
-    const during = await dailyCloses("AAA.MI", RANGE, {
-      fetchFn,
-      now: () => new Date("2026-11-20T12:00:00Z"),
-    });
-    expect(during).toEqual([{ on: "2026-11-19", close: "10", currency: "EUR" }]);
-    const after = await dailyCloses("AAA.MI", RANGE, {
-      fetchFn,
-      now: () => new Date("2026-11-20T17:00:00Z"),
-    });
-    expect(after).toHaveLength(2);
+  it("keep the bar of a session still open as its last price, then its close", async () => {
+    const regular: [string, string] = ["2026-11-20T08:00:00Z", "2026-11-20T16:30:00Z"];
+    vi.useFakeTimers({ now: new Date("2026-11-20T12:00:00Z"), toFake: ["Date"] });
+    try {
+      const during = source({
+        "AAA.MI": { status: 200, body: chart({ "2026-11-19": 10, "2026-11-20": 10.8 }, { regular }) },
+      });
+      expect(await dailyCloses("AAA.MI", RANGE, { fetchFn: during.fetchFn })).toEqual([
+        { on: "2026-11-19", close: "10", currency: "EUR" },
+        { on: "2026-11-20", close: "10.8", currency: "EUR" },
+      ]);
+      vi.setSystemTime(new Date("2026-11-20T17:00:00Z"));
+      const after = source({
+        "AAA.MI": { status: 200, body: chart({ "2026-11-19": 10, "2026-11-20": 11 }, { regular }) },
+      });
+      expect(await dailyCloses("AAA.MI", RANGE, { fetchFn: after.fetchFn })).toContainEqual({
+        on: "2026-11-20",
+        close: "11",
+        currency: "EUR",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("turn pence into pounds", async () => {
     const { fetchFn } = source({
       "AAA.L": { status: 200, body: chart({ "2026-11-16": 1234.5 }, { currency: "GBp" }) },
     });
-    expect(await dailyCloses("AAA.L", RANGE, { fetchFn, now: NOW })).toEqual([
+    expect(await dailyCloses("AAA.L", RANGE, { fetchFn })).toEqual([
       { on: "2026-11-16", close: "12.345", currency: "GBP" },
     ]);
   });
@@ -134,7 +139,7 @@ describe("the daily closes", () => {
       "ODD.MI": { status: 200, body: { unexpected: true } },
       "BUSY.MI": { status: 429, body: {} },
     });
-    const of = (symbol: string) => dailyCloses(symbol, RANGE, { fetchFn, now: NOW });
+    const of = (symbol: string) => dailyCloses(symbol, RANGE, { fetchFn });
     expect(await of("EMPTY.MI")).toBe("no_data");
     expect(await of("DOWN.MI")).toBe("provider_down");
     expect(await of("ODD.MI")).toBe("provider_down");
@@ -150,7 +155,7 @@ describe("POST /prices", () => {
     const { fetchFn } = source({ "AAA.MI": { status: 200, body: chart({ "2026-11-16": 10 }) } });
     const answer = await prices(
       { listings: [listing("a", "AAA"), listing("b", "BBB"), listing("c", "CCC", "XXXX")], ...RANGE },
-      { fetchFn, now: NOW },
+      { fetchFn },
     );
     expect(pricesResponseSchema.parse(answer)).toEqual({
       bars: [{ key: "a", on: "2026-11-16", close: "10", currency: "EUR" }],

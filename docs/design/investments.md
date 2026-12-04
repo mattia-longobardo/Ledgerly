@@ -1104,6 +1104,8 @@ Regole (`packages/domain/src/modules/instruments/rules.ts`, `service/prices.ts`)
   (`DEFAULT_DAILY_CALLS`), prima quelli senza prezzo o con il prezzo più vecchio, 25 mercati per
   chiamata al plugin. Ogni corsa rilegge gli ultimi 10 giorni; un mercato senza prezzi parte dal giorno che
   serve all'asset più vecchio, al massimo 2 anni indietro. `unknown_symbol` toglie la fonte al mercato.
+  Una seduta ancora aperta entra con il suo ultimo prezzo: ogni corsa lo aggiorna (ogni ora, se le
+  regole di Admin › Server lo chiedono) e la prima corsa dopo la chiusura ci scrive la chiusura del giorno.
   Poi ricalcola ogni portafoglio manuale dal giorno più vecchio cambiato.
 - Una chiusura vale come valutazione del suo giorno; una valutazione inserita a mano lo stesso
   giorno vince sempre (`investments/service/market.ts`).

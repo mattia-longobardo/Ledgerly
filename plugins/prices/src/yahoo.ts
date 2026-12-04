@@ -56,9 +56,6 @@ const chartSchema = z.object({
           meta: z.object({
             currency: z.string().nullable(),
             gmtoffset: z.number(),
-            currentTradingPeriod: z
-              .object({ regular: z.object({ start: z.number(), end: z.number() }) })
-              .optional(),
           }),
           timestamp: z.array(z.number()).optional(),
           indicators: z.object({ quote: z.array(z.object({ close: z.array(z.number().nullable()) })) }),
@@ -116,20 +113,15 @@ async function chartOf(
   return parsed.data.chart.result?.[0] ?? (parsed.data.chart.error ? "unknown_symbol" : "no_data");
 }
 
-/** The day of the exchange's session still open at `nowSeconds`, or null. */
-function openDayOf(meta: Chart["meta"], nowSeconds: number): string | null {
-  const regular = meta.currentTradingPeriod?.regular;
-  return regular && nowSeconds < regular.end ? civilDay(regular.start + meta.gmtoffset) : null;
-}
-
 /**
  * The daily closes of one symbol from `from` to `to`, both included, in the exchange's days. The
- * bar of a session still open is left out: it enters the next call, once final.
+ * bar of a session still open is its last price: each run updates it, the run after the close writes
+ * the final close over it.
  */
 export async function dailyCloses(
   symbol: string,
   range: { from: string; to: string },
-  options: { fetchFn?: Fetch; now?: () => Date } = {},
+  options: { fetchFn?: Fetch } = {},
 ): Promise<Bar[] | BarsError> {
   const chart = await chartOf(symbol, range, options.fetchFn ?? globalThis.fetch);
   if (typeof chart === "string") return chart;
@@ -138,12 +130,11 @@ export async function dailyCloses(
   const currency = MINOR_UNITS[meta.currency] ?? meta.currency;
   const minor = meta.currency in MINOR_UNITS;
   const closes = chart.indicators.quote[0]?.close ?? [];
-  const openDay = openDayOf(meta, (options.now ?? (() => new Date()))().getTime() / 1000);
   const bars = new Map<string, Bar>();
   timestamp.forEach((seconds, index) => {
     const close = closes[index];
     const day = civilDay(seconds + meta.gmtoffset);
-    if (close == null || close <= 0 || day === openDay || day < range.from || day > range.to) return;
+    if (close == null || close <= 0 || day < range.from || day > range.to) return;
     // The last bar of a day wins: Yahoo can repeat today's as the session's last minute.
     bars.set(day, { on: day, close: decimal(close, minor), currency });
   });

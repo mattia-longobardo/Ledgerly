@@ -9,7 +9,7 @@
     {
       "id": "prices",
       "image": "ledgerly-plugin-prices",
-      "digest": "sha256:4749c7d69117d660bfa80670fc59994b0fb856a991a9093beb1b486764b70d32",
+      "digest": "sha256:0aed6592e4ba0d065fce43572f03eb23a29d1a4c0386f7f458be8603cb298f84",
       "egress": ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
     },
     {
