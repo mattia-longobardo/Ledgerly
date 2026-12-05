@@ -56,6 +56,9 @@ const chartSchema = z.object({
           meta: z.object({
             currency: z.string().nullable(),
             gmtoffset: z.number(),
+            // The last trade Yahoo knows: what enters a day whose bar has no close yet.
+            regularMarketPrice: z.number().nullish(),
+            regularMarketTime: z.number().nullish(),
           }),
           timestamp: z.array(z.number()).optional(),
           indicators: z.object({ quote: z.array(z.object({ close: z.array(z.number().nullable()) })) }),
@@ -114,9 +117,22 @@ async function chartOf(
 }
 
 /**
+ * The last trade of a day after every bar with a close, inside the range: Yahoo leaves the close of
+ * the day's bar empty, or gives no bar at all, until its daily series catches up. A day that already
+ * has a close keeps it; a stale last trade (older than the last close) adds nothing.
+ */
+function liveBar(meta: Chart["meta"], range: { from: string; to: string }, bars: Map<string, Bar>) {
+  const { regularMarketPrice: price, regularMarketTime: time } = meta;
+  if (price == null || price <= 0 || time == null) return null;
+  const day = civilDay(time + meta.gmtoffset);
+  if (day < range.from || day > range.to || [...bars.keys()].some((one) => one >= day)) return null;
+  return { on: day, price };
+}
+
+/**
  * The daily closes of one symbol from `from` to `to`, both included, in the exchange's days. The
  * bar of a session still open is its last price: each run updates it, the run after the close writes
- * the final close over it.
+ * the final close over it. A day whose bar has no close yet takes Yahoo's last trade (`liveBar`).
  */
 export async function dailyCloses(
   symbol: string,
@@ -138,5 +154,7 @@ export async function dailyCloses(
     // The last bar of a day wins: Yahoo can repeat today's as the session's last minute.
     bars.set(day, { on: day, close: decimal(close, minor), currency });
   });
+  const live = liveBar(meta, range, bars);
+  if (live) bars.set(live.on, { on: live.on, close: decimal(live.price, minor), currency });
   return bars.size === 0 ? "no_data" : [...bars.values()];
 }

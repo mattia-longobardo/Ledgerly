@@ -1106,6 +1106,8 @@ Regole (`packages/domain/src/modules/instruments/rules.ts`, `service/prices.ts`)
   serve all'asset più vecchio, al massimo 2 anni indietro. `unknown_symbol` toglie la fonte al mercato.
   Una seduta ancora aperta entra con il suo ultimo prezzo: ogni corsa lo aggiorna (ogni ora, se le
   regole di Admin › Server lo chiedono) e la prima corsa dopo la chiusura ci scrive la chiusura del giorno.
+  Quando Yahoo non ha ancora la chiusura del giorno (barra vuota o assente), entra l'ultimo scambio
+  noto del titolo; una chiusura dello stesso giorno, alla corsa dopo, lo sostituisce. Lo storico resta a chiusure.
   Poi ricalcola ogni portafoglio manuale dal giorno più vecchio cambiato.
 - Una chiusura vale come valutazione del suo giorno; una valutazione inserita a mano lo stesso
   giorno vince sempre (`investments/service/market.ts`).
