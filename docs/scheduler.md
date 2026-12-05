@@ -138,7 +138,7 @@ fisso. Il tick `hourly` si sposta da `:07` a `:30` e tiene solo i job che non se
 | `funds-deposits` | dopo la sync | legge solo i movimenti |
 | `interests-accrual` | `hourly`, solo se una regola è dovuta (`hasWork`) | ogni regola matura alla sua ora sul saldo chiuso di ieri, con una sync Wallet propria |
 | `documents-sweep` | `hourly` | riprende i documenti bloccati, con il lettore del loro tipo; non dipende dai movimenti |
-| `instrument-prices` | `minute`, agli orari delle sue regole (`hasWork`, ora dell'istanza); default 11:30 e 23:30 | alle 23:30 le sedute UE e USA sono chiuse e la chiusura del giorno entra lo stesso giorno; alle 11:30 riprova prima di `investment-plans` (12:00). Una seduta aperta entra con il suo ultimo prezzo, che la corsa dopo la chiusura sostituisce con la chiusura. Orari impostabili da Admin › Server (sotto) |
+| `instrument-prices` | `minute`, agli orari delle sue regole (`hasWork`, ora dell'istanza); default 11:30 e 23:30 | alle 23:30 le sedute UE e USA sono chiuse e la chiusura del giorno entra lo stesso giorno; alle 11:30 riprova prima di `investment-plans` (12:00). Una seduta aperta entra con il suo ultimo prezzo, che la corsa dopo la chiusura sostituisce con la chiusura; un giorno la cui barra Yahoo non ha ancora la chiusura (o non c'è) prende l'ultimo scambio noto. Orari impostabili da Admin › Server (sotto) |
 
 `runAfterSync` (`src/platform/jobs/after-sync.ts`) parte una volta alla fine di ogni dispatch di
 `integrations-sync`, dopo "Sync now" e dopo la sync di `interests-accrual`. Un job è **indietro**

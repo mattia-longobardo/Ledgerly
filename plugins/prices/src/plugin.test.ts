@@ -16,7 +16,7 @@ const at = (day: string, hour = 8) => Date.parse(`${day}T0${hour}:00:00Z`) / 100
 
 function chart(
   closes: Record<string, number | null>,
-  extra: { currency?: string; regular?: [string, string] } = {},
+  extra: { currency?: string; regular?: [string, string]; live?: [string, number] } = {},
 ) {
   const days = Object.keys(closes);
   return {
@@ -26,6 +26,11 @@ function chart(
           meta: {
             currency: extra.currency ?? "EUR",
             gmtoffset: OFFSET,
+            // Yahoo's last trade: an instant and its price.
+            ...(extra.live && {
+              regularMarketTime: Date.parse(extra.live[0]) / 1000,
+              regularMarketPrice: extra.live[1],
+            }),
             // Yahoo's session of the day: still open until `end`.
             ...(extra.regular && {
               currentTradingPeriod: {
@@ -121,6 +126,36 @@ describe("the daily closes", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("take the last trade for a day whose bar has no close yet, never over a close", async () => {
+    const live = (closes: Record<string, number | null>, at: [string, number]) =>
+      source({ "AAA.DE": { status: 200, body: chart(closes, { live: at }) } }).fetchFn;
+    const of = (fetchFn: ReturnType<typeof live>) => dailyCloses("AAA.DE", RANGE, { fetchFn });
+    // The day's bar with an empty close, or no bar at all: the last trade enters as the day's price.
+    expect(await of(live({ "2026-11-19": 10, "2026-11-20": null }, ["2026-11-20T15:35:00Z", 10.8]))).toEqual([
+      { on: "2026-11-19", close: "10", currency: "EUR" },
+      { on: "2026-11-20", close: "10.8", currency: "EUR" },
+    ]);
+    expect(await of(live({ "2026-11-19": 10 }, ["2026-11-20T15:35:00Z", 10.8]))).toContainEqual({
+      on: "2026-11-20",
+      close: "10.8",
+      currency: "EUR",
+    });
+    // A close of the day wins; a stale last trade, or one outside the range, adds nothing.
+    expect(await of(live({ "2026-11-20": 11 }, ["2026-11-20T15:35:00Z", 10.8]))).toEqual([
+      { on: "2026-11-20", close: "11", currency: "EUR" },
+    ]);
+    expect(await of(live({ "2026-11-19": 10 }, ["2026-11-18T15:35:00Z", 9]))).toEqual([
+      { on: "2026-11-19", close: "10", currency: "EUR" },
+    ]);
+    expect(await of(live({ "2026-11-19": 10 }, ["2026-11-23T15:35:00Z", 12]))).toEqual([
+      { on: "2026-11-19", close: "10", currency: "EUR" },
+    ]);
+    // A market with no bar of the range yet still gets the day's price.
+    expect(await of(live({}, ["2026-11-20T15:35:00Z", 10.8]))).toEqual([
+      { on: "2026-11-20", close: "10.8", currency: "EUR" },
+    ]);
   });
 
   it("turn pence into pounds", async () => {
