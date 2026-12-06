@@ -201,10 +201,11 @@ export function SubscriptionsTable({
       header: t("columns.billing"),
       sort: sortOn("billing"),
       width: "w-[92px]",
+      // The cell is fixed-width and nowrap: a long «Every 24 months» wraps inside it, never over «Due».
       cell: (row) => (
         <span
           className={cn(
-            "rounded-sm px-1.5 py-0.5 text-xs font-medium",
+            "inline-block max-w-full rounded-sm px-1.5 py-0.5 align-middle text-xs font-medium whitespace-normal",
             row.cycle === "monthly" ? "bg-soft text-accent" : "bg-hover text-muted",
           )}
         >
