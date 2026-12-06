@@ -15,14 +15,14 @@
     {
       "id": "trek",
       "image": "ledgerly-plugin-trek",
-      "digest": "sha256:77c7be42ecbdd297c3446b554e7a73ac1f1db44897f4235f20b07049d06d27d3",
+      "digest": "sha256:e0980c1a9c3eab94affe9a6a8ef280b842f7daf6ea0186912691e7678557965f",
       "egress": [],
       "dynamicHost": { "credential": "baseUrl" }
     },
     {
       "id": "wallet",
       "image": "ledgerly-plugin-wallet",
-      "digest": "sha256:6a1ac7e68461ba20ae5a19c63812063f589fd165b093e1e81260b469558bb5b2",
+      "digest": "sha256:290486c2f52330974f76d875e0d6975d619aec6ff582cb38be99e56530df1a99",
       "egress": ["rest.budgetbakers.com"]
     }
   ]

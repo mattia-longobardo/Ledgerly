@@ -1,6 +1,6 @@
 {
   "name": "@ledgerly/api",
-  "version": "0.98.3",
+  "version": "0.98.4",
   "private": true,
   "type": "module",
   "exports": {
