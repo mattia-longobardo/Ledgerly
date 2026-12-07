@@ -26,9 +26,9 @@ const MAX_CHECKED_PERIODS = 24;
 /** Half the span of a weekly charge's window, in days: a week split around its date. */
 const WEEKLY_REACH = 3;
 
-/** The units of «every N weeks or months» (R5a, ST-15) and the largest N of each (D4). */
+/** The units of «every N weeks or months» (R5a, ST-15) and the largest N of each (D4; 120 months, ten years, since 0090). */
 export const EVERY_UNITS = ["week", "month"] as const;
-export const MAX_EVERY: Record<(typeof EVERY_UNITS)[number], number> = { week: 12, month: 24 };
+export const MAX_EVERY: Record<(typeof EVERY_UNITS)[number], number> = { week: 12, month: 120 };
 
 /** «Every N weeks or months»: what a cycle of the list is, and what it may also be since R5a. */
 export interface Every {

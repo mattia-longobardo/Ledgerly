@@ -12,9 +12,9 @@ export const CHARGE_STATES = ["paid", "amount_differs", "due", "not_found"] as c
 /** The longest name and match text the form takes. */
 export const MAX_NAME = 80;
 export const MAX_MATCH = 80;
-/** «Every N weeks or months» (R5a, D4): 1 to 12 weeks, 1 to 24 months. */
+/** «Every N weeks or months» (R5a, D4): 1 to 12 weeks, 1 to 120 months (ten years). */
 export const EVERY_UNITS = ["week", "month"] as const;
-export const MAX_EVERY = { week: 12, month: 24 } as const;
+export const MAX_EVERY = { week: 12, month: 120 } as const;
 export const every = z
   .object({ unit: z.enum(EVERY_UNITS), count: z.number().int().min(1) })
   .refine((value) => value.count <= MAX_EVERY[value.unit], "Too many weeks or months");

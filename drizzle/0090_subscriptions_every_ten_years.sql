@@ -1,0 +1,2 @@
+ALTER TABLE "subscriptions" DROP CONSTRAINT "subscriptions_every_ck";--> statement-breakpoint
+ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_every_ck" CHECK (("subscriptions"."every_unit" is null and "subscriptions"."every_count" is null) or ("subscriptions"."every_unit" = 'week' and "subscriptions"."every_count" between 1 and 12) or ("subscriptions"."every_unit" = 'month' and "subscriptions"."every_count" between 1 and 120));

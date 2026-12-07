@@ -3418,7 +3418,7 @@
       "save": "Salva",
       "everyCount": "Ogni",
       "everyUnit": "Unità",
-      "everyHint": "Da 1 a 12 settimane, o da 1 a 24 mesi.",
+      "everyHint": "Da 1 a 12 settimane, o da 1 a 120 mesi (10 anni).",
       "units": {
         "week": "settimane",
         "month": "mesi"
@@ -3446,7 +3446,7 @@
       "invalid_category": "Scegli una delle tue categorie di spesa.",
       "failed": "Salvataggio non riuscito. Riprova.",
       "not_cancelled": "Non è annullato: prima annullalo, poi si può eliminare.",
-      "every": "Scegli da 1 a 12 settimane, o da 1 a 24 mesi."
+      "every": "Scegli da 1 a 12 settimane, o da 1 a 120 mesi (10 anni)."
     },
     "empty": {
       "title": "Nessun abbonamento",
