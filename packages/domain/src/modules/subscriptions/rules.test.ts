@@ -495,6 +495,28 @@ describe("every N weeks or months (R5a, ST-15, D4)", () => {
     ]);
   });
 
+  it("costs, falls due and comes next every N years too (up to 120 months)", () => {
+    const threeYears = { unit: "month", count: 36 } as const;
+    // 360,00 every three years: 10,00 a month, 120,00 a year.
+    expect(monthlyEquivalent(36000n, threeYears)).toBe(1000n);
+    expect(yearlyEquivalent(36000n, threeYears)).toBe(12000n);
+    expect(monthlyEquivalent(1000n, { unit: "month", count: 120 })).toBe(8n);
+    expect(nearestCycle(threeYears)).toBe("yearly");
+    expect(addCycles("2024-02-29", threeYears, 1)).toBe("2027-02-28");
+    expect(dueDates("2024-02-29", threeYears, "2024-01-01", "2033-12-31")).toEqual([
+      "2024-02-29",
+      "2027-02-28",
+      "2030-02-28",
+      "2033-02-28",
+    ]);
+    expect(dueDates("2020-12-15", { unit: "month", count: 120 }, "2026-01-01", "2041-01-01")).toEqual([
+      "2030-12-15",
+      "2040-12-15",
+    ]);
+    expect(nextCharge("2025-12-05", threeYears, "2026-12-07", new Set())).toBe("2028-12-05");
+    expect(nextCharge("2025-12-05", threeYears, "2025-12-01", new Set(["2025-12-05"]))).toBe("2028-12-05");
+  });
+
   it("says when it falls due in the unit that fits it", () => {
     expect(dueMoment({ unit: "week", count: 2 }, "2026-11-23").kind).toBe("weekday");
     expect(dueMoment({ unit: "month", count: 2 }, "2026-11-23")).toEqual({ kind: "day", day: 23 });
@@ -517,17 +539,19 @@ describe("every N weeks or months (R5a, ST-15, D4)", () => {
     expect(frequencyOf(columns)).toEqual({ unit: "month", count: 2 });
   });
 
-  it("refuses more than 12 weeks or 24 months, and takes a missing vote", () => {
+  it("refuses more than 12 weeks or 120 months, and takes a missing vote", () => {
     const base = { name: "Gym", priceCents: 1000n, cycle: "monthly", nextChargeOn: "2026-11-01" } as const;
     expect(subscriptionInputSchema.safeParse({ ...base, every: { unit: "week", count: 13 } }).success).toBe(
       false,
     );
-    expect(subscriptionInputSchema.safeParse({ ...base, every: { unit: "month", count: 25 } }).success).toBe(
+    expect(subscriptionInputSchema.safeParse({ ...base, every: { unit: "month", count: 121 } }).success).toBe(
       false,
     );
-    expect(subscriptionInputSchema.safeParse({ ...base, every: { unit: "month", count: 24 } }).success).toBe(
-      true,
-    );
+    for (const count of [24, 36, 120]) {
+      expect(subscriptionInputSchema.safeParse({ ...base, every: { unit: "month", count } }).success).toBe(
+        true,
+      );
+    }
     expect(subscriptionInputSchema.parse({ ...base, utility: null }).utility).toBeNull();
     expect(subscriptionInputSchema.parse(base).utility).toBe(5);
   });

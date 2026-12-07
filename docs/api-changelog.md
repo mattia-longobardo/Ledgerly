@@ -4,6 +4,11 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · Subscriptions every up to 120 months (additive)
+
+- `POST` and `PUT /subscriptions`: `every` with `unit` `month` takes a `count` from 1 to 120 (ten
+  years), no longer 1 to 24. Weeks stay 1 to 12. `GET /subscriptions` can return such an `every`.
+
 ## Unreleased · Archive and delete a purchase plan (additive)
 
 - Added `archived` to each plan of `GET /investments/{accountId}/plans` (`list_investment_plans`) and

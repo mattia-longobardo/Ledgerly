@@ -24,7 +24,7 @@ export interface EveryDraft {
 type EveryUnit = "week" | "month";
 const EVERY_UNITS: readonly EveryUnit[] = ["week", "month"];
 /** The largest N of each unit (D4); the contract's `MAX_EVERY`, which its entry does not export. */
-const MAX_EVERY: Record<EveryUnit, number> = { week: 12, month: 24 };
+const MAX_EVERY: Record<EveryUnit, number> = { week: 12, month: 120 };
 const CUSTOM = "custom";
 const FREQUENCIES: readonly (Cycle | typeof CUSTOM)[] = [...CYCLES, CUSTOM];
 

@@ -3418,7 +3418,7 @@
       "save": "Save",
       "everyCount": "Every",
       "everyUnit": "Unit",
-      "everyHint": "1 to 12 weeks, or 1 to 24 months.",
+      "everyHint": "1 to 12 weeks, or 1 to 120 months (10 years).",
       "units": {
         "week": "weeks",
         "month": "months"
@@ -3446,7 +3446,7 @@
       "invalid_category": "Pick one of your spending categories.",
       "failed": "Couldn't save. Try again.",
       "not_cancelled": "It is not cancelled: cancel it first, then it can be deleted.",
-      "every": "Choose 1 to 12 weeks, or 1 to 24 months."
+      "every": "Choose 1 to 12 weeks, or 1 to 120 months (10 years)."
     },
     "empty": {
       "title": "No subscriptions",
