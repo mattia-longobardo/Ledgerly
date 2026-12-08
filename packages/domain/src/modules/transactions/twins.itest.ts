@@ -155,6 +155,21 @@ describe("a giroconto from a synced account to a manual one", () => {
     expect(await balance(ctx, savings)).toBe(50_000n);
   });
 
+  it("gives the written leg the time of day of its leg, and follows it", async () => {
+    const ctx = await newContext();
+    const bank = await syncedAccount(ctx, "Bank");
+    const savings = await manualAccount(ctx, "Savings");
+    await read(ctx, bank, [{ ...bankMovement("b1", -50_000n), timeKnown: true }]);
+    const leg = await only(ctx, bank);
+    await chooseTransferSide(ctx, leg.id, { kind: "account", accountId: savings });
+
+    expect(await only(ctx, savings)).toMatchObject({ occurredAt: leg.occurredAt, timeKnown: true });
+
+    // The bank stops giving the time: the written leg shows the day alone too.
+    await read(ctx, bank, [{ ...bankMovement("b1", -50_000n), timeKnown: false }]);
+    expect((await only(ctx, savings)).timeKnown).toBe(false);
+  });
+
   it("pairs the leg already on the manual account instead of writing one", async () => {
     const ctx = await newContext();
     const bank = await syncedAccount(ctx, "Bank");

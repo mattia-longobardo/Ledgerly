@@ -106,7 +106,7 @@ function pageOf(
     .from(transactions)
     .leftJoin(categories, and(eq(categories.id, transactions.categoryId), userScoped(ctx).owns(categories)))
     .where(conditions(ctx, filters))
-    .orderBy(...ordering(filters, ordered))
+    .orderBy(...ordering(filters, ordered, ctx.timeZone))
     .limit(boundedLimit(filters.limit))
     .offset(Math.max(0, Math.trunc(filters.offset ?? 0)));
 }

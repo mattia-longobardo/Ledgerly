@@ -1,7 +1,8 @@
 // modules/transactions/service/twins.ts — the other leg of a giroconto with a manual account
 // (PERS-733). An account no source reads never brings its leg, so the server writes it there: the
-// opposite amount, in the account's currency, at the same moment, paired at once. The written leg
-// follows the leg it was written for — its amount, day, payee and note, and goes when that leg goes or stops
+// opposite amount, in the account's currency, at the same moment (and its time of day, when known),
+// paired at once. The written leg follows the leg it was written for — its amount, day, time of
+// day, payee and note, and goes when that leg goes or stops
 // being a giroconto with that account — until the person changes it by hand: then it is theirs.
 // A leg the source stops returning keeps its twin: the mark is undone when the source sends it
 // again, and the deletion for good takes the twin with it (`twin_of` cascades).
@@ -21,6 +22,7 @@ type WhoWhere = Pick<Ctx, "userId" | "timeZone">;
 const LEG = {
   id: transactions.id,
   occurredAt: transactions.occurredAt,
+  timeKnown: transactions.timeKnown,
   amountCents: transactions.amountCents,
   currency: transactions.currency,
   payee: transactions.payee,
@@ -119,6 +121,7 @@ export async function writeTwin(ctx: WhoWhere, id: string): Promise<void> {
           userScoped(ctx).stamp({
             accountId: account.id,
             occurredAt: leg.occurredAt,
+            timeKnown: leg.timeKnown,
             amountCents,
             currency: account.currency,
             payee: leg.payee,
@@ -170,11 +173,18 @@ const follows = (leg: Leg, twin: { id: string; accountId: string; transferGroupI
     leg.transferGroupId === twin.id ||
     (leg.transferGroupId !== null && leg.transferGroupId === twin.transferGroupId));
 
-type Followed = { amountCents: Cents; occurredAt: Date; payee: string | null; note: string | null };
+type Followed = {
+  amountCents: Cents;
+  occurredAt: Date;
+  timeKnown: boolean;
+  payee: string | null;
+  note: string | null;
+};
 
 const differs = (twin: Followed, follow: Followed) =>
   follow.amountCents !== twin.amountCents ||
   follow.occurredAt.getTime() !== twin.occurredAt.getTime() ||
+  follow.timeKnown !== twin.timeKnown ||
   follow.payee !== twin.payee ||
   follow.note !== twin.note;
 
@@ -191,6 +201,7 @@ export async function refreshTwins(ctx: WhoWhere, ids?: readonly string[]): Prom
       id: transactions.id,
       accountId: transactions.accountId,
       occurredAt: transactions.occurredAt,
+      timeKnown: transactions.timeKnown,
       amountCents: transactions.amountCents,
       currency: transactions.currency,
       payee: transactions.payee,
@@ -228,7 +239,8 @@ export async function refreshTwins(ctx: WhoWhere, ids?: readonly string[]): Prom
     // Without the rate of the new day the twin keeps the amount it has.
     const amountCents = (await oppositeIn(ctx, leg, twin.currency)) ?? twin.amountCents;
     const repair = leg.transferGroupId !== twin.id || twin.transferGroupId !== twin.id;
-    const follow = { amountCents, occurredAt: leg.occurredAt, payee: leg.payee, note: leg.note };
+    const { occurredAt, timeKnown, payee, note } = leg;
+    const follow = { amountCents, occurredAt, timeKnown, payee, note };
     if (!repair && !differs(twin, follow)) continue;
     await getDb().transaction(async (trx) => {
       const [kept] = await trx

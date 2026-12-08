@@ -982,6 +982,35 @@ describe("ordering", () => {
     );
   });
 
+  it("orders a day by its times, the movements without one after them in the id's order", async () => {
+    const at = (externalId: string, occurredAt: string, timeKnown: boolean) =>
+      movement({ externalId, payee: externalId, occurredAt: new Date(occurredAt), timeKnown, labels: [] });
+    await upsertFromProvider(
+      ctx,
+      accountId,
+      [
+        // 5 April, Rome: 08:00 and 18:00 with a time; two without, stored at noon.
+        at("morning", "2026-04-05T06:00:00Z", true),
+        at("untimed-1", "2026-04-05T10:00:00Z", false),
+        at("evening", "2026-04-05T16:00:00Z", true),
+        at("untimed-2", "2026-04-05T10:00:00Z", false),
+        // 6 April, no time: a later day comes first whatever the hour.
+        at("next-day", "2026-04-06T10:00:00Z", false),
+      ],
+      { provider: WALLET_PROVIDER },
+    );
+    const april = { from: "2026-04-01", to: "2026-04-30" };
+    const payees = async (direction?: "asc" | "desc") =>
+      (await listTransactions(ctx, { ...april, direction })).map((row) => row.payee);
+    const ids = (await listTransactions(ctx, april))
+      .filter((row) => row.payee?.startsWith("untimed"))
+      .map((row) => row.id);
+    const untimed = ids[0]! < ids[1]! ? ["untimed-1", "untimed-2"] : ["untimed-2", "untimed-1"];
+
+    expect(await payees()).toEqual(["next-day", "evening", "morning", ...untimed]);
+    expect(await payees("asc")).toEqual([...untimed, "morning", "evening", "next-day"]);
+  });
+
   it("orders by the account's name, not its id, in both directions", async () => {
     expect((await listTransactions(ctx, { sort: "account" })).map((row) => row.accountName)).toEqual([
       "Alpha Bank",
