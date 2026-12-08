@@ -52,7 +52,8 @@
       "updated_at": "<now>",
       "retyped_locally": false,
       "iban": null,
-      "iban_from_source": false
+      "iban_from_source": false,
+      "bank_text": null
     },
     {
       "id": "accounts#1",
@@ -85,7 +86,8 @@
       "updated_at": "<now>",
       "retyped_locally": false,
       "iban": null,
-      "iban_from_source": false
+      "iban_from_source": false,
+      "bank_text": null
     },
     {
       "id": "accounts#2",
@@ -118,7 +120,8 @@
       "updated_at": "<now>",
       "retyped_locally": false,
       "iban": "IT60X0542811101000000123456",
-      "iban_from_source": true
+      "iban_from_source": true,
+      "bank_text": null
     },
     {
       "id": "accounts#3",
@@ -151,7 +154,8 @@
       "updated_at": "<now>",
       "retyped_locally": false,
       "iban": null,
-      "iban_from_source": false
+      "iban_from_source": false,
+      "bank_text": null
     },
     {
       "id": "accounts#4",
@@ -184,7 +188,8 @@
       "updated_at": "<now>",
       "retyped_locally": false,
       "iban": null,
-      "iban_from_source": false
+      "iban_from_source": false,
+      "bank_text": null
     },
     {
       "id": "accounts#5",
@@ -217,7 +222,8 @@
       "updated_at": "<now>",
       "retyped_locally": false,
       "iban": null,
-      "iban_from_source": false
+      "iban_from_source": false,
+      "bank_text": null
     },
     {
       "id": "accounts#6",
@@ -250,7 +256,8 @@
       "updated_at": "<now>",
       "retyped_locally": false,
       "iban": null,
-      "iban_from_source": false
+      "iban_from_source": false,
+      "bank_text": null
     },
     {
       "id": "accounts#7",
@@ -283,7 +290,8 @@
       "updated_at": "<now>",
       "retyped_locally": false,
       "iban": null,
-      "iban_from_source": false
+      "iban_from_source": false,
+      "bank_text": null
     },
     {
       "id": "accounts#8",
@@ -316,7 +324,8 @@
       "updated_at": "<now>",
       "retyped_locally": false,
       "iban": null,
-      "iban_from_source": false
+      "iban_from_source": false,
+      "bank_text": null
     },
     {
       "id": "accounts#9",
@@ -349,7 +358,8 @@
       "updated_at": "<now>",
       "retyped_locally": false,
       "iban": null,
-      "iban_from_source": false
+      "iban_from_source": false,
+      "bank_text": null
     }
   ],
   "balance_entries": [
@@ -640,7 +650,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#1",
@@ -680,7 +691,8 @@
       "time_known": true,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#2",
@@ -720,7 +732,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#3",
@@ -760,7 +773,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#4",
@@ -800,7 +814,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#5",
@@ -840,7 +855,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#6",
@@ -880,7 +896,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#7",
@@ -920,7 +937,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#8",
@@ -960,7 +978,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#9",
@@ -1000,7 +1019,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#10",
@@ -1040,7 +1060,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#11",
@@ -1080,7 +1101,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     },
     {
       "id": "transactions#12",
@@ -1120,7 +1142,8 @@
       "time_known": false,
       "transfer_outside": false,
       "transfer_account_id": null,
-      "twin_of": null
+      "twin_of": null,
+      "counterparty_iban": null
     }
   ],
   "labels": [

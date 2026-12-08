@@ -2225,6 +2225,7 @@
    "Directa": {
     "account": {
      "archivedAt": null,
+     "bankText": null,
      "color": null,
      "countsAsLiquid": false,
      "groupId": null,
