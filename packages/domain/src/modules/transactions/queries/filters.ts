@@ -450,36 +450,23 @@ function accountNameExpression(accounts: readonly Account[]): SQL | null {
   return sql`(case ${transactions.accountId} ${sql.join(branches, sql` `)} else null end)`;
 }
 
-/**
- * The date order: the person's day, then the movements with a time of day by that time, then the
- * ones without — stored at noon (`time_known` false), they would sit between the timed ones of their
- * day — by id. `ascending` mirrors the whole order.
- */
-function dateOrder(timeZone: string, ascending: boolean): SQL[] {
-  const order = ascending ? asc : desc;
-  return [
-    order(dayExpression(timeZone)),
-    order(transactions.timeKnown),
-    order(transactions.occurredAt),
-    asc(transactions.id),
-  ];
-}
-
-/** The sort the header asked for, always closed by the date order so two equal keys keep one order. */
-export function ordering(filters: TransactionFilters, accounts: readonly Account[], timeZone: string): SQL[] {
+/** The sort the header asked for, always closed by the id so two equal keys keep one order. */
+export function ordering(filters: TransactionFilters, accounts: readonly Account[]): SQL[] {
   const sort = filters.sort ?? "date";
   const direction = filters.direction ?? DEFAULT_DIRECTION[sort];
   const by = direction === "asc" ? asc : desc;
-  const settle = dateOrder(timeZone, false);
+  const settle = [desc(transactions.occurredAt), asc(transactions.id)];
   if (sort === "amount") return [by(transactions.amountCents), ...settle];
   if (sort === "payee") return [nullsLast(transactions.payee, direction), ...settle];
   if (sort === "category") return [nullsLast(categories.name, direction), ...settle];
   if (sort === "account") {
     const name = accountNameExpression(accounts);
     // No accounts means no rows to order by one, so the plain date order is the whole answer.
-    return name === null ? settle : [nullsLast(name, direction), ...settle];
+    return name === null
+      ? [desc(transactions.occurredAt), asc(transactions.id)]
+      : [nullsLast(name, direction), ...settle];
   }
-  return dateOrder(timeZone, direction === "asc");
+  return [by(transactions.occurredAt), asc(transactions.id)];
 }
 
 export function cents(value: string | null): Cents {

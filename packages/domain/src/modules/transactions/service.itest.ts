@@ -982,7 +982,7 @@ describe("ordering", () => {
     );
   });
 
-  it("orders a day by its times, the movements without one after them in the id's order", async () => {
+  it("orders a day by its times, the movements without one at their stored instant in the id's order", async () => {
     const at = (externalId: string, occurredAt: string, timeKnown: boolean) =>
       movement({ externalId, payee: externalId, occurredAt: new Date(occurredAt), timeKnown, labels: [] });
     await upsertFromProvider(
@@ -1007,8 +1007,9 @@ describe("ordering", () => {
       .map((row) => row.id);
     const untimed = ids[0]! < ids[1]! ? ["untimed-1", "untimed-2"] : ["untimed-2", "untimed-1"];
 
-    expect(await payees()).toEqual(["next-day", "evening", "morning", ...untimed]);
-    expect(await payees("asc")).toEqual([...untimed, "morning", "evening", "next-day"]);
+    // The movements without a time sit at noon, where they are stored; the id settles a tie.
+    expect(await payees()).toEqual(["next-day", "evening", ...untimed, "morning"]);
+    expect(await payees("asc")).toEqual(["morning", ...untimed, "evening", "next-day"]);
   });
 
   it("orders by the account's name, not its id, in both directions", async () => {
