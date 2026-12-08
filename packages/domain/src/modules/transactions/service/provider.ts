@@ -12,6 +12,7 @@ import {
   type TransferLeg,
   type WindowRow,
   pairTransfers,
+  keepStoredTime,
   planProviderMerge,
   planUpstreamRemovals,
   toNewTransaction,
@@ -152,7 +153,7 @@ export async function upsertFromProvider(
     if (current.sourceCategoryId !== sourceCategoryId) {
       sourceCategories.push({ id: current.id, sourceCategoryId });
     }
-    const plan = planProviderMerge(current, movement, resolution);
+    const plan = planProviderMerge(current, keepStoredTime(current, movement, ctx.timeZone), resolution);
     // A movement the provider is sending again is not gone, whatever a window said before.
     const back = current.removedUpstreamAt !== null;
     if (!plan.changed && !back) {

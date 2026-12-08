@@ -13,6 +13,7 @@ import {
   type IncomingTransaction,
   isHidden,
   isLocallyEdited,
+  keepStoredTime,
   markCategoryEdited,
   markLocallyEdited,
   pairTransfers,
@@ -286,6 +287,32 @@ describe("planProviderMerge", () => {
       occurredAt: new Date("2026-03-06T10:00:00Z"),
     });
     expect(plan.changed).toBe(true);
+  });
+
+  it("keeps the stored time when the incoming one is the sync's (PERS-907)", () => {
+    const sync = incoming({
+      occurredAt: new Date("2026-03-05T17:45:00Z"),
+      timeKnown: true,
+      timeFromSync: true,
+    });
+    // A row with its time: nothing changes on the same day, and the time moves with a new day.
+    const timed = stored({ occurredAt: new Date("2026-03-05T08:00:00Z"), timeKnown: true });
+    expect(planProviderMerge(timed, keepStoredTime(timed, sync, "Europe/Rome"), resolution()).changed).toBe(
+      false,
+    );
+    const moved = { ...sync, occurredAt: new Date("2026-03-06T17:45:00Z") };
+    expect(keepStoredTime(timed, moved, "Europe/Rome")).toMatchObject({
+      occurredAt: new Date("2026-03-06T08:00:00Z"),
+      timeKnown: true,
+    });
+    // A row without a time stays without one: only a new movement takes the sync's.
+    const untimed = stored({ timeKnown: false });
+    expect(
+      planProviderMerge(untimed, keepStoredTime(untimed, sync, "Europe/Rome"), resolution()).changed,
+    ).toBe(false);
+    // The source's own time is taken as before.
+    const own = incoming({ occurredAt: new Date("2026-03-05T13:32:00Z"), timeKnown: true });
+    expect(keepStoredTime(timed, own, "Europe/Rome")).toBe(own);
   });
 
   it("follows the provider on whether the time is known, with the instant it describes", () => {
