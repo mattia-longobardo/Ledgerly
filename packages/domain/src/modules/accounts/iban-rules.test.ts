@@ -20,10 +20,10 @@ const holder = (id: string, iban: string | null, state: IbanHolder["state"] = "a
 });
 
 describe("hasIbanField (H47)", () => {
-  it("is true for the accounts with movements and false for investments, pensions and crypto", () => {
-    for (const type of ["checking", "savings", "cash", "credit", "other"] as const)
+  it("is true for the accounts with movements and investments, false for pensions and crypto", () => {
+    for (const type of ["checking", "savings", "cash", "credit", "other", "investment"] as const)
       expect(hasIbanField(type)).toBe(true);
-    for (const type of ["investment", "pension", "crypto"] as const) expect(hasIbanField(type)).toBe(false);
+    for (const type of ["pension", "crypto"] as const) expect(hasIbanField(type)).toBe(false);
   });
 });
 
@@ -136,7 +136,7 @@ describe("reconcileProviderAccounts with an IBAN (case 5 of §2.4.2)", () => {
       provider: "source",
       providerAccountId: "r",
       name: "Remote",
-      type: "investment",
+      type: "pension",
       retypedLocally: true,
     });
     expect(reconcileProviderAccounts([fund], [remote({ iban: IBAN })], "source")).toEqual([]);

@@ -148,9 +148,11 @@ describe("by hand (§2.4.1, case 4)", () => {
     });
   });
 
-  it("gives no IBAN to an investment, a pension or a crypto account (H47)", async () => {
-    const fund = await createAccount(ctx, { ...ACCOUNT, type: "investment", iban: IBAN });
+  it("gives no IBAN to a pension or a crypto account (H47), and one to an investment account", async () => {
+    const fund = await createAccount(ctx, { ...ACCOUNT, type: "pension", iban: IBAN });
     expect(fund.iban).toBeNull();
+    const broker = await createAccount(ctx, { ...ACCOUNT, name: "Broker", type: "investment", iban: OTHER });
+    expect(broker.iban).toBe(OTHER);
   });
 });
 
@@ -231,7 +233,7 @@ describe("an automatic reading of a source (case 5)", () => {
 
   it("keeps the IBANs a bank gives at its readings, and only those that are an IBAN", async () => {
     const mine = await createAccount(ctx, ACCOUNT);
-    const fund = await createAccount(ctx, { ...ACCOUNT, name: "Fund", type: "investment" });
+    const fund = await createAccount(ctx, { ...ACCOUNT, name: "Fund", type: "pension" });
     expect(
       await saveSourceIbans(ctx, [
         { accountId: mine.id, iban: IBAN },

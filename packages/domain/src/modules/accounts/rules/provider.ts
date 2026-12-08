@@ -136,9 +136,12 @@ export type AccountMode = "manual" | "two_way" | "read_only";
 /** The types whose value is a portfolio's, not a list of movements: they have no mode. */
 const TYPES_WITHOUT_MODE: readonly AccountType[] = ["investment", "pension", "crypto"];
 
-/** Whether an account of this type has the IBAN field: the accounts with a mode (H47). */
+/**
+ * Whether an account of this type has the IBAN field: the accounts with a mode (H47) and, since
+ * PERS-903, an investment account too — a broker's cash account has an IBAN the giroconti go by.
+ */
 export function hasIbanField(type: AccountType): boolean {
-  return !TYPES_WITHOUT_MODE.includes(type);
+  return type === "investment" || !TYPES_WITHOUT_MODE.includes(type);
 }
 
 /** One of the person's accounts as the rule "one IBAN, one account" reads it. */

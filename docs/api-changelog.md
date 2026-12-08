@@ -4,6 +4,12 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · An investment account takes an IBAN
+
+- `POST /accounts` and `PATCH /accounts/{id}`: an account of type `investment` keeps the `iban` it is
+  given (H47 updated on 2026-12-08); `pension` and `crypto` still drop it. `hasIban` of an investment
+  account can now be `true`.
+
 ## Unreleased · The other party's IBAN, and an account's bank text (additive)
 
 - Added `GET /transactions/{id}/counterparty-iban`: the IBAN of a movement's other party, grouped by
