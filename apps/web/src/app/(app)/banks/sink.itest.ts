@@ -564,8 +564,8 @@ describe("the identity of a movement", () => {
       merchantCategoryCode: "5411",
       bankTransactionCode: "PMNT · POSD",
     });
-    // Noon of the booking day in the person's zone.
-    expect(row.occurredAt).toEqual(new Date("2026-11-10T11:00:00Z"));
+    // The booked movement is a new row: the time of day of the reading that brought it (PERS-907).
+    expect(row).toMatchObject({ occurredAt: new Date("2026-11-10T12:00:00Z"), timeKnown: true });
   });
 });
 
