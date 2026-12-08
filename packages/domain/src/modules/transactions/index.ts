@@ -118,6 +118,7 @@ export {
   followProviderCategoryName,
   hideTransactions,
   linkOwnTransfers,
+  counterpartyIbanOf,
   chooseTransferSide,
   pairByHand,
   listTransferProposals,

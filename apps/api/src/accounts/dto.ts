@@ -53,6 +53,7 @@ export function accountDetail(account: Account, fundId: string | null, source: A
     reference: account.reference,
     hasIban: account.iban !== null,
     ibanFromSource: account.ibanFromSource,
+    bankText: account.bankText,
     purpose: account.purpose,
     openedOn: account.openedOn,
     notes: account.notes,

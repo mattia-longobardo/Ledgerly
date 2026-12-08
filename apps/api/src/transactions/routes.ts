@@ -9,6 +9,7 @@ import { searchFunds } from "@ledgerly/domain/funds";
 import { searchPockets } from "@ledgerly/domain/pockets";
 import { searchSubscriptions } from "@ledgerly/domain/subscriptions";
 import {
+  counterpartyIbanOf,
   expensesView,
   listTransactions,
   searchPayees,
@@ -24,6 +25,7 @@ import {
 import { addonOn, type Ctx } from "@ledgerly/domain/platform/context";
 import { parseCents } from "@ledgerly/domain/shared/money";
 import { today } from "@ledgerly/domain/shared/dates";
+import { groupIban } from "@ledgerly/domain/platform/iban";
 import { type ApiEnv, ApiRefusal, type Guard, serve } from "../serve";
 import { refusing, type TransactionCases } from "./cases";
 import {
@@ -170,6 +172,11 @@ function serveOne(app: Hono<ApiEnv>, guard: Guard, cases: TransactionCases): voi
     if (!row) throw new ApiRefusal("not_found");
     const [line] = await linesOf(ctx, [row], cases);
     return line;
+  });
+  // Scope `session` (H45): only the web's own session reaches this handler.
+  serve(app, guard, movements.getTransactionCounterpartyIban, async ({ ctx, params }) => {
+    const iban = await refusing(counterpartyIbanOf(ctx, params.id));
+    return { iban: iban === null ? null : groupIban(iban) };
   });
   serve(app, guard, movements.updateTransaction, async ({ ctx, params, body }) => {
     const note = body.note === undefined ? undefined : body.note.trim() === "" ? null : body.note.trim();

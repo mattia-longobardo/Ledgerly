@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ibansInText } from "../../platform/iban";
 import {
   macrosFor,
   type TypedMovement,
@@ -710,6 +711,13 @@ describe("normalizeIban", () => {
     expect(normalizeIban("IT61X0542811101000000123456")).toBeNull();
     expect(normalizeIban(null)).toBeNull();
   });
+
+  it("finds the checked IBANs of a bank's text, never a word that only looks like one (PERS-903)", () => {
+    expect(ibansInText(`Bonifico da ${IBAN_B} BIC REVOITM2 Accredito IT61X0542811101000000123456`)).toEqual([
+      IBAN_B,
+    ]);
+    expect(ibansInText("Addebito diretto CID IT36ZZZ0000012345678901 MANDATO")).toEqual([]);
+  });
 });
 
 describe("planOwnTransfers", () => {
@@ -730,12 +738,99 @@ describe("planOwnTransfers", () => {
     payee: null,
     note: null,
     rawText: null,
+    counterpartyIban: null,
     bankTransactionCode: null,
     categoryOrigin: null,
     locallyEdited: [],
     ...over,
   });
   const nothing = { groups: [], transfers: [], proposals: [] };
+
+  describe("the IBAN of the other party's account (PERS-903)", () => {
+    it("pairs a movement whose counterparty IBAN is another own account's, with nothing in its text", () => {
+      const rows = [
+        row({ id: "t1", accountId: "rev", type: "expense", counterpartyIban: IBAN_A }),
+        row({ id: "t2", accountId: "ing", type: "income", amountCents: 50_000n }),
+      ];
+      expect(planOwnTransfers(own, rows).groups).toEqual([
+        { id: "t1", transferGroupId: "t1" },
+        { id: "t2", transferGroupId: "t1" },
+      ]);
+    });
+
+    it("names the account and waits when the other leg is not there yet", () => {
+      const rows = [row({ id: "t1", accountId: "rev", type: "expense", counterpartyIban: IBAN_A })];
+      expect(planOwnTransfers(own, rows).transfers).toEqual([{ id: "t1", transferAccountId: "ing" }]);
+    });
+
+    it("never pairs a movement with its own account", () => {
+      const rows = [row({ id: "t1", accountId: "ing", type: "expense", counterpartyIban: IBAN_A })];
+      expect(planOwnTransfers(own, rows)).toEqual(nothing);
+    });
+  });
+
+  describe("the bank text of an account (rule 4, PERS-903)", () => {
+    const savings = [{ accountId: "sav", text: "Instant Access Savings" }];
+    const toSavings = (over: Partial<OwnTransferRow> = {}) =>
+      row({ id: "t1", accountId: "rev", type: "expense", payee: "To Instant Access Savings", ...over });
+
+    it("names the account whose bank text the movement holds", () => {
+      expect(planOwnTransfers({ ibans: [], bankTexts: savings }, [toSavings()])).toEqual({
+        ...nothing,
+        transfers: [{ id: "t1", transferAccountId: "sav" }],
+      });
+    });
+
+    it("leaves a pocket the bank reads to the amount and the day (rule 3 first)", () => {
+      const pocket = row({
+        id: "t2",
+        accountId: "sub",
+        type: "income",
+        amountCents: 50_000n,
+        payee: "From Instant Access Savings",
+      });
+      expect(
+        planOwnTransfers({ ibans: [], bankTexts: savings }, [
+          toSavings({ bankTransactionCode: "TRANSFER" }),
+          pocket,
+        ]),
+      ).toEqual({
+        ...nothing,
+        groups: [
+          { id: "t1", transferGroupId: "t1" },
+          { id: "t2", transferGroupId: "t1" },
+        ],
+      });
+    });
+
+    it("never takes a leg of the account itself, a leg filed by the person, two accounts or part of a word", () => {
+      const plan = (rows: OwnTransferRow[], texts = savings) =>
+        planOwnTransfers({ ibans: [], bankTexts: texts }, rows);
+      expect(plan([toSavings({ accountId: "sav" })])).toEqual(nothing);
+      expect(plan([toSavings({ locallyEdited: ["type"] })])).toEqual(nothing);
+      expect(plan([toSavings({ categoryOrigin: "user" })])).toEqual(nothing);
+      expect(plan([toSavings({ origin: "manual" })])).toEqual(nothing);
+      expect(plan([toSavings()], [...savings, { accountId: "hol", text: "Savings" }])).toEqual(nothing);
+      expect(plan([toSavings({ payee: "To Instant Access Savingsplan" })])).toEqual(nothing);
+    });
+
+    it("leaves a leg in a proposal to the person", () => {
+      const a = row({ id: "t2", accountId: "sub", type: "income", amountCents: 50_000n });
+      const b = row({ id: "t3", accountId: "hol", type: "income", amountCents: 50_000n });
+      const result = planOwnTransfers({ ibans: [], bankTexts: savings }, [
+        toSavings({ bankTransactionCode: "TRANSFER" }),
+        a,
+        b,
+      ]);
+      expect(result.transfers).toEqual([]);
+      expect(result.proposals).toHaveLength(2);
+    });
+
+    it("is idempotent: a leg already named waits for its twin", () => {
+      const named = toSavings({ type: "transfer", transferAccountId: "sav" });
+      expect(planOwnTransfers({ ibans: [], bankTexts: savings }, [named])).toEqual(nothing);
+    });
+  });
 
   it("pairs a transfer naming another own account's IBAN with the opposite transfer there", () => {
     const rows = [

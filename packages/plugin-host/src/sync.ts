@@ -255,6 +255,7 @@ function toMovement(
     raw: {
       text: text === "" ? null : text,
       counterparty: transaction.counterparty,
+      counterpartyIban: transaction.counterpartyIban ?? null,
       merchantCategoryCode: transaction.merchantCategoryCode,
       bankTransactionCode: transaction.bankTransactionCode,
     },

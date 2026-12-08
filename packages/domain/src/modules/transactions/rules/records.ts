@@ -47,6 +47,7 @@ export interface IncomingTransaction {
   raw?: {
     text: string | null;
     counterparty: string | null;
+    counterpartyIban?: string | null;
     merchantCategoryCode: string | null;
     bankTransactionCode: string | null;
   };

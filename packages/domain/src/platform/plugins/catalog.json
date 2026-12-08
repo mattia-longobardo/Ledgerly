@@ -3,26 +3,26 @@
     {
       "id": "enablebanking",
       "image": "ledgerly-plugin-enablebanking",
-      "digest": "sha256:c7704d68f5e3b6a2fd342ba3a4e843a85c3f487b26ebf9fd6d21460f629d166e",
+      "digest": "sha256:8fe79f2281a35a4d61bb87ec6c51a6d0f5b16cb5685c98fa740c7f2e717e294d",
       "egress": ["api.enablebanking.com"]
     },
     {
       "id": "prices",
       "image": "ledgerly-plugin-prices",
-      "digest": "sha256:9f0b7b09c9bd8f634f84e99fefc2519ee0847b2284eacb6b8624e6899294f297",
+      "digest": "sha256:dd5d460bfc830fefb94150930c234436639740ab5e3b27bd4c0467dfd10083d3",
       "egress": ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
     },
     {
       "id": "trek",
       "image": "ledgerly-plugin-trek",
-      "digest": "sha256:92270b2d120c5dbbdbe7af229e92cc4ab76722999ba236f0051686c1f2c70baf",
+      "digest": "sha256:5fe8f35e17cab4a222abe45b6908d7edd73a2d611352cd59df17862d1da6eb4c",
       "egress": [],
       "dynamicHost": { "credential": "baseUrl" }
     },
     {
       "id": "wallet",
       "image": "ledgerly-plugin-wallet",
-      "digest": "sha256:9948753fde9a0fd7126fc5308fc8c9bd3297160cdcd715a2360fa80ca92d44ac",
+      "digest": "sha256:742c76d4a36e036e0a3f4bf1e157ecb48bcd19193904204bda161cd9a4300812",
       "egress": ["rest.budgetbakers.com"]
     }
   ]

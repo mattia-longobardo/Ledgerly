@@ -117,6 +117,7 @@ export const accountSettingsSchema = z.object({
   reference: optionalText(64),
   /** As typed: the service checks it (`normalizeIban`) and answers `iban_invalid`. */
   iban: optionalText(64),
+  bankText: optionalText(80),
   purpose: optionalText(120),
   openedOn: civilDate().nullable().default(null),
   notes: optionalText(2000),

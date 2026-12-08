@@ -2,10 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
+import { movements } from "@ledgerly/api-contract/transactions";
 import { AccountSelect } from "@ledgerly/ui/account-select";
 import { CategoryPicker } from "@ledgerly/ui/category-picker";
 import { cn } from "@ledgerly/ui/cn";
 import { Field } from "@ledgerly/ui/field";
+import { useApi } from "@ledgerly/ui/data";
 import { Checkbox, Input, Textarea } from "@ledgerly/ui/input";
 import { Segmented } from "@ledgerly/ui/segmented";
 import { CHIP, useLikely } from "./category-cell";
@@ -148,7 +150,21 @@ export function BankFields({ row }: { row: RowView }) {
           <dd className="truncate font-medium">{entry.value}</dd>
         </div>
       ))}
+      {!row.manual && <CounterpartyIban id={row.id} />}
     </dl>
+  );
+}
+
+/** The other party's IBAN, when the bank gave one: read only by the web's session (H45). */
+function CounterpartyIban({ id }: { id: string }) {
+  const text = useTranslations("expenses");
+  const iban = useApi(movements.getTransactionCounterpartyIban, { params: { id } }).data?.iban;
+  if (!iban) return null;
+  return (
+    <div className="col-span-2 flex min-w-0 flex-col">
+      <dt className="text-muted">{text("row.counterpartyIban")}</dt>
+      <dd className="font-mono font-medium tabular-nums break-all">{iban}</dd>
+    </div>
   );
 }
 

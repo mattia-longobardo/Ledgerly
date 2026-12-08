@@ -124,6 +124,7 @@ export async function updateAccountSettings(ctx: Ctx, id: string, input: unknown
         color: settings.color,
         reference: settings.reference,
         ...iban,
+        bankText: settings.bankText,
         purpose: settings.purpose,
         openedOn: settings.openedOn,
         notes: settings.notes,

@@ -425,6 +425,12 @@
                     "ibanFromSource": {
                       "type": "boolean"
                     },
+                    "bankText": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "purpose": {
                       "type": [
                         "string",
@@ -565,6 +571,7 @@
                     "reference",
                     "hasIban",
                     "ibanFromSource",
+                    "bankText",
                     "purpose",
                     "openedOn",
                     "notes",
@@ -850,6 +857,12 @@
                     "ibanFromSource": {
                       "type": "boolean"
                     },
+                    "bankText": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "purpose": {
                       "type": [
                         "string",
@@ -990,6 +1003,7 @@
                     "reference",
                     "hasIban",
                     "ibanFromSource",
+                    "bankText",
                     "purpose",
                     "openedOn",
                     "notes",
@@ -1149,6 +1163,17 @@
                       }
                     ]
                   },
+                  "bankText": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "purpose": {
                     "anyOf": [
                       {
@@ -1299,6 +1324,12 @@
                     "ibanFromSource": {
                       "type": "boolean"
                     },
+                    "bankText": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "purpose": {
                       "type": [
                         "string",
@@ -1439,6 +1470,7 @@
                     "reference",
                     "hasIban",
                     "ibanFromSource",
+                    "bankText",
                     "purpose",
                     "openedOn",
                     "notes",
@@ -69261,6 +69293,106 @@
           }
         ],
         "x-scope": "read"
+      }
+    },
+    "/transactions/{id}/counterparty-iban": {
+      "get": {
+        "operationId": "get_transaction_counterparty_iban",
+        "summary": "The IBAN of a movement's other party, grouped by four as its card shows it: the one the bank gave, or one written in the bank's text; null without one. Only the web's own session reads it (H45): a token gets 403.",
+        "tags": [
+          "transactions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "iban": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "iban"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-scope": "session"
       }
     },
     "/transactions/{id}/similar": {

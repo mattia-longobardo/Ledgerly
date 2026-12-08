@@ -155,6 +155,11 @@ const transactionSchema = z.object({
   text: z.array(z.string().max(2000)).max(40),
   /** The other party: the creditor of a debit, the debtor of a credit. */
   counterparty: z.string().max(400).nullable(),
+  /**
+   * The IBAN of the other party's account, when the bank gives it. Optional: a plugin written
+   * before it stays in the contract. A personal datum: never logged (H45).
+   */
+  counterpartyIban: z.string().max(34).nullable().optional(),
   merchantCategoryCode: z.string().max(10).nullable(),
   bankTransactionCode: z.string().max(120).nullable(),
 });

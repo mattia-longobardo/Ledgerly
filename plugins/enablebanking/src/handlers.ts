@@ -220,6 +220,12 @@ function operationOf(
   };
 }
 
+/** An IBAN's shape, compact and upper case; the core checks its digits. */
+function ibanOrNull(value: string | null | undefined): string | null {
+  const iban = (value ?? "").replace(/[\s-]/g, "").toUpperCase();
+  return /^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(iban) ? iban : null;
+}
+
 /** One movement in the contract's shape; `null` for a state the contract does not carry. */
 export function toTransaction(account: string, row: ProviderTransaction): PluginTransaction | null {
   const status = row.status === "BOOK" ? "booked" : row.status === "PDNG" ? "pending" : null;
@@ -241,6 +247,9 @@ export function toTransaction(account: string, row: ProviderTransaction): Plugin
     currency: row.transaction_amount.currency,
     text,
     counterparty: textOrNull(direction === "debit" ? row.creditor?.name : row.debtor?.name, 400),
+    counterpartyIban: ibanOrNull(
+      direction === "debit" ? row.creditor_account?.iban : row.debtor_account?.iban,
+    ),
     merchantCategoryCode: textOrNull(row.merchant_category_code, 10),
     bankTransactionCode: textOrNull(bankCode, 120),
   };

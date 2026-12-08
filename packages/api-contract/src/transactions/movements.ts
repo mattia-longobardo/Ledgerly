@@ -178,6 +178,25 @@ export const getTransaction = defineRoute({
   example: { params: { id: TRANSACTION_ID }, response: TRANSACTION_LINE_EXAMPLE },
 });
 
+/**
+ * The IBAN of a movement's other party, for its card only (H45): scope `session`, which the web's
+ * session has and no token is ever granted. Not an MCP tool, not in any export.
+ */
+export const getTransactionCounterpartyIban = defineRoute({
+  id: "get_transaction_counterparty_iban",
+  method: "GET",
+  path: "/transactions/{id}/counterparty-iban",
+  scope: "session",
+  capability: "transactions",
+  summary:
+    "The IBAN of a movement's other party, grouped by four as its card shows it: the one the bank gave, or one written in the bank's text; null without one. Only the web's own session reads it (H45): a token gets 403.",
+  actions: [],
+  params: byTransaction,
+  response: z.object({ iban: z.string().nullable() }),
+  errors: ["invalid", "not_found"],
+  example: { params: { id: TRANSACTION_ID }, response: { iban: "IT60 X054 2811 1010 0000 0123 456" } },
+});
+
 export const updateTransaction = defineRoute({
   id: "update_transaction",
   method: "PATCH",

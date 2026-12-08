@@ -4,20 +4,13 @@
 // answer to a proposal. The rules are `rules/giroconti.ts`; this file reads and writes.
 import { and, asc, between, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
-import { getAccount, listAccounts } from "../../accounts";
+import { getAccount } from "../../accounts";
 import type { Ctx } from "../../../platform/context";
 import { type CivilDate, civilDateIn } from "../../../shared/dates";
 import { getDb, type Tx } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
 import type { Cents } from "../../../shared/money";
-import {
-  IBAN_DAYS,
-  normalizeIban,
-  type OwnIban,
-  type OwnTransferPlan,
-  planOwnTransfers,
-  proposalKey,
-} from "../rules";
+import { IBAN_DAYS, type OwnTransferPlan, planOwnTransfers, proposalKey } from "../rules";
 import { DAY_MS } from "../rules/vocabulary";
 import { retypeMovements } from "../macro";
 import { transactions, girocontoProposals } from "../schema";
@@ -25,6 +18,7 @@ import { conversionFor } from "./conversion";
 import { TransactionError, parseId, requireTransaction } from "./guards";
 import { NO_CATEGORY, PAIRED_BY_HAND, withMarkers } from "./pairing-marks";
 import { refreshTwins, writeTwin } from "./twins";
+import { ownNames } from "./own-accounts";
 
 export { PAIRED_BY_HAND } from "./pairing-marks";
 
@@ -33,14 +27,6 @@ type Who = Pick<Ctx, "userId">;
 type WhoWhere = Pick<Ctx, "userId" | "timeZone">;
 
 /* Automatic pairing */
-
-/** The person's own IBANs, archived accounts included: a transfer to one is still a giroconto. */
-async function ownIbans(ctx: Who): Promise<OwnIban[]> {
-  return (await listAccounts(ctx, { includeArchived: true })).flatMap((account) => {
-    const iban = normalizeIban(account.iban);
-    return iban === null ? [] : [{ accountId: account.id, iban }];
-  });
-}
 
 /** The movements that count — not hidden, not gone — as the rules of the giroconti read them. */
 function pairingRows(ctx: Who, only?: SQL) {
@@ -59,6 +45,7 @@ function pairingRows(ctx: Who, only?: SQL) {
       payee: transactions.payee,
       note: transactions.note,
       rawText: transactions.rawText,
+      counterpartyIban: transactions.counterpartyIban,
       bankTransactionCode: transactions.bankTransactionCode,
       categoryOrigin: transactions.categoryOrigin,
       locallyEdited: transactions.locallyEdited,
@@ -189,19 +176,25 @@ async function writePlan(
  * With `around` (the rows a request just changed) it reads only the rows the rules can join to
  * them, and only their proposals go stale: the same pairs, without reading every movement.
  */
-export async function linkOwnTransfers(ctx: Who, around?: readonly string[]): Promise<number> {
+export async function linkOwnTransfers(ctx: WhoWhere, around?: readonly string[]): Promise<number> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await linkOnce(ctx, around);
+      const named = await linkOnce(ctx, around);
+      // A leg that names a manual account gets its other leg written there (PERS-733, PERS-903).
+      for (const id of named.waiting) await writeTwin(ctx, id);
+      return named.changed;
     } catch (error) {
       if (!(error instanceof StalePlan) || attempt === 3) throw error;
     }
   }
 }
 
-async function linkOnce(ctx: Who, around: readonly string[] | undefined): Promise<number> {
+async function linkOnce(
+  ctx: Who,
+  around: readonly string[] | undefined,
+): Promise<{ changed: number; waiting: string[] }> {
   const [own, rows, proposals] = await Promise.all([
-    ownIbans(ctx),
+    ownNames(ctx),
     around === undefined ? pairingRows(ctx) : rowsAround(ctx, around),
     proposalRows(ctx),
   ]);
@@ -217,7 +210,8 @@ async function linkOnce(ctx: Who, around: readonly string[] | undefined): Promis
     .map((one) => one.id);
   const known = new Set(open.map(keyOf));
   const fresh = plan.proposals.filter((one) => !known.has(keyOf(one)));
-  if (plan.groups.length + plan.transfers.length + stale.length + fresh.length === 0) return 0;
+  if (plan.groups.length + plan.transfers.length + stale.length + fresh.length === 0)
+    return { changed: 0, waiting: [] };
 
   await getDb().transaction(async (trx) => {
     await writePlan(trx, ctx, plan, new Map(rows.map((row) => [row.id, row])));
@@ -234,7 +228,10 @@ async function linkOnce(ctx: Who, around: readonly string[] | undefined): Promis
     }
     await retypeMovements(trx, ctx);
   });
-  return plan.groups.length + plan.transfers.length;
+  return {
+    changed: plan.groups.length + plan.transfers.length,
+    waiting: plan.transfers.flatMap((one) => (one.transferAccountId === null ? [] : [one.id])),
+  };
 }
 
 /* What the person decides */

@@ -3,6 +3,7 @@ import { getAccount } from "../../accounts";
 import type { Ctx } from "../../../platform/context";
 import { getDb } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
+import { normalizeIban } from "../../../platform/iban";
 import { linkExternal, resolveExternal } from "../../../platform/integrations/service";
 import {
   type IncomingTransaction,
@@ -309,6 +310,7 @@ async function createFromProvider(
     ? {
         rawText: movement.raw.text,
         counterpartyName: movement.raw.counterparty,
+        counterpartyIban: normalizeIban(movement.raw.counterpartyIban),
         merchantCategoryCode: movement.raw.merchantCategoryCode,
         bankTransactionCode: movement.raw.bankTransactionCode,
       }

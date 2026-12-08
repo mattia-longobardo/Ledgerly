@@ -28,6 +28,15 @@ export function normalizeIban(text: string | null | undefined): string | null {
   return remainder === 1 ? iban : null;
 }
 
+/**
+ * The IBANs a bank's free text holds, written without spaces (ING writes the other party's there),
+ * each checked: a reference or a mandate id that only looks like one never passes.
+ */
+export function ibansInText(text: string): string[] {
+  const words = text.toUpperCase().match(/\b[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}\b/g) ?? [];
+  return [...new Set(words.flatMap((word) => normalizeIban(word) ?? []))];
+}
+
 /** An IBAN in groups of four, as a page shows it in full ("IT60 X054 2811 …"). */
 export function groupIban(iban: string): string {
   return iban.replace(/(.{4})(?=.)/g, "$1 ");

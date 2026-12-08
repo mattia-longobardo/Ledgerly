@@ -400,8 +400,27 @@ describe("a movement", () => {
       currency: "EUR",
       text: ["PAGAMENTO POS", "NEGOZIO 123"],
       counterparty: "Negozio",
+      counterpartyIban: null,
       merchantCategoryCode: "5411",
       bankTransactionCode: "PMNT · POSD · Card",
+    });
+  });
+
+  it("takes the IBAN of the other party's account, never the one of the account read", () => {
+    const other = "GB33 BUKB 2020 1555 5555 55";
+    const own = "IT60X0542811101000000123456";
+    // A debit names its creditor, a credit its debtor: the other side is the movement's own account (ING).
+    expect(
+      toTransaction("u-1", { ...ROW, creditor_account: { iban: other }, debtor_account: { iban: own } }),
+    ).toMatchObject({ counterpartyIban: "GB33BUKB20201555555555" });
+    expect(toTransaction("u-1", { ...ROW, debtor_account: { iban: own } })).toMatchObject({
+      counterpartyIban: null,
+    });
+    expect(
+      toTransaction("u-1", { ...ROW, credit_debit_indicator: "CRDT", creditor_account: { iban: own } }),
+    ).toMatchObject({ counterpartyIban: null });
+    expect(toTransaction("u-1", { ...ROW, creditor_account: { iban: "not an iban" } })).toMatchObject({
+      counterpartyIban: null,
     });
   });
 

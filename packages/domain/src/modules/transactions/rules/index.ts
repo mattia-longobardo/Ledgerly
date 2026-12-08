@@ -44,7 +44,14 @@ export type { IncomingTransaction, ProviderResolution, StoredTransaction, Transa
 export { transferPairKey, pairTransfers } from "./transfers";
 export type { TransferLeg } from "./transfers";
 export { IBAN_DAYS, planOwnTransfers, proposalKey, isTransferCode } from "./giroconti";
-export type { ConvertCents, OwnIban, OwnTransferRow, OwnTransferPlan } from "./giroconti";
+export type {
+  ConvertCents,
+  OwnBankText,
+  OwnIban,
+  OwnNames,
+  OwnTransferRow,
+  OwnTransferPlan,
+} from "./giroconti";
 export {
   resolveType,
   toNewTransaction,

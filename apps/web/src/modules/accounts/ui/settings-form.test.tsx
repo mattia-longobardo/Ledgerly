@@ -35,6 +35,7 @@ const account = (state: SettingsValues["state"]): SettingsValues => ({
   reference: null,
   iban: null,
   ibanFromSource: false,
+    bankText: null,
   ibanField: true,
   purpose: null,
   openedOn: null,

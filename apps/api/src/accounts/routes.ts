@@ -187,6 +187,7 @@ function serveAccountsProper(app: Hono<ApiEnv>, guard: Guard): void {
         color: current.color,
         reference: current.reference,
         iban: current.iban,
+        bankText: current.bankText,
         purpose: current.purpose,
         openedOn: current.openedOn,
         notes: current.notes,

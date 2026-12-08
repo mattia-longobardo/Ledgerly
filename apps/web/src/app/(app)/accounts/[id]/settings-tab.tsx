@@ -76,6 +76,7 @@ function Settings({ page, iban, twin }: { page: AccountPage; iban: string | null
         iban,
         ibanFromSource: account.ibanFromSource,
         ibanField: hasIbanField(account.type),
+        bankText: account.bankText,
         purpose: account.purpose,
         openedOn: account.openedOn,
         notes: account.notes,

@@ -1023,6 +1023,7 @@
     "compareSources",
     "comparisonFrom",
     "countTransactions",
+    "counterpartyIbanOf",
     "createCategory",
     "createDefaultGroups",
     "createLabel",

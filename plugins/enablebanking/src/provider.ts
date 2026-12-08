@@ -15,6 +15,8 @@ const TIMEOUT_MS = 30_000;
 
 const amount = z.object({ currency: z.string(), amount: z.string() });
 const party = z.object({ name: z.string().nullish() }).nullish();
+/** The account of a party: only the IBAN is read; a bank may name its own account here (ING). */
+const partyAccount = z.object({ iban: z.string().nullish() }).nullish();
 
 const applicationSchema = z.object({
   active: z.boolean(),
@@ -77,6 +79,8 @@ export const transactionsSchema = z.object({
       remittance_information: z.array(z.string()).nullish(),
       creditor: party,
       debtor: party,
+      creditor_account: partyAccount,
+      debtor_account: partyAccount,
       merchant_category_code: z.string().nullish(),
       bank_transaction_code: z
         .object({

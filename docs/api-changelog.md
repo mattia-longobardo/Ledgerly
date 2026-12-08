@@ -4,6 +4,15 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · The other party's IBAN, and an account's bank text (additive)
+
+- Added `GET /transactions/{id}/counterparty-iban`: the IBAN of a movement's other party, grouped by
+  four, from the bank or from the bank's text; `null` without one. Scope `session` (H45): only the web's
+  own session reads it, a token gets 403, and no MCP tool or export has it.
+- Added `bankText` to `GET /accounts/{id}` and to the body of `PATCH /accounts/{id}`: the text a bank
+  writes for a move to the account when it gives no IBAN (Revolut's "Instant Access Savings"). A move
+  from a bank whose text holds it, and that no other rule pairs, becomes a giroconto to that account.
+
 ## Unreleased · Subscriptions every up to 120 months (additive)
 
 - `POST` and `PUT /subscriptions`: `every` with `unit` `month` takes a `count` from 1 to 120 (ten

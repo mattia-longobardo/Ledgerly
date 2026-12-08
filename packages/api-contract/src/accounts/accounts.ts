@@ -34,6 +34,8 @@ const accountDetail = z.object({
   /** Whether the account has an IBAN, and whether its source wrote it: never the IBAN (H45). */
   hasIban: z.boolean(),
   ibanFromSource: z.boolean(),
+  /** The text a bank writes for a move to this account when it gives no IBAN: such a move is a giroconto. */
+  bankText: z.string().nullable(),
   purpose: z.string().nullable(),
   openedOn: z.string().nullable(),
   notes: z.string().nullable(),
@@ -63,6 +65,7 @@ const ACCOUNT_DETAIL_EXAMPLE = {
   reference: null,
   hasIban: true,
   ibanFromSource: false,
+  bankText: null,
   purpose: "Salary and bills",
   openedOn: "2019-03-01",
   notes: null,
@@ -197,6 +200,7 @@ export const updateAccount = defineRoute({
       color: hexColor().nullable(),
       reference: text(64).nullable(),
       iban: text(64).nullable(),
+      bankText: text(80).nullable(),
       purpose: text(120).nullable(),
       openedOn: civilDate().nullable(),
       notes: text(2000).nullable(),
