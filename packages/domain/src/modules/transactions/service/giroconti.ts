@@ -179,10 +179,11 @@ async function writePlan(
 export async function linkOwnTransfers(ctx: WhoWhere, around?: readonly string[]): Promise<number> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const named = await linkOnce(ctx, around);
-      // A leg that names a manual account gets its other leg written there (PERS-733, PERS-903).
-      for (const id of named.waiting) await writeTwin(ctx, id);
-      return named.changed;
+      const linked = await linkOnce(ctx, around);
+      // A leg a bank text names gets its other leg written on a manual account (rule 4, PERS-903);
+      // one an IBAN names keeps waiting there (8A), as before.
+      for (const id of linked.waiting) await writeTwin(ctx, id);
+      return linked.changed;
     } catch (error) {
       if (!(error instanceof StalePlan) || attempt === 3) throw error;
     }
@@ -228,9 +229,12 @@ async function linkOnce(
     }
     await retypeMovements(trx, ctx);
   });
+  const named = new Set(own.bankTexts.map((one) => one.accountId));
   return {
     changed: plan.groups.length + plan.transfers.length,
-    waiting: plan.transfers.flatMap((one) => (one.transferAccountId === null ? [] : [one.id])),
+    waiting: plan.transfers.flatMap((one) =>
+      one.transferAccountId !== null && named.has(one.transferAccountId) ? [one.id] : [],
+    ),
   };
 }
 
