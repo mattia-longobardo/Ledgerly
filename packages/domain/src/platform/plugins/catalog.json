@@ -3,7 +3,7 @@
     {
       "id": "enablebanking",
       "image": "ledgerly-plugin-enablebanking",
-      "digest": "sha256:8fe79f2281a35a4d61bb87ec6c51a6d0f5b16cb5685c98fa740c7f2e717e294d",
+      "digest": "sha256:e2df312ec0d45d5ca8e6c216c66ff39eb05a0f013847d61520442e1afda0f7fc",
       "egress": ["api.enablebanking.com"]
     },
     {

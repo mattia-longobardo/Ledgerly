@@ -252,13 +252,18 @@ function toMovement(
     currency: transaction.currency,
     payee: payee === "" ? null : payee,
     note: text === "" || text === payee ? null : text,
-    raw: {
-      text: text === "" ? null : text,
-      counterparty: transaction.counterparty,
-      counterpartyIban: transaction.counterpartyIban ?? null,
-      merchantCategoryCode: transaction.merchantCategoryCode,
-      bankTransactionCode: transaction.bankTransactionCode,
-    },
+    raw: rawOf(transaction, text),
+  };
+}
+
+/** What the bank wrote of a movement, kept as it came. */
+function rawOf(transaction: SyncResponse["transactions"][number], text: string): ReadingMovement["raw"] {
+  return {
+    text: text === "" ? null : text,
+    counterparty: transaction.counterparty,
+    counterpartyIban: transaction.counterpartyIban ?? null,
+    merchantCategoryCode: transaction.merchantCategoryCode,
+    bankTransactionCode: transaction.bankTransactionCode,
   };
 }
 
