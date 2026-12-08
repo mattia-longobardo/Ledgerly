@@ -26,7 +26,7 @@ import { addSwitchCounts, openSwitches, openSwitchOf } from "@ledgerly/domain/ac
 import { planTransfers } from "@ledgerly/domain/transactions";
 import { transferCandidates, writeTransferPairs } from "@ledgerly/domain/transactions";
 import type { Ctx } from "@ledgerly/domain/platform/context";
-import { type CivilDate, civilDateIn, wallClockIn } from "@ledgerly/domain/shared/dates";
+import { type CivilDate, civilDateIn, minutesOfDayIn, wallClockIn } from "@ledgerly/domain/shared/dates";
 import { getDb } from "@ledgerly/domain/platform/db";
 import { pluginProvider } from "@ledgerly/domain/platform/integrations";
 import { isBankPluginProvider } from "@ledgerly/domain/platform/plugins";
@@ -43,11 +43,12 @@ function accountType(value: string): AccountType {
   return type;
 }
 
-/** Noon of the day in the person's zone, for a movement whose bank gives no time. */
-const NOON_MINUTES = 12 * 60;
-
-/** A movement of a bank as the transactions module takes one from any provider. */
-function toIncoming(movement: ReadingMovement, timeZone: string): IncomingTransaction {
+/**
+ * A movement of a bank as the transactions module takes one from any provider. A bank that gives no
+ * time of day gets the reading's, on the movement's day (PERS-907, decided by the owner): only a new
+ * row takes it, a row already here keeps the time it has (`keepStoredTime`).
+ */
+function toIncoming(movement: ReadingMovement, timeZone: string, now: Date): IncomingTransaction {
   const cents = parseCents(movement.amount);
   const credit = movement.direction === "credit";
   // The day of the operation when the bank gives one (a card payment is booked days later).
@@ -56,8 +57,9 @@ function toIncoming(movement: ReadingMovement, timeZone: string): IncomingTransa
   return {
     externalId: movement.externalId,
     counterpartExternalId: null,
-    occurredAt: timed ?? wallClockIn(day, NOON_MINUTES, timeZone),
-    timeKnown: timed !== null,
+    occurredAt: timed ?? wallClockIn(day, minutesOfDayIn(now, timeZone), timeZone),
+    timeKnown: true,
+    ...(timed === null ? { timeFromSync: true } : {}),
     amountCents: credit ? cents : -cents,
     currency: movement.currency,
     type: credit ? "income" : "expense",
@@ -135,7 +137,7 @@ export const bankSink: BankSink = {
     const outcome = await upsertFromProvider(
       ctx,
       target.accountId,
-      kept.map((movement) => toIncoming(movement, ctx.timeZone)),
+      kept.map((movement) => toIncoming(movement, ctx.timeZone, now)),
       { provider: target.provider, now },
     );
     return { created: outcome.created, updated: outcome.updated, skipped: outcome.skipped };

@@ -592,14 +592,21 @@ describe("a pending movement", () => {
 });
 
 describe("the day and the time of a movement", () => {
-  it("of a plugin without the operation's day and time is noon of the booking day, with no time", async () => {
+  it("of a plugin without the operation's time is the reading's time of day on the booking day, kept after", async () => {
     const plugin = fakePlugin();
     const { ctx, target } = await chosen(plugin);
     plugin.gives(answer([movement()]));
     expect(await read(ctx, target, plugin)).toMatchObject({ ok: true, created: 1 });
     const [row] = await rowsOf(ctx);
-    expect(row.occurredAt).toEqual(new Date("2026-11-10T11:00:00Z"));
-    expect(row.timeKnown).toBe(false);
+    // The reading at 11:00 in Rome (PERS-907).
+    expect(row.occurredAt).toEqual(new Date("2026-11-10T10:00:00Z"));
+    expect(row.timeKnown).toBe(true);
+    // A later reading does not move it.
+    expect(await read(ctx, target, plugin, later(3))).toMatchObject({ ok: true, created: 0, updated: 0 });
+    expect((await rowsOf(ctx))[0]).toMatchObject({
+      occurredAt: new Date("2026-11-10T10:00:00Z"),
+      timeKnown: true,
+    });
   });
 
   it("is the operation's day and instant when the bank gives them, and only its day when it gives no time", async () => {
@@ -613,7 +620,7 @@ describe("the day and the time of a movement", () => {
     );
     expect(await read(ctx, target, plugin)).toMatchObject({ ok: true, created: 2 });
     const [dayOnly, timed] = await rowsOf(ctx);
-    expect(dayOnly).toMatchObject({ occurredAt: new Date("2026-11-07T11:00:00Z"), timeKnown: false });
+    expect(dayOnly).toMatchObject({ occurredAt: new Date("2026-11-07T10:00:00Z"), timeKnown: true });
     expect(timed).toMatchObject({ occurredAt: new Date("2026-11-08T13:32:00Z"), timeKnown: true });
   });
 
@@ -623,7 +630,7 @@ describe("the day and the time of a movement", () => {
     plugin.gives(answer([movement({ transactionDate: "2026-11-08", instant: "2026-11-08T23:30:00.000Z" })]));
     await read(ctx, target, plugin);
     const [row] = await rowsOf(ctx);
-    expect(row).toMatchObject({ occurredAt: new Date("2026-11-08T11:00:00Z"), timeKnown: false });
+    expect(row).toMatchObject({ occurredAt: new Date("2026-11-08T10:00:00Z"), timeKnown: true });
   });
 
   it("of a movement already here is corrected at the next reading that gives them, and still one row", async () => {

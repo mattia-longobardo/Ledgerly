@@ -56,6 +56,7 @@ export {
   resolveType,
   toNewTransaction,
   isLocallyEdited,
+  keepStoredTime,
   planProviderMerge,
   planUserEdit,
   markLocallyEdited,

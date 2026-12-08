@@ -20,6 +20,11 @@ export interface IncomingTransaction {
   occurredAt: Date;
   /** `occurredAt` carries the provider's time of day; absent or `false`, it stands in for a day. */
   timeKnown?: boolean;
+  /**
+   * The time of day is the sync's, the source gave none (PERS-907): a new row takes it, a row
+   * already stored keeps the time it has.
+   */
+  timeFromSync?: boolean;
   amountCents: Cents;
   currency: string;
   type: TransactionType;

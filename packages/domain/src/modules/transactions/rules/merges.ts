@@ -1,4 +1,10 @@
-import { type CivilDate, civilDateIn } from "../../../shared/dates";
+import {
+  type CivilDate,
+  civilDateIn,
+  minutesOfDayIn,
+  startOfDayIn,
+  wallClockIn,
+} from "../../../shared/dates";
 import {
   displayPayee,
   type IncomingTransaction,
@@ -46,6 +52,28 @@ export function toNewTransaction(
     note: incoming.note,
     labelIds: resolution.labelIds,
   };
+}
+
+/**
+ * A movement whose time of day is the sync's (PERS-907) on a row already stored: the row keeps the
+ * time it has — on the movement's day, should the source move it — and a row without one stays so.
+ * Only the first sync that sees a movement gives it a time.
+ */
+export function keepStoredTime(
+  current: Pick<StoredTransaction, "occurredAt" | "timeKnown">,
+  incoming: IncomingTransaction,
+  timeZone: string,
+): IncomingTransaction {
+  if (!incoming.timeFromSync) return incoming;
+  const day = civilDateIn(incoming.occurredAt, timeZone);
+  const timeKnown = current.timeKnown ?? false;
+  const occurredAt =
+    civilDateIn(current.occurredAt, timeZone) === day
+      ? current.occurredAt
+      : timeKnown
+        ? wallClockIn(day, minutesOfDayIn(current.occurredAt, timeZone), timeZone)
+        : startOfDayIn(day, timeZone);
+  return { ...incoming, occurredAt, timeKnown };
 }
 
 export function isLocallyEdited(locallyEdited: readonly string[], field: MergeableField): boolean {
