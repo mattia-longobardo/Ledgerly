@@ -259,6 +259,7 @@ interface AccountSettingsFormInput {
   color: string | null;
   reference: string;
   iban: string;
+  bankText: string;
   purpose: string;
   openedOn: string | null;
   notes: string;
@@ -284,6 +285,7 @@ export async function saveAccountSettingsAction(
       betweenEntries: oneOf(TRENDS, input.betweenEntries),
       reference: textOrNull(input.reference),
       iban: textOrNull(input.iban),
+      bankText: textOrNull(input.bankText),
       purpose: textOrNull(input.purpose),
       notes: textOrNull(input.notes),
       lowBalance: input.lowBalance ? await decimal(input.lowBalance) : null,

@@ -2,7 +2,7 @@
 // the pairing after a reading, the choices of the person, the proposals, the totals. Synthetic data
 // only: ISO 13616's example IBANs (valid check digits, nobody's account) and made-up amounts.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { createAccount } from "../accounts/service";
+import { archiveAccount, createAccount, updateAccountSettings } from "../accounts/service";
 import type { Ctx } from "../../platform/context";
 import { getPool } from "../../platform/db/client";
 import { closeDatabase, resetDatabase } from "../../../../../test/db";
@@ -120,6 +120,42 @@ describe("the giroconti found after a reading", () => {
     expect((await transactionsSummary(ctx)).unpairedTransferCount).toBe(1);
     expect(await listTransferProposals(ctx)).toEqual([]);
     expect(await linkOwnTransfers(ctx)).toBe(0);
+  });
+
+  it("names no archived account by its IBAN (PERS-903, D2)", async () => {
+    await archiveAccount(ctx, rev);
+    await read(ctx, ing, [movement({ externalId: "out", payee: "Bonifico", note: `A ${IBAN_REV}` })]);
+    expect((await rows(ctx)).get("Bonifico")).toMatchObject({ type: "expense", transferAccountId: null });
+  });
+
+  it("pairs a bank movement holding an account's bank text with a leg written there (rule 4, PERS-903)", async () => {
+    const savings = await anAccount(ctx, "Risparmi");
+    await updateAccountSettings(ctx, savings, {
+      name: "Risparmi",
+      type: "checking",
+      currency: "EUR",
+      bankText: "Instant Access Savings",
+      inNetWorth: true,
+      inSnapshot: true,
+      countsAsLiquid: false,
+      reminder: "never",
+      betweenEntries: "hold",
+    });
+    const toSavings = movement({ externalId: "s", payee: "To Instant Access Savings" });
+    await read(ctx, rev, [toSavings]);
+    const legs = async () => await listTransactions(ctx, { includeHidden: true, limit: 100 });
+    const all = await legs();
+    const sent = all.find((row) => row.accountId === rev)!;
+    const written = all.find((row) => row.accountId === savings)!;
+    expect(sent).toMatchObject({ type: "transfer" });
+    expect(written).toMatchObject({ type: "transfer", amountCents: 50_000n });
+    expect(sent.transferGroupId).not.toBeNull();
+    expect(written.transferGroupId).toBe(sent.transferGroupId);
+    expect((await transactionsSummary(ctx)).expenseCents).toBe(0n);
+    // Idempotent: the same reading again pairs nothing more and writes no second leg.
+    await read(ctx, rev, [toSavings]);
+    expect(await linkOwnTransfers(ctx)).toBe(0);
+    expect(await legs()).toHaveLength(2);
   });
 
   it("makes a giroconto of a bank movement that names another account's IBAN (8A)", async () => {

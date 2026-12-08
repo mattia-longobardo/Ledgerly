@@ -35,6 +35,7 @@ export interface SettingsValues {
   ibanFromSource: boolean;
   /** The type has the IBAN field (H47). */
   ibanField: boolean;
+  bankText: string | null;
   purpose: string | null;
   openedOn: string | null;
   notes: string | null;
@@ -103,6 +104,7 @@ export function AccountSettingsForm({
           color: text("color") || null,
           reference: text("reference"),
           iban: account.ibanField && !account.ibanFromSource ? text("iban") : "",
+          bankText: text("bankText"),
           purpose: text("purpose"),
           openedOn: text("openedOn") || null,
           notes: text("notes"),
@@ -198,6 +200,9 @@ export function AccountSettingsForm({
               maxLength={64}
               className="font-mono"
             />
+          </Field>
+          <Field label={t("general.bankText")} htmlFor="bankText" hint={t("general.bankTextHint")}>
+            <Input id="bankText" name="bankText" defaultValue={account.bankText ?? ""} maxLength={80} />
           </Field>
           {account.ibanField && (
             <Field

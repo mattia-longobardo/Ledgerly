@@ -64,6 +64,9 @@ export const transactions = pgTable(
     // for the automatic categories of N3. Filled by a provider that reads a bank; null elsewhere.
     rawText: text("raw_text"),
     counterpartyName: text("counterparty_name"),
+    // The IBAN of the other party's account, when the bank gives it, compact and checked (PERS-903).
+    // A personal datum: only the web's session reads it (H45), never a log, a token, MCP or an export.
+    counterpartyIban: text("counterparty_iban"),
     merchantCategoryCode: text("merchant_category_code"),
     bankTransactionCode: text("bank_transaction_code"),
     // The automatic categories (rewrite plan N3, 04-now.md §4.4). `categoryOrigin` says who chose
@@ -158,6 +161,10 @@ export const transactions = pgTable(
     check(
       "transactions_send_state_ck",
       sql`${table.sendState} is null or (${table.sendState} in (${sql.raw(inList(SEND_STATES))}) and ${table.origin} = 'manual')`,
+    ),
+    check(
+      "transactions_counterparty_iban_ck",
+      sql`${table.counterpartyIban} is null or ${table.counterpartyIban} ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'`,
     ),
     check("transactions_origin_ck", sql`${table.origin} in (${sql.raw(inList(TRANSACTION_ORIGINS))})`),
     check("transactions_type_ck", sql`${table.type} in (${sql.raw(inList(TRANSACTION_TYPES))})`),

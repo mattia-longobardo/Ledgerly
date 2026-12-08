@@ -15,6 +15,7 @@ export {
   ruleAccountFacts,
 } from "./guards";
 export { upsertFromProvider } from "./provider";
+export { counterpartyIbanOf } from "./own-accounts";
 export {
   linkOwnTransfers,
   chooseTransferSide,

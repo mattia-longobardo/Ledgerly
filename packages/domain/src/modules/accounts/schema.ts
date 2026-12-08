@@ -67,6 +67,9 @@ export const accounts = pgTable(
     // Ledgerly through the API, MCP, an export or a log (H45).
     iban: text("iban"),
     ibanFromSource: boolean("iban_from_source").notNull().default(false),
+    // The text a bank writes for a move to this account when it gives no IBAN (PERS-903): Revolut's
+    // "Instant Access Savings" for a savings pocket it does not expose. Rule 4 of the giroconti.
+    bankText: text("bank_text"),
     purpose: text("purpose"),
     openedOn: date("opened_on"),
     sortOrder: integer("sort_order").notNull().default(0),
@@ -105,6 +108,10 @@ export const accounts = pgTable(
     check(
       "accounts_iban_ck",
       sql`${table.iban} is null or ${table.iban} ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'`,
+    ),
+    check(
+      "accounts_bank_text_ck",
+      sql`${table.bankText} is null or length(btrim(${table.bankText})) between 1 and 80`,
     ),
     index("accounts_user_iban_idx")
       .on(table.userId, table.iban)

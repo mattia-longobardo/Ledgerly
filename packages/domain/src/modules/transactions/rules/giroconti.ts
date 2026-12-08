@@ -52,6 +52,21 @@ export interface OwnIban {
   iban: string;
 }
 
+/**
+ * One of the person's accounts that a bank names by a text instead of an IBAN (PERS-903): Revolut
+ * writes "To/From Instant Access Savings" for a move to a savings pocket it does not expose.
+ */
+export interface OwnBankText {
+  accountId: string;
+  text: string;
+}
+
+/** The person's open accounts as the rules name them: by IBAN, and by a bank's text. */
+export interface OwnNames {
+  ibans: readonly OwnIban[];
+  bankTexts: readonly OwnBankText[];
+}
+
 /** A stored movement as the rules of the giroconti read it. */
 export interface OwnTransferRow {
   id: string;
@@ -68,6 +83,8 @@ export interface OwnTransferRow {
   payee: string | null;
   note: string | null;
   rawText: string | null;
+  /** The IBAN of the other party's account, as the bank gave it (compact). */
+  counterpartyIban: string | null;
   bankTransactionCode: string | null;
   categoryOrigin: string | null;
   locallyEdited: readonly string[];
@@ -198,7 +215,7 @@ function leaveBroken(work: Work): void {
 function pairByIban(work: Work, own: readonly OwnIban[]): void {
   const ibanOf = new Map(own.map((one) => [one.accountId, one.iban]));
   const textOf = (row: OwnTransferRow) =>
-    compact(`${row.payee ?? ""} ${row.note ?? ""} ${row.rawText ?? ""}`);
+    compact(`${row.payee ?? ""} ${row.note ?? ""} ${row.rawText ?? ""} ${row.counterpartyIban ?? ""}`);
   for (const leg of work.ordered) {
     if (!work.free(leg)) continue;
     const target = own.find((one) => one.accountId !== leg.accountId && textOf(leg).includes(one.iban));
@@ -301,6 +318,27 @@ function pairByAmount(work: Work, rejected: ReadonlySet<string>): Proposals {
   return proposals;
 }
 
+/** 4 · Bank text (rule 4, PERS-903): see {@link planOwnTransfers}. */
+function nameByBankText(work: Work, bankTexts: readonly OwnBankText[], proposals: Proposals): void {
+  const named = bankTexts
+    .map((one) => ({ accountId: one.accountId, text: normalise(one.text) }))
+    .filter((one) => one.text !== "");
+  const inProposal = new Set([...proposals.values()].flatMap((one) => [one.outId, one.inId]));
+  for (const leg of work.ordered) {
+    if (
+      leg.origin !== "provider" ||
+      !work.free(leg) ||
+      work.accountOf(leg) !== null ||
+      inProposal.has(leg.id)
+    )
+      continue;
+    // Whole words: "savings" does not name an account in "savingsplan".
+    const text = ` ${normalise(`${leg.payee ?? ""} ${leg.note ?? ""} ${leg.rawText ?? ""}`)} `;
+    const targets = named.filter((one) => one.accountId !== leg.accountId && text.includes(` ${one.text} `));
+    if (targets.length === 1) work.transfers.set(leg.id, targets[0].accountId);
+  }
+}
+
 /**
  * The giroconti of a person's movements. In order:
  *
@@ -314,21 +352,27 @@ function pairByAmount(work: Work, rejected: ReadonlySet<string>): Proposals {
  *    most {@link MATCH_DAYS} days apart, with at least one signal (a leg already a giroconto, or a
  *    bank code of a transfer), and not rejected by the person. The nearest day wins; a pair is made
  *    only when it is the only nearest one from both sides. A tie is a proposal, never a decision.
+ * 4. Bank text (rule 4): a movement from a bank, still free and alone after rule 3 and in no
+ *    proposal, whose text holds the bank text of exactly one *other* account is a giroconto that
+ *    waits for its leg there (a manual account gets it written). Run after rule 3, so a pocket the
+ *    bank reads pairs by amount first.
  *
  * A pair's group id is its smaller id. One spending split into several incomes is never paired:
  * only the same amount pairs. `convert` reads the rates for an Investments leg in another currency
  * than its bank movement (PERS-659). Returns only what changes.
  */
 export function planOwnTransfers(
-  own: readonly OwnIban[],
+  names: readonly OwnIban[] | OwnNames,
   rows: readonly OwnTransferRow[],
   rejected: ReadonlySet<string> = new Set(),
   convert: ConvertCents = NO_CONVERSION,
 ): OwnTransferPlan {
+  const { ibans: own, bankTexts } = "ibans" in names ? names : { ibans: names, bankTexts: [] };
   const work = new Work(rows, convert);
   leaveBroken(work);
   if (own.length > 0) pairByIban(work, own);
   const proposals = pairByAmount(work, rejected);
+  if (bankTexts.length > 0) nameByBankText(work, bankTexts, proposals);
   const byId = new Map(rows.map((row) => [row.id, row]));
   const sortById = <T extends { id: string }>(list: T[]) =>
     list.sort((left, right) => compareIds(left.id, right.id));

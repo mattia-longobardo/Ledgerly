@@ -57,6 +57,8 @@ export interface ReadingMovement {
   raw: {
     text: string | null;
     counterparty: string | null;
+    /** The IBAN of the other party's account, when the bank gives it (H45: never logged). */
+    counterpartyIban?: string | null;
     merchantCategoryCode: string | null;
     bankTransactionCode: string | null;
   };
