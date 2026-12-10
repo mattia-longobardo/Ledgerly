@@ -78,6 +78,8 @@ export interface StoredTransaction {
   type: TransactionType;
   state: TransactionState;
   categoryId: string | null;
+  /** Who chose the category; absent reads as not the source. */
+  categoryOrigin?: string | null;
   payee: string | null;
   note: string | null;
   labelIds: readonly string[];

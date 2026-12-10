@@ -370,6 +370,24 @@ describe("planProviderMerge", () => {
     expect(plan.patch).toEqual({ categoryId: "cat-2", note: "Monthly plan" });
   });
 
+  it("keeps a category a person, a rule or the cascade gave when the source has none (PERS-912)", () => {
+    for (const categoryOrigin of ["user", "rule", "memory", "model", "table", null]) {
+      const plan = planProviderMerge(
+        stored({ categoryOrigin }),
+        incoming(),
+        resolution({ categoryId: null }),
+      );
+      expect(plan.patch).toEqual({});
+    }
+    // The source's own category goes when the source takes it back.
+    const own = planProviderMerge(
+      stored({ categoryOrigin: "provider" }),
+      incoming(),
+      resolution({ categoryId: null }),
+    );
+    expect(own.patch).toEqual({ categoryId: null });
+  });
+
   it("protects even a field the provider owns once it carries the marker", () => {
     const plan = planProviderMerge(
       stored({ locallyEdited: ["amountCents"] }),

@@ -151,7 +151,10 @@ export function planProviderMerge(
   // A giroconto has no category: the source's category is dropped while the row stays a transfer.
   const transfer = (isLocallyEdited(current.locallyEdited, "type") ? current.type : type) === "transfer";
   const categoryId = transfer ? null : resolution.categoryId;
-  take("categoryId", "categoryId", categoryId, current.categoryId === categoryId);
+  // A source with no category for a movement only takes back its own: it never erases one a
+  // person, a rule or the cascade gave (PERS-912) — a bank gives none at all, at every reading.
+  const silent = categoryId === null && current.categoryId !== null && current.categoryOrigin !== "provider";
+  if (!silent) take("categoryId", "categoryId", categoryId, current.categoryId === categoryId);
   // Even a category the person chose: the table refuses a giroconto with one.
   if (transfer && current.categoryId !== null) patch.categoryId = null;
   take("note", "note", incoming.note, current.note === incoming.note);
