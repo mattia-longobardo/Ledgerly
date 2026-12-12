@@ -4,7 +4,7 @@ import { SOURCE_PRECEDENCE } from "../accounts";
 import { moneyWeighted, type Xirr } from "../../shared/returns";
 import type { PeriodDays } from "../../shared/period";
 import { type MovementLike, transferredParts, valuePoints } from "./pension/metrics";
-import { type OperationLike, pendingQuarters, type QuarterStatus } from "./pension/reconcile";
+import { enteredOn, type OperationLike, pendingQuarters, type QuarterStatus } from "./pension/reconcile";
 import { netOfFees, NO_FEES, type PensionFees } from "./pension/rules";
 import { monthlyRhythm } from "./rules";
 
@@ -135,7 +135,7 @@ export function fundFlows(
     const feeCents = operation.feesUnknown ? null : operation.feesCents;
     if (INFLOW_CLASSES.includes(operation.classification)) {
       flows.push({
-        on: operation.operationDate,
+        on: enteredOn(operation),
         chargedCents: gross,
         feeCents,
         origin,

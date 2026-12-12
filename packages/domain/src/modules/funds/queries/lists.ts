@@ -7,13 +7,18 @@ import { type CivilDate } from "../../../shared/dates";
 import { NO_PERIOD_FEES, periodFees } from "../fees";
 import { type FundFlow, fundFlows } from "../period";
 import { funds } from "../schema";
+import { operationValuedOn } from "../pension/metrics";
 import { hasDueDates } from "../sources";
 import { asOperation, type FundDetail } from "./detail";
 
 export function fundDetailFlows(detail: FundDetail, todayOn: CivilDate): FundFlow[] {
   const { payroll } = detail;
   const operations = detail.operations.map((operation) =>
-    asOperation(operation, detail.unitsOf.get(operation.id) ?? "0"),
+    asOperation(
+      operation,
+      detail.unitsOf.get(operation.id) ?? "0",
+      operationValuedOn(detail.movements.filter((movement) => movement.operationId === operation.id)),
+    ),
   );
   return fundFlows(
     payroll === null ? operations.reverse() : operations,

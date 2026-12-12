@@ -4,6 +4,7 @@ import { simpleReturn } from "../../../shared/returns";
 import {
   accruedTotal,
   awaitingCredit,
+  enteredOn,
   type OperationLike,
   type PendingQuarter,
   pendingQuarters,
@@ -154,6 +155,17 @@ export function operationUnits(movements: readonly MovementLike[]): string {
   return sumUnits(movements.map((movement) => movement.units)) ?? "0";
 }
 
+/** The day an operation's units were priced: the latest, and `null` unless every one has it. */
+export function operationValuedOn(
+  movements: readonly Pick<MovementLike, "unitPriceDate">[],
+): CivilDate | null {
+  if (movements.length === 0 || movements.some((movement) => movement.unitPriceDate === null)) return null;
+  return movements
+    .map((movement) => movement.unitPriceDate!)
+    .sort()
+    .at(-1)!;
+}
+
 const gross = (operation: OperationLike) =>
   operation.workerCents + operation.employerCents + operation.tfrCents + operation.otherCents;
 
@@ -203,8 +215,8 @@ export function pensionMetrics(input: {
   const { value, quarters } = input;
   const fees = input.fees ?? NO_FEES;
   const until = value?.on ?? null;
-  const counted = input.operations.filter((operation) => until === null || operation.operationDate <= until);
-  const later = input.operations.filter((operation) => until !== null && operation.operationDate > until);
+  const counted = input.operations.filter((operation) => until === null || enteredOn(operation) <= until);
+  const later = input.operations.filter((operation) => until !== null && enteredOn(operation) > until);
   const byClass = (classes: readonly string[], rows: readonly OperationLike[] = counted) =>
     rows.filter((operation) => classes.includes(operation.classification));
   const total = (rows: readonly OperationLike[], pick: (operation: OperationLike) => Cents) =>
@@ -446,7 +458,7 @@ export function paidInFlows(
     ["contribution", "enrollment", "voluntary", "transfer_in"].includes(operation.classification),
   );
   return [
-    ...inflows.map((operation) => ({ on: operation.operationDate, chargedCents: gross(operation) })),
+    ...inflows.map((operation) => ({ on: enteredOn(operation), chargedCents: gross(operation) })),
     ...quarters
       .filter((quarter) => quarter.status === "transferred" && quarter.due !== null)
       .map((quarter) => ({

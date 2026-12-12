@@ -104,7 +104,11 @@ export interface FundDetail {
   payslipDocuments: Map<string, string>;
 }
 
-export const asOperation = (operation: Operation, units: string): OperationLike => ({
+export const asOperation = (
+  operation: Operation,
+  units: string,
+  valuedOn: CivilDate | null = null,
+): OperationLike => ({
   id: operation.id,
   classification: operation.classification,
   competenceYear: operation.competenceYear,
@@ -119,6 +123,7 @@ export const asOperation = (operation: Operation, units: string): OperationLike 
   units,
   source: operation.source,
   feesUnknown: operation.feesUnknown,
+  valuedOn,
 });
 
 /** The payslip source a fund counts its periods by: the active one, else the oldest. */

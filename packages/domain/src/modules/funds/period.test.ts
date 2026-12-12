@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { periodReturns } from "./rules";
 import type { CivilDate } from "../../shared/dates";
 import type { Cents } from "../../shared/money";
 import {
@@ -484,6 +485,40 @@ describe("a quarter the schedule carried beside the fund's own operations", () =
       ["2026-01-20", 8_00n, 2_00n, false],
       ["2026-10-20", 83_00n, 3_00n, true],
     ]);
+  });
+});
+
+describe("the day a payment is inside the value", () => {
+  // Cometa, 2026: the third quarter paid on 01/11 and priced on 30/11; values read on the 1st.
+  const points = [
+    { on: "2026-10-01", cents: 2_235_36n },
+    { on: "2026-11-01", cents: 2_233_22n },
+    { on: "2026-11-30", cents: 3_056_82n },
+  ];
+  const paid = (valuedOn: string | null) =>
+    fundFlows([
+      operation({
+        operationDate: "2026-11-01",
+        competenceYear: 2026,
+        competenceQuarter: 3,
+        workerCents: 91_98n,
+        employerCents: 168_63n,
+        tfrCents: 581_19n,
+        valuedOn,
+      }),
+    ]);
+
+  it("is the day its units were priced, not the day it was paid", () => {
+    const months = periodReturns(points, paid("2026-11-30"));
+    // −0,1 % and −0,6 %, where the payment's own day read −27 % and +37 %.
+    expect(months.map((one) => [one.to, one.gainCents])).toEqual([
+      ["2026-11-01", -2_14n],
+      ["2026-11-30", -18_20n],
+    ]);
+  });
+
+  it("is the payment's own day while its units have no price", () => {
+    expect(paid(null)[0].on).toBe("2026-11-01");
   });
 });
 

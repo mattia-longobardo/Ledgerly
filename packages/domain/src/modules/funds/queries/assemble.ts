@@ -9,6 +9,7 @@ import {
   type DatedValue,
   type MovementLike,
   operationUnits,
+  operationValuedOn,
   paidInFlows,
   pensionMetrics,
   valuePoints,
@@ -85,7 +86,11 @@ export function assemble(input: {
     operations.map((operation) => [operation.id, operationUnits(byOperation.get(operation.id) ?? [])]),
   );
   const asOperations = operations.map((operation) =>
-    asOperation(operation, unitsOf.get(operation.id) ?? "0"),
+    asOperation(
+      operation,
+      unitsOf.get(operation.id) ?? "0",
+      operationValuedOn(byOperation.get(operation.id) ?? []),
+    ),
   );
 
   const estimate: PeriodFees =

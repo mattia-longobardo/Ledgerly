@@ -66,6 +66,19 @@ export interface OperationLike {
   source?: OperationSource;
   /** True while nobody has said what it cost: `feesCents` is then 0 and not a fee. */
   feesUnknown?: boolean;
+  /** The day its units were priced, when every one of them has it: see {@link enteredOn}. */
+  valuedOn?: CivilDate | null;
+}
+
+/**
+ * The day an operation's money is inside the fund's value: the day its units were priced, which can
+ * be weeks after the operation (paid on 01/11, priced on 30/11). Dated by the operation, a
+ * value read on 01/11 was measured against money not in it yet: that month read −27 % and the next
+ * +37 % (owner, 2026-12-12). Without priced units, the operation's own day.
+ */
+export function enteredOn(operation: Pick<OperationLike, "operationDate" | "valuedOn">): CivilDate {
+  const valued = operation.valuedOn ?? null;
+  return valued !== null && valued > operation.operationDate ? valued : operation.operationDate;
 }
 
 interface DecisionLike {
