@@ -11,6 +11,11 @@ import type { Cents } from "../../shared/money";
 import { simpleReturn } from "../../shared/returns";
 
 export const FUND_STATES = ["active", "archived"] as const;
+/**
+ * What a fund is (owner, 2026-12-12): a `pension` fund, out of the net worth, or an `accumulation_plan`
+ * (a PAC), which counts in it. The net worth itself reads the account's «In net worth».
+ */
+export const FUND_KINDS = ["pension", "accumulation_plan"] as const;
 export const VALUATION_SOURCES = ["manual", "import"] as const;
 
 /** One payment into a fund, as the projection and the stretches read it. */

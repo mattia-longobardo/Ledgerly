@@ -5389,7 +5389,8 @@
         "not_computable": "non calcolabile per questo periodo"
       },
       "kinds": {
-        "pension_fund": "Fondo pensione"
+        "pension_fund": "Fondo pensione",
+        "accumulation_plan": "Piano di accumulo"
       }
     },
     "portfolioForm": {

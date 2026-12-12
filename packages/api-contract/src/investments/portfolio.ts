@@ -1,19 +1,23 @@
 // The one list of Investments (rewrite plan R5b, 11-standardization.md §11.4; 10-modularity.md §10.2
 // row 6): services, manual portfolios and pension funds in two groups with one total, the same total
 // Overview's «Investments» shows. The vocabularies are the domain's (`@ledgerly/domain/portfolio`):
-// `tools/contract.test.ts` holds them equal. No value `pac` exists here (decision H12).
+// `tools/contract.test.ts` holds them equal. A fund is a `pension_fund` or an `accumulation_plan`
+// (owner, 2026-12-12: replaces decision H12 for the label).
 import { z } from "zod";
 import { civilDate, id, money } from "../primitives";
 import { FUND_STATES } from "../funds/shared";
 import { ACCOUNT_ID } from "./shared";
 
-export const PORTFOLIO_KINDS = ["service", "manual_portfolio", "pension_fund"] as const;
+export const PORTFOLIO_KINDS = ["service", "manual_portfolio", "pension_fund", "accumulation_plan"] as const;
 export const PORTFOLIO_GROUPS = ["stocks_crypto", "pension_funds"] as const;
 export const RATE_REASONS = ["ok", "mixed_ranges", "not_computable", "none"] as const;
 
 /** The four KPIs of «Tutti» and of each chip, in the display currency. */
 const kpis = z.object({
-  /** Today's value of the rows Overview counts: the subtotal its «Investments» shows. */
+  /**
+   * Today's value of the rows counted: those Overview counts, and every open fund, a pension fund out of
+   * the net worth too (owner, 2026-12-12). So a fund out of the net worth puts this above Overview's.
+   */
   value: money().nullable(),
   valuePartial: z.boolean(),
   /**
@@ -32,13 +36,13 @@ const kpis = z.object({
 const portfolioRow = z.object({
   kind: z.enum(PORTFOLIO_KINDS),
   accountId: id(),
-  /** The fund of a `pension_fund`; null for the others. */
+  /** The fund of a `pension_fund` or an `accumulation_plan`; null for the others. */
   fundId: id().nullable(),
   name: z.string(),
   currency: z.string(),
   value: money().nullable(),
   displayValue: money().nullable(),
-  /** False for a row Overview does not count (out of the net worth, or liquid): shown, not summed. */
+  /** False for a row Overview does not count (out of the net worth, or liquid) and not a fund: shown, not summed. */
   inTotal: z.boolean(),
   /** A `manual_portfolio` kept by its value alone («Value only»); false for one with positions and cash (R5d). */
   valueOnly: z.boolean(),

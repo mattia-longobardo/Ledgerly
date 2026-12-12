@@ -95,6 +95,16 @@ describe("the rows of the portfolio", () => {
     expect(rows.map((row) => [row.kind, row.group])).toEqual([["manual_portfolio", "pension_funds"]]);
   });
 
+  it("call a PAC fund an `accumulation_plan`, in the funds' group", () => {
+    const rows = portfolioRows([held("fund-account", 20_00n)], {
+      ...holders,
+      funds: new Map([["fund-account", { id: "fund", name: "PAC", kind: "accumulation_plan" }]]),
+    });
+    expect(rows.map((row) => [row.kind, row.group, row.fundId])).toEqual([
+      ["accumulation_plan", "pension_funds", "fund"],
+    ]);
+  });
+
   it("leave out a group with no row", () => {
     const view = portfolioView(portfolioRows([held("broker", 5_00n)], holders), {
       stocks_crypto: null,

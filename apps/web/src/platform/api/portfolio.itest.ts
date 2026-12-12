@@ -2,7 +2,9 @@
 // «Investments»; two subtotals, equal to Overview's two groups; every row summed into its group; the
 // answers without `include=funds` as before; `list_funds` = its route = the export's numbers.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { sql } from "drizzle-orm";
 import type { Ctx } from "@domain/platform/context";
+import { getDb } from "@domain/platform/db/client";
 import { raise } from "@domain/platform/notifications/service";
 import { centsToDecimal } from "@domain/shared/money";
 import { closeDatabase, resetDatabase } from "../../../../../test/db";
@@ -122,6 +124,25 @@ describe("the one list of Investments", () => {
       "Fondo Pensione": "pension_funds",
       Conto: null,
     });
+  });
+
+  it("keeps a pension fund out of the net worth in Investments' total, and a PAC named as one", async () => {
+    // Owner, 2026-12-12: the pension funds leave the net worth, not Investments.
+    // No screen sets either yet: the release wrote them in SQL.
+    await getDb().execute(sql`update funds set kind = 'accumulation_plan' where id = ${fundId}`);
+    await getDb().execute(
+      sql`update accounts set in_net_worth = false where id = (select valuation_account_id from funds where id = ${fundId})`,
+    );
+    const [home, overview] = await Promise.all([
+      send(alice, "GET", "/investments/home?period=all"),
+      send(alice, "GET", "/net-worth?months=1"),
+    ]);
+    expect(overview.body.buckets.investments.total).toBe("1050.00");
+    expect(home.body.total.value).toBe("6350.00");
+    const row = home.body.groups
+      .flatMap((group: Json) => group.rows)
+      .find((one: Json) => one.fundId === fundId);
+    expect(row).toMatchObject({ kind: "accumulation_plan", inTotal: true });
   });
 
   it("measures the funds' group with the numbers of Funds", async () => {

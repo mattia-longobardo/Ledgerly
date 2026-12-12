@@ -5389,7 +5389,8 @@
         "not_computable": "not computable for this period"
       },
       "kinds": {
-        "pension_fund": "Pension fund"
+        "pension_fund": "Pension fund",
+        "accumulation_plan": "Accumulation plan"
       }
     },
     "portfolioForm": {

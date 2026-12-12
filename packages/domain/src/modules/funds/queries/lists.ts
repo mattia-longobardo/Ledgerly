@@ -6,7 +6,10 @@ import { userScoped } from "../../../platform/db/scope";
 import { type CivilDate } from "../../../shared/dates";
 import { NO_PERIOD_FEES, periodFees } from "../fees";
 import { type FundFlow, fundFlows } from "../period";
+import type { FUND_KINDS } from "../rules";
 import { funds } from "../schema";
+
+type FundKind = (typeof FUND_KINDS)[number];
 import { operationValuedOn } from "../pension/metrics";
 import { hasDueDates } from "../sources";
 import { asOperation, type FundDetail } from "./detail";
@@ -48,12 +51,12 @@ export async function valuationAccountIds(ctx: Pick<Ctx, "userId">): Promise<Set
 /** Every fund by the account that holds its value: what makes an account a fund's row (R5b). */
 export async function fundsByAccount(
   ctx: Pick<Ctx, "userId">,
-): Promise<Map<string, { id: string; name: string }>> {
+): Promise<Map<string, { id: string; name: string; kind: FundKind }>> {
   const rows = await getDb()
-    .select({ id: funds.id, name: funds.name, accountId: funds.valuationAccountId })
+    .select({ id: funds.id, name: funds.name, kind: funds.kind, accountId: funds.valuationAccountId })
     .from(funds)
     .where(userScoped(ctx).owns(funds));
-  return new Map(rows.map((row) => [row.accountId, { id: row.id, name: row.name }]));
+  return new Map(rows.map((row) => [row.accountId, { id: row.id, name: row.name, kind: row.kind }]));
 }
 
 /** Funds by name, for the ⌘K palette (spec §8.2), with the account their page is on (R5b). */

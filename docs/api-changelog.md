@@ -4,6 +4,13 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · An accumulation plan, and the funds out of the net worth (additive)
+
+- Added the value `accumulation_plan` to `kind` of the rows of `groups` (`GET /investments/home`,
+  `GET /investments?include=funds`): a fund that is a PAC. Its row is in `pension_funds`, as before.
+- An open fund's row is `inTotal` also when its account is out of the net worth: `total.value` of
+  Investments is then above `buckets.investments.total` of `GET /net-worth`.
+
 ## Unreleased · A pension fund's gain and return on the home's chart (additive)
 
 - Added `gain` and `rate` to each layer of `chart.funds` of `GET /investments/home`
