@@ -1,6 +1,6 @@
 {
   "name": "@ledgerly/design-tokens",
-  "version": "0.102.2",
+  "version": "0.103.0",
   "private": true,
   "type": "module",
   "exports": {
