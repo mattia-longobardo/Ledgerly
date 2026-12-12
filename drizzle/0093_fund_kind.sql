@@ -1,0 +1,2 @@
+ALTER TABLE "funds" ADD COLUMN "kind" text DEFAULT 'pension' NOT NULL;--> statement-breakpoint
+ALTER TABLE "funds" ADD CONSTRAINT "funds_kind_ck" CHECK ("funds"."kind" in ('pension', 'accumulation_plan'));

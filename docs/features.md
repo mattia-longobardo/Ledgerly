@@ -146,7 +146,10 @@ A budget is a monthly limit on a category, an account, or both.
 ## Funds
 
 **Funds** holds your pension funds. Each fund has its own account, so net worth counts its value
-once. There is one kind of fund: what a fund's page shows depends on how the money reaches it, and
+once — or not at all: a pension fund is kept out of the net worth by its account's «In net worth»
+(Cometa, since 2026-12-12), and stays in the total of Investments. A fund is a pension fund or an
+accumulation plan (a PAC, such as Fideuram), which Investments names as such; the kind is set in the
+database, no screen sets it yet. What a fund's page shows depends on how the money reaches it, and
 you say that when you add the fund.
 
 ![A fund and its returns](screenshots/fund.png)

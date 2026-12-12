@@ -5,7 +5,7 @@ import { users } from "../../../platform/auth/schema";
 import { inList } from "../../../platform/db/checks";
 import { createdAtColumn, idColumn, moment, updatedAtColumn } from "../../../platform/db/columns";
 import { accounts, balanceEntries } from "../../accounts/schema";
-import { FUND_STATES, VALUATION_SOURCES } from "../rules";
+import { FUND_KINDS, FUND_STATES, VALUATION_SOURCES } from "../rules";
 
 /**
  * A pension fund: its name, who runs it, and the account that holds its value, so net worth has one
@@ -24,6 +24,7 @@ export const funds = pgTable(
     /** The fund's or the position's identifier, as the person writes it. */
     code: text("code"),
     compartment: text("compartment"),
+    kind: text("kind", { enum: FUND_KINDS }).notNull().default("pension"),
     valuationAccountId: uuid("valuation_account_id")
       .notNull()
       .references(() => accounts.id, { onDelete: "no action" }),
@@ -37,6 +38,7 @@ export const funds = pgTable(
     unique("funds_valuation_account_uq").on(table.valuationAccountId),
     unique("funds_user_name_uq").on(table.userId, table.name),
     check("funds_state_ck", sql`${table.state} in (${sql.raw(inList(FUND_STATES))})`),
+    check("funds_kind_ck", sql`${table.kind} in (${sql.raw(inList(FUND_KINDS))})`),
     check("funds_name_ck", sql`length(btrim(${table.name})) between 1 and 80`),
     check("funds_code_ck", sql`${table.code} is null or length(${table.code}) <= 40`),
     check("funds_archived_ck", sql`(${table.state} = 'archived') = (${table.archivedAt} is not null)`),

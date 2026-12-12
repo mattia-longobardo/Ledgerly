@@ -29564,7 +29564,8 @@
                                   "enum": [
                                     "service",
                                     "manual_portfolio",
-                                    "pension_fund"
+                                    "pension_fund",
+                                    "accumulation_plan"
                                   ]
                                 },
                                 "accountId": {
@@ -42728,7 +42729,8 @@
                                   "enum": [
                                     "service",
                                     "manual_portfolio",
-                                    "pension_fund"
+                                    "pension_fund",
+                                    "accumulation_plan"
                                   ]
                                 },
                                 "accountId": {

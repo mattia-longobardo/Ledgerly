@@ -5,7 +5,7 @@
 import { type CivilDate, daysBetween } from "../../shared/dates";
 import { type Cents, sumCents } from "../../shared/money";
 
-export const PORTFOLIO_KINDS = ["service", "manual_portfolio", "pension_fund"] as const;
+export const PORTFOLIO_KINDS = ["service", "manual_portfolio", "pension_fund", "accumulation_plan"] as const;
 export type PortfolioKind = (typeof PORTFOLIO_KINDS)[number];
 
 /** The groups of decision B1, named by ST-2: «Azioni e crypto», «Fondi pensione». */
@@ -43,7 +43,7 @@ interface ServiceOrigin {
 /** What holds an account: a service or a fund. */
 export interface Holders {
   services: ReadonlyMap<string, ServiceOrigin>;
-  funds: ReadonlyMap<string, { id: string; name: string }>;
+  funds: ReadonlyMap<string, { id: string; name: string; kind?: string }>;
 }
 
 /**
@@ -73,7 +73,7 @@ const groupOf = (account: { type: string }): PortfolioGroup =>
 
 /**
  * The rows: every account of Overview's bucket, and every service and open fund off it (shown, not
- * counted). A fund's account is a `pension_fund`, a service has {@link serviceKind}, and an account
+ * counted). A fund's account is a `pension_fund` (an `accumulation_plan` for a PAC), a service has {@link serviceKind}, and an account
  * that is neither — kept as a total — is a `manual_portfolio`.
  */
 export function portfolioRows(accounts: readonly HeldAccount[], holders: Holders): PortfolioRow[] {
@@ -83,7 +83,13 @@ export function portfolioRows(accounts: readonly HeldAccount[], holders: Holders
       const fund = holders.funds.get(one.accountId) ?? null;
       const service = holders.services.get(one.accountId);
       const kind: PortfolioKind =
-        fund !== null ? "pension_fund" : service ? serviceKind(service) : "manual_portfolio";
+        fund !== null
+          ? fund.kind === "accumulation_plan"
+            ? "accumulation_plan"
+            : "pension_fund"
+          : service
+            ? serviceKind(service)
+            : "manual_portfolio";
       const valueOnly = kind === "manual_portfolio" && service?.provider !== "portfolio";
       return {
         ...one,

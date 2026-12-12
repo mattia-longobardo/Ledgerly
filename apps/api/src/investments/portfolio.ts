@@ -31,8 +31,12 @@ import { type FundLayer, maybe, ratio, type View } from "./dto";
 
 type ViewRows = Awaited<ReturnType<typeof accountsView>>["rows"];
 
-/** Each account as Overview counts it today: its bucket «investments», in the net worth, not archived. */
-function heldAccounts(rows: ViewRows): HeldAccount[] {
+/**
+ * Each account as Overview counts it today: its bucket «investments», in the net worth, not archived.
+ * A fund's account counts out of the net worth too (owner, 2026-12-12): the pension funds leave the
+ * net worth, not Investments. Overview passes no fund.
+ */
+function heldAccounts(rows: ViewRows, fundAccounts: ReadonlySet<string> = new Set()): HeldAccount[] {
   return rows.map((row) => ({
     accountId: row.account.id,
     name: row.account.name,
@@ -41,7 +45,9 @@ function heldAccounts(rows: ViewRows): HeldAccount[] {
     valueCents: row.balance,
     displayCents: row.display.balance,
     counted:
-      row.account.inNetWorth && row.account.state !== "archived" && bucketOf(row.account) === "investments",
+      (row.account.inNetWorth || fundAccounts.has(row.account.id)) &&
+      row.account.state !== "archived" &&
+      bucketOf(row.account) === "investments",
   }));
 }
 
@@ -157,10 +163,8 @@ export async function portfolioOf(
       { provider: one.investment.provider, accountOrigin: one.account.origin },
     ]),
   );
-  const listed = portfolioRows(heldAccounts(rows), { services, funds });
-  const fundCurrencies = new Set(
-    listed.filter((row) => row.kind === "pension_fund").map((row) => row.currency),
-  );
+  const listed = portfolioRows(heldAccounts(rows, new Set(funds.keys())), { services, funds });
+  const fundCurrencies = new Set(listed.filter((row) => row.fundId !== null).map((row) => row.currency));
   const measured = pnl.portfolio;
   const { netFlowsCents, capital } = portfolioMeasure(measured.services);
   const fundsGroup =
@@ -260,7 +264,7 @@ export async function fundLayers(
 /**
  * `GET /investments/funds` and `list_funds`: the funds with the numbers of «All» of their pages
  * (`fundsList`), an archived one too, each on its account, in its currency and in the display one at today's
- * rate. No type: every fund is a pension fund (decision H12).
+ * rate. No kind here: the home's rows carry it.
  */
 export async function fundsListOut(ctx: Pick<Ctx, "userId" | "timeZone" | "displayCurrency">) {
   const todayOn = today(ctx.timeZone);

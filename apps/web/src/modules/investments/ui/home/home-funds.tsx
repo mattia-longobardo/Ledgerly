@@ -71,7 +71,11 @@ function FundName({ fund, context }: { fund: ListedFund; context: HomeContext })
           <span className="truncate">{fund.row.name}</span>
         </Link>
       </span>
-      <span className="pl-7 text-sm text-muted">{text("portfolio.kinds.pension_fund")}</span>
+      <span className="pl-7 text-sm text-muted">
+        {text(
+          `portfolio.kinds.${fund.row.kind === "accumulation_plan" ? "accumulation_plan" : "pension_fund"}`,
+        )}
+      </span>
     </span>
   );
 }
