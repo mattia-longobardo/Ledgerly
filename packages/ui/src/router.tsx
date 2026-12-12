@@ -63,6 +63,27 @@ export function Link(props: LinkProps) {
   return <Implementation {...props} />;
 }
 
+/**
+ * A link that only changes the address: the open page keeps its data and its scroll, and the screens
+ * that read the address draw again (Next syncs `useSearchParams` with the History API). A chart's mode
+ * is one: following the link reloaded the page and brought it back to the top (owner, 2026-12-12).
+ * Without JavaScript, or with a modifier key, it is the plain link.
+ */
+export function ShallowLink(props: LinkProps) {
+  return (
+    <Link
+      {...props}
+      onClick={(event) => {
+        props.onClick?.(event);
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        window.history.pushState(null, "", props.href);
+      }}
+    />
+  );
+}
+
 /** The path of the open page, without its query. */
 export function usePathname(): string {
   return useContext(RouterContext).usePathname();

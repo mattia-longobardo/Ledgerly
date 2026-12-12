@@ -255,6 +255,7 @@ export function FundChart(props: ChartProps) {
           label={th("chart.view")}
           path={path}
           params={params}
+          shallow
           name="view"
           current={view}
           options={[

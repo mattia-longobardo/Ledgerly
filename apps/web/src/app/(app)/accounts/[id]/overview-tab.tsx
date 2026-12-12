@@ -171,6 +171,7 @@ function ChartControls({ page, chart, months }: { page: AccountPage; chart: Char
           label={text("chart.grain")}
           path={path}
           params={carried}
+          shallow
           name="grain"
           current={chart.period.grain}
           options={[
@@ -182,6 +183,7 @@ function ChartControls({ page, chart, months }: { page: AccountPage; chart: Char
           label={text("chart.mode")}
           path={path}
           params={carried}
+          shallow
           name="mode"
           current={chart.mode}
           options={[

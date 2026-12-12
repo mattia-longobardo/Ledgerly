@@ -82,6 +82,7 @@ export function SpendingCard({
           label={t("grain")}
           path={path}
           params={params}
+          shallow
           name="grain"
           current={grain}
           options={[

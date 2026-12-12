@@ -236,6 +236,7 @@ function CardBody({
             label={accountsText("detail.chart.grain")}
             path={path}
             params={carried}
+            shallow
             name={grainParam}
             current={period.grain}
             options={[

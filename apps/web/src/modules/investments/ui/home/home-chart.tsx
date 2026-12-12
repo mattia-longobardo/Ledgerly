@@ -218,6 +218,7 @@ export function HomeChart({ context }: { context: HomeContext }) {
           label={text("home.chart.view")}
           path="/investments"
           params={{ ...section.params, by: kept.by }}
+          shallow
           name="view"
           current={view}
           options={[

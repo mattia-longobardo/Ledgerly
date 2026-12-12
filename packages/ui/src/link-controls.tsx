@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "./cn";
-import { Link } from "./router";
+import { Link, ShallowLink } from "./router";
 import { type Params, withParams } from "./url";
 
 /**
@@ -18,6 +18,7 @@ export function LinkTabs({
   name,
   current,
   options,
+  shallow = false,
 }: {
   label: string;
   path: string;
@@ -26,7 +27,10 @@ export function LinkTabs({
   current: string;
   /** `count`, when given, is shown after the label the way the filter chips show theirs. */
   options: readonly { value: string; label: ReactNode; count?: number }[];
+  /** Only the address changes ({@link ShallowLink}): for a choice the screen draws from what it already read. */
+  shallow?: boolean;
 }) {
+  const Anchor = shallow ? ShallowLink : Link;
   return (
     <div
       role="group"
@@ -34,7 +38,7 @@ export function LinkTabs({
       className="inline-flex max-w-full flex-wrap gap-0.5 rounded-seg bg-hover p-0.5"
     >
       {options.map((option) => (
-        <Link
+        <Anchor
           key={option.value}
           href={withParams(path, params, { [name]: option.value })}
           aria-current={option.value === current ? "true" : undefined}
@@ -47,7 +51,7 @@ export function LinkTabs({
           {option.count !== undefined && (
             <span className="ml-1.5 text-micro text-muted tabular-nums">{option.count}</span>
           )}
-        </Link>
+        </Anchor>
       ))}
     </div>
   );

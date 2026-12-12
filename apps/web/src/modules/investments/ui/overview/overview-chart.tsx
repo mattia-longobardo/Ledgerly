@@ -159,6 +159,7 @@ export function OverviewChart({ page, view }: { page: ServicePage; view: Service
           label={text("home.chart.view")}
           path={`/investments/${page.id}`}
           params={{ ...page.section.params }}
+          shallow
           name="view"
           current={view}
           options={[

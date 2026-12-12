@@ -79,6 +79,7 @@ export function HomeComposition({ context }: { context: HomeContext }) {
           label={text("home.composition.by")}
           path="/investments"
           params={{ ...context.section.params, view: context.kept.view }}
+          shallow
           name="by"
           current={context.by}
           options={[
