@@ -5389,11 +5389,8 @@
         "not_computable": "not computable for this period"
       },
       "kinds": {
-        "service": "Connected service",
-        "manual_portfolio": "Value only",
         "pension_fund": "Pension fund"
-      },
-      "notInTotal": "not in the total"
+      }
     },
     "portfolioForm": {
       "title": "Manual portfolio",

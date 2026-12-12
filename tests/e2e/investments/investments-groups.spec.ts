@@ -3,6 +3,7 @@
 // The `layout` user has services, accounts with value only and pension funds.
 import { expect, type Page, test } from "@playwright/test";
 import { sessionState } from "../_shared/env";
+import { fundRows } from "../_shared/funds";
 
 test.use({ storageState: sessionState("layout") });
 
@@ -11,14 +12,14 @@ const GROUPS = ["stocks_crypto", "pension_funds"] as const;
 /** The figure of a test id on the page as shown: the table at 1440 px, the list on a phone. */
 const shown = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true }).first();
 
-test("one total: each group's subtotal is Overview's, and the value today is Overview's tile", async ({
+test("one total: each chip's value today is Overview's group, and «All» is Overview's tile", async ({
   page,
 }) => {
   await page.goto("/");
   const investments = await shown(page, "overview-group-investments").textContent();
   const overview = Object.fromEntries(
     await Promise.all(
-      GROUPS.map(async (id) => [id, await shown(page, `overview-group-${id}`).getAttribute("data-cents")]),
+      GROUPS.map(async (id) => [id, await shown(page, `overview-group-${id}`).textContent()]),
     ),
   );
   expect(investments).not.toBe("");
@@ -26,8 +27,8 @@ test("one total: each group's subtotal is Overview's, and the value today is Ove
   await page.goto("/investments");
   await expect(page.getByTestId("portfolio-value")).toContainText(investments!);
   for (const id of GROUPS) {
-    const subtotal = page.getByTestId(`portfolio-group-${id}`).getByTestId("group-subtotal");
-    await expect(subtotal).toHaveAttribute("data-cents", overview[id]!);
+    await page.goto(`/investments?group=${id}`);
+    await expect(page.getByTestId("portfolio-value")).toContainText(overview[id]!);
   }
 });
 
@@ -36,10 +37,10 @@ test("the chip «Pension funds» keeps its group only, and a fund opens at its a
   await page.getByRole("group", { name: "Groups" }).getByRole("link", { name: "Pension funds" }).click();
   await expect(page).toHaveURL(/group=pension_funds/);
   await expect(page).toHaveURL(/preset=all/);
-  await expect(page.getByTestId("portfolio-group-stocks_crypto")).toHaveCount(0);
+  await expect(page.getByTestId("service-row")).toHaveCount(0);
   await expect(page.getByTestId("pnl-hero")).toHaveCount(0);
 
-  const fund = page.getByTestId("portfolio-group-pension_funds").getByTestId("portfolio-row").first();
+  const fund = fundRows(page).first();
   await expect(fund).toContainText("Pension fund");
   const name = (await fund.getByRole("link").textContent())!;
   await fund.getByRole("link").click();
@@ -54,12 +55,7 @@ test("the old addresses of Funds lead to Investments, never to a 404", async ({ 
   await expect(page).toHaveURL(/\/investments\?.*group=pension_funds/);
   await expect(page).toHaveURL(/preset=all/);
 
-  const href = await page
-    .getByTestId("portfolio-group-pension_funds")
-    .getByTestId("portfolio-row")
-    .first()
-    .getByRole("link")
-    .getAttribute("href");
+  const href = await fundRows(page).first().getByRole("link").getAttribute("href");
   const accountId = href!.match(/\/investments\/([0-9a-f-]{36})/)![1];
   await page.goto(`/investments/${accountId}?tab=settings`);
   const fundId = await page.evaluate(async (account) => {
@@ -84,5 +80,5 @@ test("an investment of Overview leads to its group in Investments", async ({ pag
     .first();
   await fund.click();
   await expect(page).toHaveURL(/\/investments\?group=pension_funds$/);
-  await expect(page.getByTestId("portfolio-group-pension_funds")).toBeVisible();
+  await expect(fundRows(page).first()).toBeVisible();
 });

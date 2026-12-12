@@ -295,6 +295,9 @@ export interface FundLayer {
   fundId: string;
   bars: (Cents | null)[];
   values: (Cents | null)[];
+  /** The fund's gain and return of the period, as Funds measures them: its row in the list. */
+  gainCents: Cents | null;
+  rate: number | null;
 }
 
 /**
@@ -336,6 +339,8 @@ export function chartOut(
         bars: one.bars.map(maybe),
         values: one.values.map(maybe),
         returns: asReturns(one.bars),
+        gain: maybe(one.gainCents),
+        rate: ratio(one.rate),
       })),
     }),
     bars: bars.map(maybe),

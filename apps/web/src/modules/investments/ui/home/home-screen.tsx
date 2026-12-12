@@ -94,6 +94,8 @@ function HomeView({ context }: { context: HomeContext }) {
         chip !== "stocks_crypto" && (
           <HighlightScope className="flex flex-col gap-4">
             <HomeChart context={context} />
+            {/* The funds' list, now that the groups' cards are gone (owner, 2026-12-12). */}
+            <HomeServices context={context} />
           </HighlightScope>
         )
       )}

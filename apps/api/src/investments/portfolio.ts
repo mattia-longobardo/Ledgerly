@@ -251,6 +251,8 @@ export async function fundLayers(
         return own;
       }),
       values: heldValues(line.fund, view.valueDays).map(display),
+      gainCents: display(line.measure.gainCents),
+      rate: line.measure.rate,
     };
   });
 }

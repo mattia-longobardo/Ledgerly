@@ -274,6 +274,9 @@ export const investmentsHome = z.object({
           bars: z.array(money().nullable()),
           values: z.array(money().nullable()),
           returns: z.array(ratio()),
+          /** The fund's gain and return of the period (Funds' measure): its row in the services' list. */
+          gain: money().nullable(),
+          rate: ratio(),
         }),
       )
       .optional(),

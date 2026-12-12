@@ -5389,11 +5389,8 @@
         "not_computable": "non calcolabile per questo periodo"
       },
       "kinds": {
-        "service": "Servizio collegato",
-        "manual_portfolio": "Solo valore",
         "pension_fund": "Fondo pensione"
-      },
-      "notInTotal": "fuori dal totale"
+      }
     },
     "portfolioForm": {
       "title": "Portafoglio manuale",

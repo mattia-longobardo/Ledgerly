@@ -14,6 +14,7 @@ import { Link } from "@ledgerly/ui/router";
 import { Td, TotalRow, Tr } from "@ledgerly/ui/table";
 import { TONE_TEXT, toneOfSign } from "@ledgerly/ui/tone";
 import { centsOf } from "../present";
+import { fundRows, type ListedFund, listedFunds, weightsOf } from "./home-funds";
 import { chipKpis, type HomeContext, type HomeService } from "./home-view";
 
 function StateBadge({ service, context }: { service: HomeService; context: HomeContext }) {
@@ -136,7 +137,10 @@ function ContributionCell({ service, context }: { service: HomeService; context:
   );
 }
 
-function useColumns(context: HomeContext): DataColumn<HomeService>[] {
+function useColumns(
+  context: HomeContext,
+  weightOf: (service: HomeService) => number | null,
+): DataColumn<HomeService>[] {
   const text = useTranslations("investments");
   return [
     {
@@ -178,13 +182,21 @@ function useColumns(context: HomeContext): DataColumn<HomeService>[] {
       key: "weight",
       header: text("services.weight"),
       align: "right",
-      cell: (service) => context.percent(service.weight, false),
+      cell: (service) => context.percent(weightOf(service), false),
     },
   ];
 }
 
 /** A service on a phone: its name, value and weight on the left, its P&L and return on the right. */
-function ServiceCard({ service, context }: { service: HomeService; context: HomeContext }) {
+function ServiceCard({
+  service,
+  context,
+  weight,
+}: {
+  service: HomeService;
+  context: HomeContext;
+  weight: number | null;
+}) {
   const text = useTranslations("investments");
   const { money, percent, home } = context;
   const line =
@@ -193,7 +205,7 @@ function ServiceCard({ service, context }: { service: HomeService; context: Home
       : [
           money(service.value, { currency: service.currency }),
           counterValue(service, home.currency) ? `≈ ${money(service.displayValue)}` : null,
-          service.weight === null ? null : percent(service.weight, false),
+          weight === null ? null : percent(weight, false),
         ]
           .filter(Boolean)
           .join(" · ");
@@ -213,18 +225,27 @@ function ServiceCard({ service, context }: { service: HomeService; context: Home
   );
 }
 
-/** The transfers between services and the total: the table's footer, the cards' last lines. */
-function useTotals(context: HomeContext) {
+/**
+ * The funds, the transfers between services and the total: the table's footer, the cards' last lines.
+ * The total is the services' own, or the chip's once its funds are listed too.
+ */
+function useTotals(
+  context: HomeContext,
+  funds: readonly ListedFund[],
+  fundWeight: (fund: ListedFund) => number | null,
+) {
   const text = useTranslations("investments");
   const { home, money, percent } = context;
-  // The services' own total: the hero may add the pension funds (PERS-827), this list never does.
-  const own = chipKpis(home, "stocks_crypto");
+  const own = chipKpis(home, funds.length > 0 ? context.chip : "stocks_crypto");
   const hero = own?.gain ?? null;
+  const value = funds.length > 0 ? (own?.value ?? null) : home.totals.value;
+  const listed = fundRows(funds, context, fundWeight);
   const transfers = home.pnl.transfers;
-  const moved = centsOf(transfers) !== 0n;
+  const moved = context.chip !== "pension_funds" && centsOf(transfers) !== 0n;
   const heroTone = TONE_TEXT[toneOfSign(centsOf(hero))];
   const footer = (
     <>
+      {listed.table}
       {moved && (
         <Tr data-testid="transfers-row" data-cents={String(centsOf(transfers))}>
           <Td muted>{text("home.services.transfers")}</Td>
@@ -236,7 +257,7 @@ function useTotals(context: HomeContext) {
         </Tr>
       )}
       <TotalRow label={text("home.services.total")}>
-        <Td align="right">{money(home.totals.value)}</Td>
+        <Td align="right">{money(value)}</Td>
         <Td align="right" className={heroTone}>
           {money(hero, { signed: true })}
         </Td>
@@ -248,6 +269,7 @@ function useTotals(context: HomeContext) {
   );
   const cardFooter = (
     <>
+      {listed.cards}
       {moved && (
         <li className="flex justify-between gap-3 border-t border-border px-4 py-2.5 text-sm text-muted">
           <span>{text("home.services.transfers")}</span>
@@ -265,18 +287,25 @@ function useTotals(context: HomeContext) {
 
 export function HomeServices({ context }: { context: HomeContext }) {
   const text = useTranslations("investments");
-  const columns = useColumns(context);
-  const { footer, cardFooter } = useTotals(context);
+  const funds = listedFunds(context.home);
+  // «Pension funds» lists its funds alone; «All» the services first, then the funds.
+  const fundsOnly = context.chip === "pension_funds";
+  const services = fundsOnly ? [] : context.home.services;
+  const weights = weightsOf(context, funds);
+  const columns = useColumns(context, weights.service);
+  const { footer, cardFooter } = useTotals(context, funds, weights.fund);
   return (
     <Card padded={false} className="min-w-0">
-      <CardHeader title={text("services.title")} />
+      <CardHeader title={fundsOnly ? text("portfolio.groups.pension_funds") : text("services.title")} />
       <p className="-mt-2 px-4 pb-2 text-sm text-muted">{text("home.services.note")}</p>
       <DataTable
         columns={columns}
-        rows={context.home.services}
+        rows={services}
         rowKey={(service) => service.accountId}
         rowProps={(service) => ({ "data-testid": "service-row", "data-series-row": service.accountId })}
-        card={(service) => <ServiceCard service={service} context={context} />}
+        card={(service) => (
+          <ServiceCard service={service} context={context} weight={weights.service(service)} />
+        )}
         cardProps={(service) => ({
           "data-testid": "service-item",
           "data-series-row": service.accountId,

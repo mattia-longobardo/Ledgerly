@@ -7,7 +7,7 @@ import { APRIL, FEBRUARY, JANUARY, MARCH, THIRTEENTH } from "../../../test/fixtu
 import { twinPdf } from "../../../test/fixtures/payroll/twin";
 import { sessionState } from "../_shared/env";
 import { LAST_YEAR } from "../_shared/helpers";
-import { addFund, FUNDS, fundLink, fundPath } from "../_shared/funds";
+import { addFund, FUNDS, fundLink, fundPath, fundRows } from "../_shared/funds";
 
 /** The twins are dated 2031, and a fund's pages read nothing after today: last year, every day of it past. */
 const lastYear = <T>(twin: T): T =>
@@ -206,7 +206,7 @@ test.describe("a fund fed by the payslip", () => {
     await test.step("the list shows the fund", async () => {
       // R5b: a row of «Pension funds» on the Investments home, with its value today.
       await page.goto(FUNDS);
-      const row = page.getByTestId("portfolio-row").filter({ hasText: "Cometa" });
+      const row = fundRows(page).filter({ hasText: "Cometa" });
       await expect(row).toContainText("950,00 €");
     });
   });

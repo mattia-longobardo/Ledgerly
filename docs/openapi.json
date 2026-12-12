@@ -42452,6 +42452,23 @@
                                     "null"
                                   ]
                                 }
+                              },
+                              "gain": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^-?\\d+\\.\\d{2}$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "rate": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -42459,7 +42476,9 @@
                               "fundId",
                               "bars",
                               "values",
-                              "returns"
+                              "returns",
+                              "gain",
+                              "rate"
                             ]
                           }
                         }

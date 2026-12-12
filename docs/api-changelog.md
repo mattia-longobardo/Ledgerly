@@ -4,6 +4,11 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · A pension fund's gain and return on the home's chart (additive)
+
+- Added `gain` and `rate` to each layer of `chart.funds` of `GET /investments/home`
+  (`get_investments_home`): the fund's gain and return of the period, as Funds measures them.
+
 ## Unreleased · An investment account takes an IBAN
 
 - `POST /accounts` and `PATCH /accounts/{id}`: an account of type `investment` keeps the `iban` it is

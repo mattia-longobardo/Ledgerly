@@ -1,20 +1,15 @@
 "use client";
 
 // The one list of Investments (rewrite plan R5b, decisions B1, B2, Q2; 11-standardization.md §11.4): the
-// chips «All · Stocks and crypto · Pension funds», the four KPIs of the chip, and the groups with their
-// subtotal and their rows — services, accounts with value only and pension funds. Every figure is a
+// chips «All · Stocks and crypto · Pension funds» and the four KPIs of the chip. Every figure is a
 // field of `total` and `groups` of `GET /investments/home`: the screen adds nothing up.
 import { useTranslations } from "next-intl";
-import { Card, CardHeader } from "@ledgerly/ui/card";
 import { KpiTile } from "@ledgerly/ui/kpi-tile";
 import { LinkTabs } from "@ledgerly/ui/link-controls";
-import { Link } from "@ledgerly/ui/router";
 import { toneOfSign } from "@ledgerly/ui/tone";
 import { centsOf } from "../present";
 import { chipKpis, CHIPS, type HomeContext } from "./home-view";
 
-type Group = HomeContext["home"]["groups"][number];
-type Row = Group["rows"][number];
 type Kpis = HomeContext["home"]["total"];
 
 /** The chips: links, so the choice is in the address with the period, and Back undoes it. */
@@ -72,82 +67,16 @@ function KpiRow({ kpis, context }: { kpis: Kpis; context: HomeContext }) {
   );
 }
 
-/** A row's page: a service's or a fund's in Investments; an account kept as a total has its own in Accounts. */
-function rowHref(row: Row, context: HomeContext): string {
-  const inInvestments =
-    row.kind === "pension_fund" || context.home.services.some((one) => one.accountId === row.accountId);
-  return inInvestments ? context.serviceHref(row.accountId) : `/accounts/${row.accountId}`;
-}
-
-function PortfolioRow({ row, context }: { row: Row; context: HomeContext }) {
-  const text = useTranslations("investments.portfolio");
-  const { money, home } = context;
-  const own = row.currency !== home.currency && row.value !== null;
-  return (
-    <li
-      data-testid="portfolio-row"
-      className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5 last:border-0"
-    >
-      <span className="flex min-w-0 flex-col">
-        {/* No prefetch: each row's page asks the server who holds the account (2-3 reads of `/api/v1`). */}
-        <Link
-          href={rowHref(row, context)}
-          prefetch={false}
-          className="focus-ring inline-flex min-h-6 min-w-0 items-center rounded-sm font-medium hover:underline"
-        >
-          <span className="truncate">{row.name}</span>
-        </Link>
-        <span className="text-sm text-muted">
-          {text(`kinds.${row.kind}`)}
-          {!row.inTotal && ` · ${text("notInTotal")}`}
-        </span>
-      </span>
-      <span className="flex flex-col items-end tabular-nums">
-        <span className="font-semibold">{money(row.displayValue)}</span>
-        {own && <span className="text-sm text-muted">{money(row.value, { currency: row.currency })}</span>}
-      </span>
-    </li>
-  );
-}
-
-/** A group: its name, its subtotal — the tile of Overview — and its rows. */
-function GroupCard({ group, context }: { group: Group; context: HomeContext }) {
-  const text = useTranslations("investments.portfolio");
-  return (
-    <Card padded={false} data-testid={`portfolio-group-${group.id}`}>
-      <CardHeader
-        title={text(`groups.${group.id}`)}
-        actions={
-          <span
-            data-testid="group-subtotal"
-            data-cents={String(centsOf(group.kpis.value) ?? "")}
-            className="font-semibold tabular-nums"
-          >
-            {context.money(group.kpis.value)}
-          </span>
-        }
-      />
-      <ul>
-        {group.rows.map((row) => (
-          <PortfolioRow key={row.accountId} row={row} context={context} />
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-/** The chips, the KPIs of the chip, and its groups. */
+/**
+ * The chips and the KPIs of the chip. The groups' cards with their rows are gone (owner, 2026-12-12):
+ * the services' list and the chart name every account already.
+ */
 export function HomePortfolio({ context }: { context: HomeContext }) {
-  const { home, chip } = context;
-  const groups = home.groups.filter((group) => chip === "all" || group.id === chip);
-  const kpis = chipKpis(home, chip);
+  const kpis = chipKpis(context.home, context.chip);
   return (
     <section className="flex flex-col gap-4">
       <Chips context={context} />
       {kpis && <KpiRow kpis={kpis} context={context} />}
-      {groups.map((group) => (
-        <GroupCard key={group.id} group={group} context={context} />
-      ))}
     </section>
   );
 }

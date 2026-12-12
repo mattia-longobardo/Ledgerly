@@ -2,7 +2,7 @@
 // one fund model since release N6, docs/design/rewrite-plan/ux/n6-pension-fund.md §3, §9).
 import { expect, test } from "@playwright/test";
 import { sessionState } from "../_shared/env";
-import { addFund, FUNDS } from "../_shared/funds";
+import { addFund, FUNDS, fundRows } from "../_shared/funds";
 
 // Its own user: two Fideuram debits on a synced account (scripts/seed-e2e.ts).
 test.use({ storageState: sessionState("funds") });
@@ -20,9 +20,9 @@ test("a fund with a debit is created, fed by its debits, valued and measured", a
   let fundUrl = "";
 
   await test.step("the fund is created from the form, with its debit and its two fees", async () => {
-    // No fund yet: «Pension funds» is not a group of the home (R5b), and «Add investment» offers it.
+    // No fund yet: the home lists none (R5b), and «Add investment» offers one.
     await page.goto("/investments");
-    await expect(page.getByTestId("portfolio-group-pension_funds")).toHaveCount(0);
+    await expect(fundRows(page)).toHaveCount(0);
     await addFund(page);
     await expect(page).toHaveURL(/\/investments\/new-fund$/);
     const form = page.getByTestId("fund-wizard");
@@ -104,7 +104,7 @@ test("a fund with a debit is created, fed by its debits, valued and measured", a
   await test.step("the list shows the fund and the palette finds it", async () => {
     // R5b: the fund is a row of «Pension funds» on the Investments home, with its value today.
     await page.goto(FUNDS);
-    const row = page.getByTestId("portfolio-group-pension_funds").getByTestId("portfolio-row");
+    const row = fundRows(page);
     await expect(row).toContainText("Fideuram Piano Accumulo");
     await expect(row).toContainText("5.600,00 €");
     await page.getByRole("button", { name: /Search or jump to/ }).click();

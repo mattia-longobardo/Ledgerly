@@ -1,13 +1,16 @@
-// tests/e2e/_shared/funds.ts — where a fund is since R5b (decision B1b): a row of «Pension funds» on the
-// Investments home, its page at its account's address in Investments.
+// tests/e2e/_shared/funds.ts — where a fund is since R5b (decision B1b): a row of the list of «Pension
+// funds» on the Investments home (the groups' cards went on 2026-12-12), its page at its account's address.
 import type { Page } from "@playwright/test";
 
 /** The pension funds of the Investments home: the old `/funds` leads here. */
 export const FUNDS = "/investments?group=pension_funds";
 
+/** The funds' rows of the home's list as shown: the table at 1440 px, the cards on a phone. */
+export const fundRows = (page: Page) =>
+  page.locator('[data-testid="fund-row"], [data-testid="fund-item"]').filter({ visible: true });
+
 /** A fund's link in its row of «Pension funds». */
-export const fundLink = (page: Page, name: string) =>
-  page.getByTestId("portfolio-group-pension_funds").getByRole("link", { name, exact: true });
+export const fundLink = (page: Page, name: string) => fundRows(page).getByRole("link", { name, exact: true });
 
 /** The fund's own address, read from its row; `query` is the period the home is opened with. */
 export async function fundPath(page: Page, name: string, query = ""): Promise<string> {
