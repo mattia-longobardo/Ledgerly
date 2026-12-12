@@ -469,6 +469,8 @@ describe("a quarter the schedule carried beside the fund's own operations", () =
       [
         operation({
           operationDate: "2026-01-20",
+          competenceYear: 2025,
+          competenceQuarter: 4,
           workerCents: 10_00n,
           employerCents: 20_00n,
           tfrCents: 50_00n,

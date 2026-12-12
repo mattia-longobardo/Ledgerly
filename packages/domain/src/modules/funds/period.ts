@@ -167,7 +167,10 @@ export function fundFlows(
     const accrued = (component: string) =>
       quarter.components.find((one) => one.component === component && one.status === "transferred")
         ?.accruedCents ?? 0n;
-    const { contributionCents: contribution, enrollmentCents: enrollment } = transferredParts(quarter);
+    const { contributionCents: contribution, enrollmentCents: enrollment } = transferredParts(
+      quarter,
+      operations,
+    );
     if (contribution !== 0n) {
       flows.push({
         on: quarter.due,

@@ -161,24 +161,34 @@ const gross = (operation: OperationLike) =>
  * What the payslips say a transferred quarter carried that no operation of the fund's covers: only
  * its components still `transferred` (no credit known), so a quarter with an operation is that
  * operation and never counted twice. Contribution and enrolment apart, gross.
+ *
+ * An operation with no competence period cannot be tied to a quarter: while the fund has one of a
+ * kind, the schedule does not stand in for that kind, or the same money would count twice (an
+ * enrolment written by hand has no period).
  */
-export function transferredParts(quarter: QuarterStatus): {
-  contributionCents: Cents;
-  enrollmentCents: Cents;
-} {
+export function transferredParts(
+  quarter: QuarterStatus,
+  operations: readonly OperationLike[] = [],
+): { contributionCents: Cents; enrollmentCents: Cents } {
   if (quarter.status !== "transferred") return { contributionCents: 0n, enrollmentCents: 0n };
+  const unlinked = (classification: string) =>
+    operations.some(
+      (operation) =>
+        operation.classification === classification &&
+        (operation.competenceYear === null || operation.competenceQuarter === null),
+    );
   const open = quarter.components.filter((one) => one.status === "transferred");
   const openSum = (pick: (component: string) => boolean) =>
     open.filter((one) => pick(one.component)).reduce<Cents>((sum, one) => sum + (one.accruedCents ?? 0n), 0n);
   return {
-    contributionCents: openSum((component) => component !== "enrollment"),
-    enrollmentCents: openSum((component) => component === "enrollment"),
+    contributionCents: unlinked("contribution") ? 0n : openSum((component) => component !== "enrollment"),
+    enrollmentCents: unlinked("enrollment") ? 0n : openSum((component) => component === "enrollment"),
   };
 }
 
 /** {@link transferredParts} with the fees Settings records as the estimate of what was taken off. */
-function transferredFlow(quarter: QuarterStatus, fees: PensionFees) {
-  const { contributionCents, enrollmentCents } = transferredParts(quarter);
+function transferredFlow(quarter: QuarterStatus, fees: PensionFees, operations: readonly OperationLike[]) {
+  const { contributionCents, enrollmentCents } = transferredParts(quarter, operations);
   return netOfFees(contributionCents, enrollmentCents, fees);
 }
 
@@ -214,7 +224,7 @@ export function pensionMetrics(input: {
   // (GC §1 keeps it apart from what the fund's own operations say was credited).
   const transferred = quarters.filter((quarter) => quarter.status === "transferred");
   const transferredCents = transferred.reduce<Cents>(
-    (sum, quarter) => sum + transferredFlow(quarter, fees).grossCents,
+    (sum, quarter) => sum + transferredFlow(quarter, fees, input.operations).grossCents,
     0n,
   );
 
@@ -231,7 +241,7 @@ export function pensionMetrics(input: {
     (quarter) => quarter.due !== null && (until === null || quarter.due <= until),
   );
   const carriedCents = carried.reduce<Cents>(
-    (sum, quarter) => sum + transferredFlow(quarter, fees).grossCents,
+    (sum, quarter) => sum + transferredFlow(quarter, fees, input.operations).grossCents,
     0n,
   );
   const basis = paidIn + carriedCents;
@@ -269,8 +279,8 @@ export function pensionMetrics(input: {
     total(byClass(classes, input.operations), (operation) => operation.feesCents);
   // With no operation of its own, the fees are the ones Settings records, quarter by quarter.
   const estimated = transferred.map((quarter) => {
-    const enrollment = transferredParts(quarter).enrollmentCents;
-    const flow = transferredFlow(quarter, fees);
+    const enrollment = transferredParts(quarter, input.operations).enrollmentCents;
+    const flow = transferredFlow(quarter, fees, input.operations);
     const enrollmentFee = netOfFees(0n, enrollment, fees).feesCents;
     return { enrollment, enrollmentFee, associationFee: flow.feesCents - enrollmentFee };
   });
@@ -439,7 +449,10 @@ export function paidInFlows(
     ...inflows.map((operation) => ({ on: operation.operationDate, chargedCents: gross(operation) })),
     ...quarters
       .filter((quarter) => quarter.status === "transferred" && quarter.due !== null)
-      .map((quarter) => ({ on: quarter.due!, chargedCents: transferredFlow(quarter, fees).grossCents }))
+      .map((quarter) => ({
+        on: quarter.due!,
+        chargedCents: transferredFlow(quarter, fees, operations).grossCents,
+      }))
       .filter((flow) => flow.chargedCents !== 0n),
   ];
 }

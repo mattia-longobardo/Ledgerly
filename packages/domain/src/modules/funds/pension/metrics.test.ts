@@ -532,6 +532,31 @@ describe("a quarter the schedule carried beside the fund's own operations", () =
     expect(lines.find((line) => line.key === "invested")?.cents).toBe(302_286n);
   });
 
+  it("does not stand in for an enrolment written with no period, which no quarter can claim", () => {
+    const unlinked = operations.map((one) =>
+      one.classification === "enrollment" ? { ...one, competenceYear: null, competenceQuarter: null } : one,
+    );
+    const again = reconcile({
+      competences,
+      operations: unlinked,
+      decisions: [],
+      period: "quarter",
+      calendar: QUARTERLY_CALENDAR,
+      toleranceDays: DEFAULT_TOLERANCE_DAYS,
+      today: "2026-12-12",
+    });
+    const value = { cents: 305_682n, on: "2026-11-30", source: "manual" as const };
+    const figures = pensionMetrics({
+      value,
+      operations: unlinked,
+      movements: [],
+      quarters: again,
+      fees: QUARTERLY_FEES,
+    });
+    expect(figures.gainBasisCents).toBe(304_518n);
+    expect(figures.enrollmentCents).toBe(1_032n);
+  });
+
   it("draws the quarter into the paid-in line at its deadline", () => {
     expect(paidInAt(operations, ["2026-09-01", "2026-10-01"], quarters)).toEqual([220_338n, 304_518n]);
   });
