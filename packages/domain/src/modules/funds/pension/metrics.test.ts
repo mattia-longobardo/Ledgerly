@@ -322,9 +322,18 @@ describe("the six quantities (GC §1, §9, §12)", () => {
       const months: MonthKey[] = ["2031-03-01", "2031-04-01", "2031-05-01"];
       // I 2031 lands on 20 Apr 2031: nothing in March, 670.32 with its enrolment from April on.
       expect(paidInAt([], months, quarters)).toEqual([0n, 67_032n, 67_032n]);
-      // With an operation of its own the fund's own figures win: `FIRST` is worth 660.00, so
-      // adding the stand-in on top of it would read 1 330.32 here.
-      expect(paidInAt([FIRST], months, quarters)).toEqual([0n, 66_000n, 66_000n]);
+      // A quarter with an operation is that operation: `FIRST` is worth 660.00, and only the
+      // enrolment quotas no operation covers stand in beside it, never the 660.00 a second time.
+      const withFirst = reconcile({
+        competences: COMPETENCES,
+        operations: [FIRST],
+        decisions: [],
+        period: "quarter",
+        calendar: QUARTERLY_CALENDAR,
+        toleranceDays: DEFAULT_TOLERANCE_DAYS,
+        today: "2032-03-31",
+      });
+      expect(paidInAt([FIRST], months, withFirst)).toEqual([0n, 67_032n, 67_032n]);
     });
 
     it("leaves a quarter carried after the value's date out of the gain", () => {
@@ -413,5 +422,117 @@ describe("the compartment and the units points (funds-ux §4, §5.2)", () => {
       ["2031-04-28", "units"],
       ["2031-05-01", "statement"],
     ]);
+  });
+});
+
+/*
+  The owner's Cometa position at 30/11/2026, from the fund's own statement: three quarters entered
+  as operations, the third quarter of 2026 not yet, its payslips past their deadline. The value
+  holds that quarter, so the gain has to count it as paid in: +11,64 € as the statement says, not
+  the +853,44 € of the operations alone (owner, 2026-12-12).
+*/
+describe("a quarter the schedule carried beside the fund's own operations", () => {
+  const month = (payrollPeriod: string, worker: bigint, employer: bigint, tfr: bigint) => ({
+    id: payrollPeriod,
+    year: Number(payrollPeriod.slice(0, 4)),
+    quarter: Math.floor((Number(payrollPeriod.slice(5, 7)) - 1) / 3) + 1,
+    payrollPeriod,
+    workerCents: worker,
+    employerCents: employer,
+    tfrCents: tfr,
+    workerEnrollmentCents: payrollPeriod === "2025-11-01" ? 516n : null,
+    employerEnrollmentCents: payrollPeriod === "2025-11-01" ? 516n : null,
+  });
+  const competences = [
+    month("2025-11-01", 707n, 0n, 20_119n),
+    month("2025-12-01", 2_826n, 6_476n, 24_216n),
+    month("2026-01-01", 2_826n, 5_181n, 19_373n),
+    month("2026-02-01", 2_826n, 5_181n, 19_374n),
+    month("2026-03-01", 2_826n, 5_181n, 19_373n),
+    month("2026-04-01", 2_826n, 5_181n, 19_373n),
+    month("2026-05-01", 2_826n, 5_181n, 19_373n),
+    month("2026-06-01", 3_066n, 5_621n, 19_374n),
+    month("2026-07-01", 3_066n, 5_621n, 19_373n),
+    month("2026-08-01", 3_066n, 5_621n, 19_373n),
+    month("2026-09-01", 3_066n, 5_621n, 19_373n),
+    month("2026-10-01", 3_066n, 5_621n, 19_746n),
+    month("2026-11-01", 3_066n, 5_621n, 20_710n),
+  ];
+  const operations = [
+    operation({
+      operationDate: "2026-01-20",
+      competenceYear: 2025,
+      competenceQuarter: 4,
+      workerCents: 3_533n,
+      employerCents: 6_476n,
+      tfrCents: 44_335n,
+      feesCents: 300n,
+      netCents: 54_044n,
+    }),
+    operation({
+      classification: "enrollment",
+      operationDate: "2026-01-20",
+      competenceYear: 2025,
+      competenceQuarter: 4,
+      otherCents: 1_032n,
+      feesCents: 1_032n,
+    }),
+    operation({
+      operationDate: "2026-04-13",
+      competenceYear: 2026,
+      competenceQuarter: 1,
+      workerCents: 8_478n,
+      employerCents: 15_543n,
+      tfrCents: 58_120n,
+      feesCents: 300n,
+      netCents: 81_841n,
+    }),
+    operation({
+      operationDate: "2026-07-16",
+      competenceYear: 2026,
+      competenceQuarter: 2,
+      workerCents: 8_718n,
+      employerCents: 15_983n,
+      tfrCents: 58_120n,
+      feesCents: 300n,
+      netCents: 82_521n,
+    }),
+  ];
+  const quarters = reconcile({
+    competences,
+    operations,
+    decisions: [],
+    period: "quarter",
+    calendar: QUARTERLY_CALENDAR,
+    toleranceDays: DEFAULT_TOLERANCE_DAYS,
+    today: "2026-12-12",
+  });
+  const metrics = pensionMetrics({
+    value: { cents: 305_682n, on: "2026-11-30", source: "manual" },
+    operations,
+    movements: [],
+    quarters,
+    fees: QUARTERLY_FEES,
+  });
+
+  it("measures the gain against the operations and the quarter they do not cover yet", () => {
+    expect(metrics.paidInCents).toBe(220_338n);
+    expect(metrics.transferredCents).toBe(84_180n);
+    // Totale entrate of the statement: 3 045,18 €; Rendimento: 11,64 €.
+    expect(metrics.gainBasisCents).toBe(304_518n);
+    expect(metrics.gainCents).toBe(1_164n);
+  });
+
+  it("closes the bridge on the statement's net with no unexplained line", () => {
+    // Quota spese of the statement: 4 × 3,00 € + 10,32 € of enrolment.
+    expect(metrics.feesEnrollmentCents + metrics.feesAssociationCents).toBe(2_232n);
+    const lines = bridge(metrics)!;
+    expect(lines.find((line) => line.key === "other")).toBeUndefined();
+    // The statement's Importo netto spese summed: 3 022,86 €.
+    expect(lines.find((line) => line.key === "invested")?.cents).toBe(302_286n);
+  });
+
+  it("draws the quarter into the paid-in line at its deadline", () => {
+    expect(paidInAt(operations, ["2026-09-01", "2026-10-01"], quarters)).toEqual([220_338n, 304_518n]);
   });
 });

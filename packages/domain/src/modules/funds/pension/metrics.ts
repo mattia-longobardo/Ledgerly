@@ -158,12 +158,28 @@ const gross = (operation: OperationLike) =>
   operation.workerCents + operation.employerCents + operation.tfrCents + operation.otherCents;
 
 /**
- * A transferred quarter as the payslips tell it, with no export: worker + employer + TFR and the
- * enrolment quotas gross, and the fees Settings records as the estimate of what was taken off.
+ * What the payslips say a transferred quarter carried that no operation of the fund's covers: only
+ * its components still `transferred` (no credit known), so a quarter with an operation is that
+ * operation and never counted twice. Contribution and enrolment apart, gross.
  */
+export function transferredParts(quarter: QuarterStatus): {
+  contributionCents: Cents;
+  enrollmentCents: Cents;
+} {
+  if (quarter.status !== "transferred") return { contributionCents: 0n, enrollmentCents: 0n };
+  const open = quarter.components.filter((one) => one.status === "transferred");
+  const openSum = (pick: (component: string) => boolean) =>
+    open.filter((one) => pick(one.component)).reduce<Cents>((sum, one) => sum + (one.accruedCents ?? 0n), 0n);
+  return {
+    contributionCents: openSum((component) => component !== "enrollment"),
+    enrollmentCents: openSum((component) => component === "enrollment"),
+  };
+}
+
+/** {@link transferredParts} with the fees Settings records as the estimate of what was taken off. */
 function transferredFlow(quarter: QuarterStatus, fees: PensionFees) {
-  const enrollment = quarter.components.find((one) => one.component === "enrollment")?.accruedCents ?? 0n;
-  return netOfFees(accruedTotal(quarter) ?? 0n, enrollment, fees);
+  const { contributionCents, enrollmentCents } = transferredParts(quarter);
+  return netOfFees(contributionCents, enrollmentCents, fees);
 }
 
 export function pensionMetrics(input: {
@@ -203,18 +219,22 @@ export function pensionMetrics(input: {
   );
 
   /*
-    What the gain is measured against. A fund with no inflow operation at all has no figure of its
-    own, and measuring against a zero turned the whole position into "gain" — a fund valued at
-    2 251,05 € read "+2 251,05 € · — · 0,00 € paid in" (owner, 2026-09-20). The quarters the
-    schedule has already carried stand in, up to the value's own date for the same reason the
-    operations are: money that left after the statement is not inside the value it is compared to.
+    What the gain is measured against: the fund's own inflows, plus every quarter the schedule has
+    carried that no operation covers yet, up to the value's own date (money that left after the
+    statement is not inside the value it is compared to). Measuring against the operations alone
+    left out a quarter not yet entered and read it as gain (+853,44 € instead of +11,64 €,
+    owner, 2026-12-12); measuring against a zero turned the whole position into "gain" (owner,
+    2026-09-20).
   */
   const standsOnPayslips = inflows.length === 0 && transferredCents !== 0n;
-  const basis = standsOnPayslips
-    ? transferred
-        .filter((quarter) => quarter.due !== null && (until === null || quarter.due <= until))
-        .reduce<Cents>((sum, quarter) => sum + transferredFlow(quarter, fees).grossCents, 0n)
-    : paidIn;
+  const carried = transferred.filter(
+    (quarter) => quarter.due !== null && (until === null || quarter.due <= until),
+  );
+  const carriedCents = carried.reduce<Cents>(
+    (sum, quarter) => sum + transferredFlow(quarter, fees).grossCents,
+    0n,
+  );
+  const basis = paidIn + carriedCents;
 
   let gainCents: Cents | null = null;
   let gainReason: GainReason | null = null;
@@ -249,33 +269,26 @@ export function pensionMetrics(input: {
     total(byClass(classes, input.operations), (operation) => operation.feesCents);
   // With no operation of its own, the fees are the ones Settings records, quarter by quarter.
   const estimated = transferred.map((quarter) => {
-    const enrollment = quarter.components.find((one) => one.component === "enrollment")?.accruedCents ?? 0n;
+    const enrollment = transferredParts(quarter).enrollmentCents;
     const flow = transferredFlow(quarter, fees);
     const enrollmentFee = netOfFees(0n, enrollment, fees).feesCents;
     return { enrollment, enrollmentFee, associationFee: flow.feesCents - enrollmentFee };
   });
   const estimatedSum = (pick: (one: (typeof estimated)[number]) => Cents) =>
     estimated.reduce<Cents>((sum, one) => sum + pick(one), 0n);
-  const feesEnrollmentCents = standsOnPayslips
-    ? estimatedSum((one) => one.enrollmentFee)
-    : feesOf(["enrollment"]);
-  const feesAssociationCents = standsOnPayslips
-    ? estimatedSum((one) => one.associationFee)
-    : feesOf(["contribution", "voluntary"]);
+  const feesEnrollmentCents = feesOf(["enrollment"]) + estimatedSum((one) => one.enrollmentFee);
+  const feesAssociationCents =
+    feesOf(["contribution", "voluntary"]) + estimatedSum((one) => one.associationFee);
   const feesOtherCents = feesOf(["transfer_in", "switch", "withdrawal", "other"]);
   return {
     value,
     accruedCents: quarters.reduce<Cents>((sum, quarter) => sum + (accruedTotal(quarter) ?? 0n), 0n),
     paidInCents: paidIn,
-    enrollmentCents: standsOnPayslips
-      ? estimatedSum((one) => one.enrollment)
-      : total(byClass(["enrollment"]), gross),
+    enrollmentCents: total(byClass(["enrollment"]), gross) + estimatedSum((one) => one.enrollment),
     voluntaryCents: total(byClass(["voluntary"]), gross),
     transfersInCents: transfersIn,
     withdrawalsCents,
-    feesCents: standsOnPayslips
-      ? feesEnrollmentCents + feesAssociationCents + feesOtherCents
-      : total(input.operations, (operation) => operation.feesCents),
+    feesCents: feesEnrollmentCents + feesAssociationCents + feesOtherCents,
     feesEnrollmentCents,
     feesAssociationCents,
     feesOtherCents,
@@ -409,10 +422,10 @@ export function heldAt(
 }
 
 /**
- * Every payment into the fund, gross, with the day it landed: its own operations when it has any,
- * and otherwise what the transfer schedule has carried, each quarter at its own deadline with its
- * enrolment quotas — the same figure the "Paid in" tile shows (owner, 2026-09-20). One source or
- * the other, never both: a quarter that has an operation is that operation.
+ * Every payment into the fund, gross, with the day it landed: its own operations, and what the
+ * transfer schedule has carried that no operation covers, each quarter at its own deadline with its
+ * enrolment quotas — the same figure the "Paid in" tile shows (owner, 2026-09-20). A quarter that
+ * has an operation is that operation, never both.
  */
 export function paidInFlows(
   operations: readonly OperationLike[],
@@ -422,12 +435,13 @@ export function paidInFlows(
   const inflows = operations.filter((operation) =>
     ["contribution", "enrollment", "voluntary", "transfer_in"].includes(operation.classification),
   );
-  if (inflows.length > 0) {
-    return inflows.map((operation) => ({ on: operation.operationDate, chargedCents: gross(operation) }));
-  }
-  return quarters
-    .filter((quarter) => quarter.status === "transferred" && quarter.due !== null)
-    .map((quarter) => ({ on: quarter.due!, chargedCents: transferredFlow(quarter, fees).grossCents }));
+  return [
+    ...inflows.map((operation) => ({ on: operation.operationDate, chargedCents: gross(operation) })),
+    ...quarters
+      .filter((quarter) => quarter.status === "transferred" && quarter.due !== null)
+      .map((quarter) => ({ on: quarter.due!, chargedCents: transferredFlow(quarter, fees).grossCents }))
+      .filter((flow) => flow.chargedCents !== 0n),
+  ];
 }
 
 /** What had gone in by the end of each month: the "paid in" line of the chart. */

@@ -3,8 +3,8 @@ import { addDays, type CivilDate, lastDayOfMonth, type MonthKey, monthKey } from
 import { SOURCE_PRECEDENCE } from "../accounts";
 import { moneyWeighted, type Xirr } from "../../shared/returns";
 import type { PeriodDays } from "../../shared/period";
-import { type MovementLike, valuePoints } from "./pension/metrics";
-import { accruedTotal, type OperationLike, pendingQuarters, type QuarterStatus } from "./pension/reconcile";
+import { type MovementLike, transferredParts, valuePoints } from "./pension/metrics";
+import { type OperationLike, pendingQuarters, type QuarterStatus } from "./pension/reconcile";
 import { netOfFees, NO_FEES, type PensionFees } from "./pension/rules";
 import { monthlyRhythm } from "./rules";
 
@@ -115,8 +115,8 @@ const INFLOW_CLASSES: readonly string[] = ["contribution", "enrollment", "volunt
  * the movements (`source = rule`): it is the plan at work. One written by hand is a one-off. A fee
  * nobody has stated is `null`, never a zero.
  *
- * With no inflow operation at all, the periods the payslips accrued and the transfer schedule has
- * carried stand in, each at its own deadline, net of the fees the fund's list estimates.
+ * The periods the payslips accrued and the transfer schedule has carried, with no operation to
+ * cover them yet, stand in, each at its own deadline, net of the fees the fund's list estimates.
  */
 export function fundFlows(
   operations: readonly OperationLike[],
@@ -161,14 +161,13 @@ export function fundFlows(
       });
     }
   }
-  if (operations.some((operation) => INFLOW_CLASSES.includes(operation.classification))) return flows;
-
   for (const quarter of quarters) {
     if (quarter.status !== "transferred" || quarter.due === null) continue;
+    // Only the components no operation covers: a quarter with an operation is that operation.
     const accrued = (component: string) =>
-      quarter.components.find((one) => one.component === component)?.accruedCents ?? 0n;
-    const contribution = accruedTotal(quarter) ?? 0n;
-    const enrollment = accrued("enrollment");
+      quarter.components.find((one) => one.component === component && one.status === "transferred")
+        ?.accruedCents ?? 0n;
+    const { contributionCents: contribution, enrollmentCents: enrollment } = transferredParts(quarter);
     if (contribution !== 0n) {
       flows.push({
         on: quarter.due,

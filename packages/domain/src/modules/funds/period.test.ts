@@ -453,6 +453,38 @@ describe("where the money comes from (§5.3)", () => {
   });
 });
 
+describe("a quarter the schedule carried beside the fund's own operations", () => {
+  it("stands in for the components no operation covers, and only for those", () => {
+    const covered = quarter(
+      { year: 2025, quarter: 4, due: "2026-01-20" },
+      { worker: 10_00n, employer: 20_00n, tfr: 50_00n, enrollment: 8_00n },
+    );
+    // Its contribution is the operation below: only its enrolment quotas are still `transferred`.
+    covered.components = covered.components.map((one) =>
+      one.component === "enrollment"
+        ? one
+        : { ...one, creditedCents: one.accruedCents, status: "reconciled" },
+    );
+    const flows = fundFlows(
+      [
+        operation({
+          operationDate: "2026-01-20",
+          workerCents: 10_00n,
+          employerCents: 20_00n,
+          tfrCents: 50_00n,
+        }),
+      ],
+      [covered, quarter({ quarter: 3, due: "2026-10-20" }, { worker: 9_00n, employer: 16_00n, tfr: 58_00n })],
+      { enrollmentCents: 2_00n, quarterCents: 3_00n },
+    );
+    expect(flows.map((one) => [one.on, one.chargedCents, one.feeCents, one.recurring])).toEqual([
+      ["2026-01-20", 80_00n, 0n, true],
+      ["2026-01-20", 8_00n, 2_00n, false],
+      ["2026-10-20", 83_00n, 3_00n, true],
+    ]);
+  });
+});
+
 describe("the projection (decision 8)", () => {
   const months = ["2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01"];
 

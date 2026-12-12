@@ -197,8 +197,7 @@ export function assemble(input: {
   const everPaid = flows
     .filter((flow) => flow.chargedCents > 0n)
     .reduce<Cents>((sum, flow) => sum + flow.chargedCents, 0n);
-  const paidInCents =
-    payroll === null ? everPaid : metrics.standsOnPayslips ? metrics.transferredCents : metrics.paidInCents;
+  const paidInCents = payroll === null ? everPaid : metrics.paidInCents + metrics.transferredCents;
 
   return {
     fund,
