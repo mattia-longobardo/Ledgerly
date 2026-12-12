@@ -279,7 +279,7 @@
     },
     "pendingCents": "105000",
     "standsOnPayslips": false,
-    "transferredCents": "106032",
+    "transferredCents": "0",
     "transfersInCents": "0",
     "units": null,
     "value": {
