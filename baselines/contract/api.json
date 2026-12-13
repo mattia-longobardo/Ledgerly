@@ -2554,7 +2554,9 @@
        "value": "12650.00",
        "displayValue": "12650.00",
        "inTotal": true,
-       "valueOnly": true
+       "valueOnly": true,
+       "color": null,
+       "colorIndex": 2
       }
      ]
     },
@@ -2578,7 +2580,9 @@
        "value": "7719.00",
        "displayValue": "7719.00",
        "inTotal": true,
-       "valueOnly": false
+       "valueOnly": false,
+       "color": null,
+       "colorIndex": 3
       }
      ]
     }
