@@ -46,6 +46,9 @@ const portfolioRow = z.object({
   inTotal: z.boolean(),
   /** A `manual_portfolio` kept by its value alone («Value only»); false for one with positions and cash (R5d). */
   valueOnly: z.boolean(),
+  /** The account's own colour, or null for the palette's at `colorIndex`: the colour Accounts draws it in. */
+  color: z.string().nullable(),
+  colorIndex: z.number().int(),
 });
 
 /** A group: «Azioni e crypto» or «Fondi pensione». A group with no row is not in the list. */
@@ -99,6 +102,8 @@ export const PORTFOLIO_EXAMPLE = {
           displayValue: "12650.00",
           inTotal: true,
           valueOnly: true,
+          color: null,
+          colorIndex: 0,
         },
       ],
     },
@@ -116,6 +121,8 @@ export const PORTFOLIO_EXAMPLE = {
           displayValue: "12450.00",
           inTotal: true,
           valueOnly: false,
+          color: "#8f54dc",
+          colorIndex: 1,
         },
       ],
     },

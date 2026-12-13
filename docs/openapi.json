@@ -29618,6 +29618,17 @@
                                 },
                                 "valueOnly": {
                                   "type": "boolean"
+                                },
+                                "color": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "colorIndex": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
                                 }
                               },
                               "required": [
@@ -29629,7 +29640,9 @@
                                 "value",
                                 "displayValue",
                                 "inTotal",
-                                "valueOnly"
+                                "valueOnly",
+                                "color",
+                                "colorIndex"
                               ]
                             }
                           }
@@ -42783,6 +42796,17 @@
                                 },
                                 "valueOnly": {
                                   "type": "boolean"
+                                },
+                                "color": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "colorIndex": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
                                 }
                               },
                               "required": [
@@ -42794,7 +42818,9 @@
                                 "value",
                                 "displayValue",
                                 "inTotal",
-                                "valueOnly"
+                                "valueOnly",
+                                "color",
+                                "colorIndex"
                               ]
                             }
                           }

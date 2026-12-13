@@ -23,8 +23,8 @@ const home = {
       id: "pension_funds",
       kpis: { gain: "2.00" },
       rows: [
-        { accountId: "f1", name: "Fund A" },
-        { accountId: "f2", name: "Fund B" },
+        { accountId: "f1", name: "Fund A", color: null, colorIndex: 2 },
+        { accountId: "f2", name: "Fund B", color: "#654321", colorIndex: 3 },
       ],
     },
   ],
@@ -39,14 +39,13 @@ const home = {
 } as unknown as Home;
 
 describe("chartLayers", () => {
-  it("draws the services, then the funds in the list's order, a fund in a palette colour no service has", () => {
+  it("draws the services, then the funds in the list's order, each in its account's colour", () => {
     const layers = chartLayers(home);
     expect(layers.map((layer) => [layer.key, layer.label, layer.color])).toEqual([
       ["s1", "Service A", "#123456"],
       ["s2", "Service B", PALETTE[1]],
-      // Not the palette's second colour: «Service B» has it.
-      ["f1", "Fund A", PALETTE[0]],
-      ["f2", "Fund B", PALETTE[2]],
+      ["f1", "Fund A", PALETTE[2]],
+      ["f2", "Fund B", "#654321"],
     ]);
     // A month with no reading stays null: never a zero.
     expect(layers[2]!.series.bars).toEqual(["3.00", null]);

@@ -182,7 +182,13 @@ export async function portfolioOf(
           },
     pension_funds: fundsGroup,
   });
-  return { ...view, funds: fundsGroup };
+  // A row's colour as Accounts draws it: the account's own, or the palette's at its place in
+  // Overview's live accounts (§0.6) — `rows` are those accounts, in that order.
+  const colors = new Map(
+    rows.map((row, index) => [row.account.id, { color: row.account.color, colorIndex: index }]),
+  );
+  const colorOf = (accountId: string) => colors.get(accountId) ?? { color: null, colorIndex: 0 };
+  return { ...view, funds: fundsGroup, colorOf };
 }
 
 /** `total` and `groups` of the home and of `GET /investments?include=funds`. */
@@ -202,6 +208,7 @@ export function portfolioJson(view: Awaited<ReturnType<typeof portfolioOf>>) {
         displayValue: maybe(row.displayCents),
         inTotal: row.counted,
         valueOnly: row.valueOnly,
+        ...view.colorOf(row.accountId),
       })),
     })),
   };

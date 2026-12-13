@@ -4,6 +4,12 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · A row's colour in the Investments list (additive)
+
+- Added `color` and `colorIndex` to the rows of `groups` (`GET /investments/home`,
+  `GET /investments?include=funds`): the account's own colour, or null for the palette's at
+  `colorIndex`, the same as the services and as Accounts draws the account.
+
 ## Unreleased · An accumulation plan, and the funds out of the net worth (additive)
 
 - Added the value `accumulation_plan` to `kind` of the rows of `groups` (`GET /investments/home`,
