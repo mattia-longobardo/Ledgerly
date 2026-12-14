@@ -13,7 +13,7 @@ import {
   planUserEdit,
 } from "../rules";
 import { retypeMovements } from "../macro";
-import type { TransactionsProvider } from "../ports";
+import type { MovementFilings, TransactionsProvider } from "../ports";
 import { type Transaction, transactionsByIds } from "../queries";
 import { transactionLabels, transactions } from "../schema";
 import { rebuildTwinBalances, twinAccountsOf } from "./twins";
@@ -238,6 +238,7 @@ export async function dropPendingExcept(
   ctx: Pick<Ctx, "userId" | "timeZone">,
   target: { accountId: string; provider: string },
   kept: readonly string[],
+  filings?: MovementFilings,
 ): Promise<number> {
   const stay = new Set((await resolveExternal(ctx, target.provider, TRANSACTION_ENTITY, [...kept])).values());
   const pending = await getDb()
@@ -261,7 +262,7 @@ export async function dropPendingExcept(
   );
   const ids = [...own.keys()].filter((id) => !stay.has(id));
   if (ids.length === 0) return 0;
-  await carryToBooked(ctx, target.accountId, ids);
+  await carryToBooked(ctx, target.accountId, ids, filings);
   // Their written legs stay, as legs kept by hand: the booked movement pairs with them (as in
   // `purgeRemovedUpstream`).
   await getDb()
@@ -275,54 +276,70 @@ export async function dropPendingExcept(
 
 /**
  * What a person gave a pending movement goes to the booked one that takes its place (PERS-956):
- * category (with its origin and reason), note, labels, visibility and the `locally_edited`
- * markers. Only to a booked row nobody has touched: one with a person's own choice keeps it.
+ * category (with its origin and reason), note, labels, visibility, pocket, a type chosen by hand
+ * (with its giroconto and written leg) and the `locally_edited` markers. Only to a booked row
+ * nobody has touched: one with a person's own choice keeps it.
  */
 async function carryToBooked(
   ctx: Pick<Ctx, "userId">,
   accountId: string,
   pendingIds: readonly string[],
+  filings?: MovementFilings,
 ): Promise<void> {
-  const db = getDb();
-  const pending = await db
+  const pending = await getDb()
     .select()
     .from(transactions)
     .where(and(inArray(transactions.id, [...pendingIds]), userScoped(ctx).owns(transactions)));
   const labelled = new Set(
     (
-      await db
+      await getDb()
         .select({ id: transactionLabels.transactionId })
         .from(transactionLabels)
         .where(inArray(transactionLabels.transactionId, [...pendingIds]))
     ).map((row) => row.id),
   );
+  const filed = (await filings?.filed(ctx, pendingIds)) ?? new Set<string>();
   // Nothing of a person's on it: the cascade gives the booked row its category anyway.
   const chosen = pending.filter(
     (row) =>
       row.categoryOrigin !== null ||
       row.locallyEdited.length > 0 ||
       row.hiddenAt !== null ||
-      labelled.has(row.id),
+      labelled.has(row.id) ||
+      filed.has(row.id),
   );
   if (chosen.length === 0) return;
-  const booked = await untouchedBooked(ctx, accountId, chosen);
+  const candidates = await untouchedBooked(ctx, accountId, chosen);
+  // A booked row already filed is a person's choice too.
+  const taken =
+    (await filings?.filed(
+      ctx,
+      candidates.map((row) => row.id),
+    )) ?? new Set<string>();
+  const booked = candidates.filter((row) => !taken.has(row.id));
   const pairs = pairPendingWithBooked(chosen, booked);
   if (pairs.size === 0) return;
   const byId = new Map(chosen.map((row) => [row.id, row]));
-  await getDb().transaction(async (tx) => {
+  await getDb().transaction(async (trx) => {
     for (const [fromId, toId] of pairs) {
-      await tx
+      await trx
         .update(transactions)
         .set(carriedColumns(byId.get(fromId)!))
         .where(and(eq(transactions.id, toId), userScoped(ctx).owns(transactions)));
       if (labelled.has(fromId)) {
-        await tx.execute(sql`
+        await trx.execute(sql`
           insert into transaction_labels (user_id, transaction_id, label_id)
           select user_id, ${toId}, label_id from transaction_labels where transaction_id = ${fromId}
           on conflict do nothing`);
       }
+      // The leg written for a giroconto chosen by hand follows its movement (cleared otherwise).
+      await trx
+        .update(transactions)
+        .set({ twinOf: toId })
+        .where(and(eq(transactions.twinOf, fromId), userScoped(ctx).owns(transactions)));
     }
   });
+  await filings?.move(ctx, pairs);
 }
 
 /** The booked rows of an account written after `pending` that nobody has touched, of their amounts. */
@@ -367,6 +384,14 @@ function carriedColumns(from: typeof transactions.$inferSelect) {
     categoryKey: from.categoryKey,
     ...(from.locallyEdited.includes("note") ? { note: from.note } : {}),
     ...(from.hiddenAt === null ? {} : { hiddenAt: from.hiddenAt }),
+    ...(from.locallyEdited.includes("type")
+      ? {
+          type: from.type,
+          transferOutside: from.transferOutside,
+          transferAccountId: from.transferAccountId,
+          transferGroupId: from.transferGroupId,
+        }
+      : {}),
     locallyEdited: from.locallyEdited,
   };
 }

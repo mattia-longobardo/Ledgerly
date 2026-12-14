@@ -17,6 +17,7 @@ export {
   expensesAmong,
   linkExpense,
   movePocketAccount,
+  pocketFilingsOfMovements,
   pocketsToMove,
   purgeExpiredPlanned,
   removePlannedExpense,

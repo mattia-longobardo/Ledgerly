@@ -196,4 +196,4 @@ export {
 } from "./taxonomy";
 export type { MacroPlace } from "./taxonomy";
 export { cashLegsOfTransactions, fundGirocontiOfTransactions, movementsOfAccounts } from "./ports";
-export type { TransactionsProvider } from "./ports";
+export type { MovementFilings, TransactionsProvider } from "./ports";

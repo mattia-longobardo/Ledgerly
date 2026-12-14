@@ -23,6 +23,7 @@ import {
   upsertFromProvider,
 } from "@ledgerly/domain/transactions";
 import { addSwitchCounts, openSwitches, openSwitchOf } from "@ledgerly/domain/accounts";
+import { pocketFilingsOfMovements } from "@ledgerly/domain/pockets";
 import { planTransfers } from "@ledgerly/domain/transactions";
 import { transferCandidates, writeTransferPairs } from "@ledgerly/domain/transactions";
 import type { Ctx } from "@ledgerly/domain/platform/context";
@@ -144,7 +145,7 @@ export const bankSink: BankSink = {
   },
 
   async dropPending(ctx, target, kept) {
-    return dropPendingExcept(ctx, target, kept);
+    return dropPendingExcept(ctx, target, kept, pocketFilingsOfMovements);
   },
 
   async afterReading(ctx, accountIds) {

@@ -43,6 +43,16 @@ export const fundGirocontiOfTransactions = {
 };
 
 /**
+ * What another module files a movement under (PERS-957: a pocket), for the booked movement that
+ * takes a pending one's place: which rows are filed, and the move of their filing to the booked row
+ * (never over one the booked row has already). The caller passes it; without it nothing moves.
+ */
+export interface MovementFilings {
+  filed(ctx: Pick<Ctx, "userId">, ids: readonly string[]): Promise<Set<string>>;
+  move(ctx: Pick<Ctx, "userId">, pairs: ReadonlyMap<string, string>): Promise<void>;
+}
+
+/**
  * A source of movements as transactions sees it (audit TRX-6): the provider id its movements and
  * categories are linked under (`provider_links`), and the deletion at the source that a local
  * category deletion is mirrored to. Each source realises it in its own folder; the caller picks one

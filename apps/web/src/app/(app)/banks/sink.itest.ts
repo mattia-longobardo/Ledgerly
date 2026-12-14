@@ -7,7 +7,8 @@ import { archiveAccount, createAccount, updateAccountSettings } from "@domain/mo
 import { getPool } from "@domain/platform/db/client";
 import { transactionIdsOfAccount, transactionsByIds } from "@domain/modules/transactions/queries";
 import { categorisableAccountIds } from "@domain/modules/transactions/service";
-import { changeCategories, createCategory } from "@domain/modules/transactions";
+import { changeCategories, chooseTransferSide, createCategory } from "@domain/modules/transactions";
+import { createPocket, linkExpense } from "@domain/modules/pockets";
 import type { Ctx } from "@domain/platform/context";
 import { dispatchDueConnections } from "@/platform/integrations/jobs";
 import { passFor } from "@/platform/integrations/registry";
@@ -259,6 +260,20 @@ async function codeOf(work: Promise<unknown>): Promise<string> {
   );
   expect(error).toBeInstanceOf(PluginActionError);
   return (error as PluginActionError).code;
+}
+
+const pocketOf = (name: string) => ({
+  name,
+  color: null,
+  backingAccountId: null,
+  targetCents: 400_000n,
+  monthlyCents: 25_000n,
+  startMonth: "2026-11-01",
+});
+
+async function pocketLinks() {
+  return (await getPool().query("select pocket_id, transaction_id from pocket_expense_links order by id"))
+    .rows;
 }
 
 const later = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
@@ -590,6 +605,68 @@ describe("a pending movement", () => {
     // A later reading of the booked movement leaves the category where it is.
     await read(ctx, target, plugin, later(3));
     expect((await rowsOf(ctx))[0]).toMatchObject({ categoryId: food, categoryOrigin: "user" });
+  });
+
+  it("gives the booked one that takes its place its pocket and a type chosen by hand", async () => {
+    const plugin = fakePlugin();
+    const { ctx, target } = await chosen(plugin);
+    const pocket = await createPocket(ctx, pocketOf("Holidays"));
+    plugin.gives(
+      answer([
+        movement({ status: "pending", externalId: "ref-8" }),
+        movement({ status: "pending", externalId: "ref-6", amount: "50.00" }),
+      ]),
+    );
+    await read(ctx, target, plugin);
+    const pending = await rowsOf(ctx);
+    const spent = pending.find((row) => row.amountCents === -1230n)!;
+    const moved = pending.find((row) => row.amountCents === -5000n)!;
+    await linkExpense(ctx, pocket.id, spent.id);
+    await chooseTransferSide(ctx, moved.id, { kind: "outside" });
+    plugin.gives(
+      answer([
+        movement({ status: "booked", externalId: "ref-9" }),
+        movement({ status: "booked", externalId: "ref-7", amount: "50.00" }),
+      ]),
+    );
+    await read(ctx, target, plugin, later(2));
+    const booked = await rowsOf(ctx);
+    expect(booked.map((row) => row.state)).toEqual(["cleared", "cleared"]);
+    const spentNow = booked.find((row) => row.amountCents === -1230n)!;
+    const movedNow = booked.find((row) => row.amountCents === -5000n)!;
+    expect(spentNow.id).not.toBe(spent.id);
+    expect(await pocketLinks()).toEqual([{ pocket_id: pocket.id, transaction_id: spentNow.id }]);
+    expect(movedNow).toMatchObject({ type: "transfer", transferOutside: true });
+    expect(movedNow.locallyEdited).toContain("type");
+    // A later reading of the booked movements leaves both choices where they are.
+    await read(ctx, target, plugin, later(3));
+    expect(await pocketLinks()).toEqual([{ pocket_id: pocket.id, transaction_id: spentNow.id }]);
+    expect((await rowsOf(ctx)).find((row) => row.id === movedNow.id)).toMatchObject({ type: "transfer" });
+  });
+
+  it("leaves the pocket a person already gave the booked one", async () => {
+    const plugin = fakePlugin();
+    const { ctx, target } = await chosen(plugin);
+    const first = await createPocket(ctx, pocketOf("Holidays"));
+    const second = await createPocket(ctx, pocketOf("Car"));
+    plugin.gives(answer([movement({ status: "pending", externalId: "ref-8" })]));
+    await read(ctx, target, plugin);
+    const [pending] = await rowsOf(ctx);
+    await linkExpense(ctx, first.id, pending.id);
+    // The bank gives the booked movement while it still gives the pending one.
+    plugin.gives(
+      answer([
+        movement({ status: "pending", externalId: "ref-8" }),
+        movement({ status: "booked", externalId: "ref-9" }),
+      ]),
+    );
+    await read(ctx, target, plugin, later(2));
+    const booked = (await rowsOf(ctx)).find((row) => row.state === "cleared")!;
+    await linkExpense(ctx, second.id, booked.id);
+    plugin.gives(answer([movement({ status: "booked", externalId: "ref-9" })]));
+    await read(ctx, target, plugin, later(3));
+    expect((await rowsOf(ctx)).map((row) => row.id)).toEqual([booked.id]);
+    expect(await pocketLinks()).toEqual([{ pocket_id: second.id, transaction_id: booked.id }]);
   });
 
   it("goes when the bank no longer gives it, and stays when the reading did not end or the account failed", async () => {

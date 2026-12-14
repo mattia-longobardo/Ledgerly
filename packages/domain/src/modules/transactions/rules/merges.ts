@@ -330,7 +330,10 @@ export function pairPendingWithBooked(
         gap: Math.abs(to.occurredAt.getTime() - from.occurredAt.getTime()),
       })),
   );
-  candidates.sort((a, b) => a.gap - b.gap || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+  candidates.sort(
+    (left, right) =>
+      left.gap - right.gap || left.from.localeCompare(right.from) || left.to.localeCompare(right.to),
+  );
   const pairs = new Map<string, string>();
   const taken = new Set<string>();
   for (const { from, to } of candidates) {

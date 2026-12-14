@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, lt, lte, ne } from "drizzle-orm";
 import { requireOpenAccount, isFutureDate } from "../accounts";
-import { transactionsByIds } from "../transactions";
+import { type MovementFilings, transactionsByIds } from "../transactions";
 import type { Ctx } from "../../platform/context";
 import { addDays, type CivilDate, type MonthKey, monthKey, today } from "../../shared/dates";
 import { getDb } from "../../platform/db/client";
@@ -236,6 +236,36 @@ export async function linkExpense(
       throw error;
     });
 }
+
+/**
+ * The adapter of the port `MovementFilings` of transactions (PERS-957): an expense filed under a
+ * pocket while pending stays filed once booked, unless the booked one is filed already.
+ */
+export const pocketFilingsOfMovements: MovementFilings = {
+  async filed(ctx, ids) {
+    if (ids.length === 0) return new Set();
+    const rows = await getDb()
+      .select({ id: pocketExpenseLinks.transactionId })
+      .from(pocketExpenseLinks)
+      .where(
+        and(userScoped(ctx).owns(pocketExpenseLinks), inArray(pocketExpenseLinks.transactionId, [...ids])),
+      );
+    return new Set(rows.map((row) => row.id));
+  },
+  async move(ctx, pairs) {
+    for (const [fromId, toId] of pairs) {
+      const [link] = await getDb()
+        .select({ pocketId: pocketExpenseLinks.pocketId })
+        .from(pocketExpenseLinks)
+        .where(and(userScoped(ctx).owns(pocketExpenseLinks), eq(pocketExpenseLinks.transactionId, fromId)));
+      if (!link) continue;
+      await getDb()
+        .insert(pocketExpenseLinks)
+        .values(userScoped(ctx).stamp({ pocketId: link.pocketId, transactionId: toId }))
+        .onConflictDoNothing();
+    }
+  },
+};
 
 /** Takes an expense back out of a standalone pocket. */
 export async function unlinkExpense(

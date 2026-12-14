@@ -248,6 +248,9 @@ export const MODULES: Module[] = [
       "e2e:accounts",
       "e2e:shell",
       "e2e:categories",
+      // A bank's reading moves the pocket of a pending movement to its booked one (PERS-957).
+      "connections",
+      "e2e:connections",
     ],
   },
   {
