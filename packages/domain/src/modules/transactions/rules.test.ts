@@ -25,6 +25,7 @@ import {
   proposalKey,
   planProviderMerge,
   planUpstreamRemovals,
+  pairPendingWithBooked,
   planUserEdit,
   type ProviderResolution,
   type RecurrenceInput,
@@ -521,6 +522,29 @@ describe("planUpstreamRemovals", () => {
     const late = row({ id: "t1", key: "w-1", occurredAt: new Date("2026-03-08T23:30:00Z") });
     expect(planUpstreamRemovals([late], [], window, ROME)).toEqual({ removed: [], restored: [] });
     expect(planUpstreamRemovals([late], [], window, "UTC")).toEqual({ removed: ["t1"], restored: [] });
+  });
+});
+
+describe("pairPendingWithBooked", () => {
+  const at = (day: number) => new Date(Date.UTC(2026, 11, day, 12));
+  const row = (id: string, day: number, created: number, amountCents = -1230n, currency = "EUR") => ({
+    id,
+    occurredAt: at(day),
+    amountCents,
+    currency,
+    createdAt: at(created),
+  });
+
+  it("pairs a pending row with the booked one of the same amount written after it, the closest day first", () => {
+    const pending = [row("p1", 10, 10)];
+    const booked = [row("far", 15, 12), row("near", 11, 12), row("old", 10, 9), row("other", 10, 12, -500n)];
+    expect(pairPendingWithBooked(pending, booked)).toEqual(new Map([["p1", "near"]]));
+  });
+
+  it("gives each booked row to one pending row, and none past a week or in another currency", () => {
+    const pending = [row("p1", 10, 10), row("p2", 10, 10), row("p3", 1, 1)];
+    const booked = [row("b1", 10, 12), row("b2", 10, 12, -1230n, "USD")];
+    expect(pairPendingWithBooked(pending, booked)).toEqual(new Map([["p1", "b1"]]));
   });
 });
 

@@ -7,6 +7,7 @@ import { archiveAccount, createAccount, updateAccountSettings } from "@domain/mo
 import { getPool } from "@domain/platform/db/client";
 import { transactionIdsOfAccount, transactionsByIds } from "@domain/modules/transactions/queries";
 import { categorisableAccountIds } from "@domain/modules/transactions/service";
+import { changeCategories, createCategory } from "@domain/modules/transactions";
 import type { Ctx } from "@domain/platform/context";
 import { dispatchDueConnections } from "@/platform/integrations/jobs";
 import { passFor } from "@/platform/integrations/registry";
@@ -570,6 +571,27 @@ describe("the identity of a movement", () => {
 });
 
 describe("a pending movement", () => {
+  it("gives the booked one that takes its place the category a person chose on it", async () => {
+    const plugin = fakePlugin();
+    const { ctx, target } = await chosen(plugin);
+    const food = (await createCategory(ctx, { name: "Food", type: "expense" })).id;
+    plugin.gives(answer([movement({ status: "pending", externalId: "ref-8" })]));
+    await read(ctx, target, plugin);
+    const [pending] = await rowsOf(ctx);
+    expect(await changeCategories(ctx, [pending.id], { kind: "set", categoryId: food })).toMatchObject({
+      count: 1,
+    });
+    plugin.gives(answer([movement({ status: "booked", externalId: "ref-9" })]));
+    await read(ctx, target, plugin, later(2));
+    const [row, ...others] = await rowsOf(ctx);
+    expect(others).toEqual([]);
+    expect(row.id).not.toBe(pending.id);
+    expect(row).toMatchObject({ state: "cleared", categoryId: food, categoryOrigin: "user" });
+    // A later reading of the booked movement leaves the category where it is.
+    await read(ctx, target, plugin, later(3));
+    expect((await rowsOf(ctx))[0]).toMatchObject({ categoryId: food, categoryOrigin: "user" });
+  });
+
   it("goes when the bank no longer gives it, and stays when the reading did not end or the account failed", async () => {
     const plugin = fakePlugin();
     const { ctx, target } = await chosen(plugin);

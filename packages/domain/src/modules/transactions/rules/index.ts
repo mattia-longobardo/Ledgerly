@@ -62,8 +62,9 @@ export {
   markLocallyEdited,
   markCategoryEdited,
   planUpstreamRemovals,
+  pairPendingWithBooked,
 } from "./merges";
-export type { UserEdit, WindowRow } from "./merges";
+export type { ReplacementRow, UserEdit, WindowRow } from "./merges";
 export { cadenceOfInterval, detectRecurrences } from "./recurrences";
 export type { RecurrenceInput } from "./recurrences";
 export { matchesMovement } from "./matching";

@@ -291,3 +291,52 @@ export function planUpstreamRemovals(
   }
   return plan;
 }
+
+/* Pending → booked */
+
+/** A row of one account as the pending → booked pairing reads it. */
+export interface ReplacementRow {
+  id: string;
+  occurredAt: Date;
+  amountCents: bigint;
+  currency: string;
+  createdAt: Date;
+}
+
+const REPLACEMENT_MS = 7 * 86_400_000;
+
+/**
+ * Which booked row takes each dropped pending row's place (PERS-956): the bank gives the booked
+ * movement an id of its own, so the person's choices on the pending one would go with it. Same
+ * amount and currency, written after the pending row, within a week of it; the closest day first,
+ * each booked row at most once. A pending row with no such booked row (cancelled) gets none.
+ */
+export function pairPendingWithBooked(
+  pending: readonly ReplacementRow[],
+  booked: readonly ReplacementRow[],
+): Map<string, string> {
+  const candidates = pending.flatMap((from) =>
+    booked
+      .filter(
+        (to) =>
+          to.amountCents === from.amountCents &&
+          to.currency === from.currency &&
+          to.createdAt > from.createdAt &&
+          Math.abs(to.occurredAt.getTime() - from.occurredAt.getTime()) <= REPLACEMENT_MS,
+      )
+      .map((to) => ({
+        from: from.id,
+        to: to.id,
+        gap: Math.abs(to.occurredAt.getTime() - from.occurredAt.getTime()),
+      })),
+  );
+  candidates.sort((a, b) => a.gap - b.gap || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+  const pairs = new Map<string, string>();
+  const taken = new Set<string>();
+  for (const { from, to } of candidates) {
+    if (pairs.has(from) || taken.has(to)) continue;
+    pairs.set(from, to);
+    taken.add(to);
+  }
+  return pairs;
+}

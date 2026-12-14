@@ -1,11 +1,13 @@
-import { and, asc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import type { Ctx } from "../../../platform/context";
 import { getDb } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
 import { externalIdsOf, resolveExternal, unlinkEntities } from "../../../platform/integrations/service";
 import {
+  AUTOMATIC_CATEGORY_ORIGINS,
   type MergeableField,
   PROVIDER_OWNED_FIELDS,
+  pairPendingWithBooked,
   type TransactionPatch,
   type UserEdit,
   planUserEdit,
@@ -13,7 +15,7 @@ import {
 import { retypeMovements } from "../macro";
 import type { TransactionsProvider } from "../ports";
 import { type Transaction, transactionsByIds } from "../queries";
-import { transactions } from "../schema";
+import { transactionLabels, transactions } from "../schema";
 import { rebuildTwinBalances, twinAccountsOf } from "./twins";
 import {
   TRANSACTION_ENTITY,
@@ -259,6 +261,7 @@ export async function dropPendingExcept(
   );
   const ids = [...own.keys()].filter((id) => !stay.has(id));
   if (ids.length === 0) return 0;
+  await carryToBooked(ctx, target.accountId, ids);
   // Their written legs stay, as legs kept by hand: the booked movement pairs with them (as in
   // `purgeRemovedUpstream`).
   await getDb()
@@ -268,6 +271,104 @@ export async function dropPendingExcept(
   const deleted = await deleteRows(ctx, ids, eq(transactions.state, "pending"));
   if (deleted.length > 0) await unlinkEntities(ctx, target.provider, TRANSACTION_ENTITY, deleted);
   return deleted.length;
+}
+
+/**
+ * What a person gave a pending movement goes to the booked one that takes its place (PERS-956):
+ * category (with its origin and reason), note, labels, visibility and the `locally_edited`
+ * markers. Only to a booked row nobody has touched: one with a person's own choice keeps it.
+ */
+async function carryToBooked(
+  ctx: Pick<Ctx, "userId">,
+  accountId: string,
+  pendingIds: readonly string[],
+): Promise<void> {
+  const db = getDb();
+  const pending = await db
+    .select()
+    .from(transactions)
+    .where(and(inArray(transactions.id, [...pendingIds]), userScoped(ctx).owns(transactions)));
+  const labelled = new Set(
+    (
+      await db
+        .select({ id: transactionLabels.transactionId })
+        .from(transactionLabels)
+        .where(inArray(transactionLabels.transactionId, [...pendingIds]))
+    ).map((row) => row.id),
+  );
+  // Nothing of a person's on it: the cascade gives the booked row its category anyway.
+  const chosen = pending.filter(
+    (row) =>
+      row.categoryOrigin !== null ||
+      row.locallyEdited.length > 0 ||
+      row.hiddenAt !== null ||
+      labelled.has(row.id),
+  );
+  if (chosen.length === 0) return;
+  const booked = await untouchedBooked(ctx, accountId, chosen);
+  const pairs = pairPendingWithBooked(chosen, booked);
+  if (pairs.size === 0) return;
+  const byId = new Map(chosen.map((row) => [row.id, row]));
+  await getDb().transaction(async (tx) => {
+    for (const [fromId, toId] of pairs) {
+      await tx
+        .update(transactions)
+        .set(carriedColumns(byId.get(fromId)!))
+        .where(and(eq(transactions.id, toId), userScoped(ctx).owns(transactions)));
+      if (labelled.has(fromId)) {
+        await tx.execute(sql`
+          insert into transaction_labels (user_id, transaction_id, label_id)
+          select user_id, ${toId}, label_id from transaction_labels where transaction_id = ${fromId}
+          on conflict do nothing`);
+      }
+    }
+  });
+}
+
+/** The booked rows of an account written after `pending` that nobody has touched, of their amounts. */
+async function untouchedBooked(
+  ctx: Pick<Ctx, "userId">,
+  accountId: string,
+  pending: readonly (typeof transactions.$inferSelect)[],
+) {
+  const since = new Date(Math.min(...pending.map((row) => row.createdAt.getTime())));
+  return getDb()
+    .select()
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.accountId, accountId),
+        eq(transactions.origin, "provider"),
+        eq(transactions.state, "cleared"),
+        inArray(transactions.type, ["income", "expense"]),
+        inArray(transactions.amountCents, [...new Set(pending.map((row) => row.amountCents))]),
+        gt(transactions.createdAt, since),
+        sql`cardinality(${transactions.locallyEdited}) = 0`,
+        or(
+          isNull(transactions.categoryOrigin),
+          inArray(transactions.categoryOrigin, [...AUTOMATIC_CATEGORY_ORIGINS]),
+        ),
+        userScoped(ctx).owns(transactions),
+      ),
+    );
+}
+
+/** The columns of a pending row that are a person's (or the cascade's), for the booked one. */
+function carriedColumns(from: typeof transactions.$inferSelect) {
+  return {
+    categoryId: from.categoryId,
+    categoryOrigin: from.categoryOrigin,
+    categoryConfidence: from.categoryConfidence,
+    categoryModelVersion: from.categoryModelVersion,
+    suggestedCategoryId: from.suggestedCategoryId,
+    categoryReason: from.categoryReason,
+    categoryReasonParams: from.categoryReasonParams,
+    categoryRuleId: from.categoryRuleId,
+    categoryKey: from.categoryKey,
+    ...(from.locallyEdited.includes("note") ? { note: from.note } : {}),
+    ...(from.hiddenAt === null ? {} : { hiddenAt: from.hiddenAt }),
+    locallyEdited: from.locallyEdited,
+  };
 }
 
 /**
