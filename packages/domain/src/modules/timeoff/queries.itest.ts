@@ -126,6 +126,30 @@ describe("the carry-over comes from the payslip (N9)", () => {
   });
 });
 
+describe("every year reads its own allowance (PERS-960)", () => {
+  it("keeps two years apart, and leaves a year with no row of its own without one", async () => {
+    await allowance(26, 4);
+    await saveTypeAllowance(ctx, types.vacation, YEAR + 1, { days: 30 });
+    await saveTypeAllowance(ctx, types.rol, YEAR + 1, { days: 8 });
+    // Changing one year leaves the other as it was.
+    await saveTypeAllowance(ctx, types.vacation, YEAR + 1, { days: 31 });
+
+    const [first, second, third] = await Promise.all(
+      [YEAR, YEAR + 1, YEAR + 2].map((year) => timeOffView(ctx, year)),
+    );
+    const day = first.minutesPerDay;
+    expect(balanceOf(first, types.vacation).allowanceMinutes).toBe(26 * day);
+    expect(balanceOf(first, types.rol).allowanceMinutes).toBe(4 * day);
+    expect(balanceOf(second, types.vacation).allowanceMinutes).toBe(31 * day);
+    expect(balanceOf(second, types.rol).allowanceMinutes).toBe(8 * day);
+    expect(balanceOf(first, types.vacation).residual.remainingMinutes).toBe(26 * day);
+    expect(balanceOf(second, types.vacation).residual.remainingMinutes).toBe(31 * day);
+    // No fallback: a year without its own row states no allowance.
+    expect(balanceOf(third, types.vacation).allowanceMinutes).toBeNull();
+    expect(balanceOf(third, types.rol).allowanceMinutes).toBeNull();
+  });
+});
+
 describe("the alert waits for the days to be earned (N9)", () => {
   // 45 h of vacation is six days and a half on a seven-hour day: ten days is over it either way.
   const overBooked = 10;
