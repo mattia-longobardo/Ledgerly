@@ -1,10 +1,10 @@
 // The types of leave, the working week, the days off of the year and the allowances by type
 // (rewrite plan R5g, E6): what a person states once and every rule of time off reads.
-import { and, asc, count, eq, max } from "drizzle-orm";
+import { and, asc, count, eq, gt, max } from "drizzle-orm";
 import { getSavedPreferences } from "../../users/service";
 import { holidaysOf } from "../../../platform/holidays/service";
 import type { Ctx } from "../../../platform/context";
-import type { CivilDate } from "../../../shared/dates";
+import { type CivilDate, today } from "../../../shared/dates";
 import { countryRules, hasPack } from "../../../shared/country";
 import { getDb } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
@@ -254,12 +254,34 @@ export async function listTypeAllowances(ctx: Pick<Ctx, "userId">): Promise<Type
   return rows.map((row) => ({ ...row, days: asNumber(row.days), carriedDays: asNumber(row.carriedDays) }));
 }
 
+/** The leave year a date falls in: before the first month of the leave year, the one before. */
+export function leaveYearOf(date: CivilDate, startMonth: number): number {
+  const year = Number(date.slice(0, 4));
+  return Number(date.slice(5, 7)) >= startMonth ? year : year - 1;
+}
+
 /**
- * States what a year grants of a type, replacing what was there. A type with an old kind writes
- * the same days in the old row of the year too (R5g: the old columns stay written until R5f).
+ * What a year grants of each type (PERS-960): a closed year its own row; this leave year and every
+ * year after share one allowance, the newest row up to this year. A row stated for this year stays
+ * that year's once it closes, and the next year starts from it.
+ */
+export function allowancesOfYear(
+  every: readonly TypeAllowance[],
+  year: number,
+  currentYear: number,
+): TypeAllowance[] {
+  if (year < currentYear) return every.filter((one) => one.year === year);
+  const newest = new Map<string, TypeAllowance>();
+  for (const one of every) if (one.year <= currentYear) newest.set(one.typeId, one); // `every` is oldest first
+  return [...newest.values()].map((one) => ({ ...one, year }));
+}
+
+/**
+ * States what a year grants of a type, replacing what was there. A closed year keeps its own row;
+ * this leave year or a later one writes the one row of this year that they all read (PERS-960).
  */
 export async function saveTypeAllowance(
-  ctx: Pick<Ctx, "userId">,
+  ctx: Pick<Ctx, "userId" | "timeZone">,
   typeId: string,
   year: number,
   input: AllowanceInput,
@@ -270,13 +292,28 @@ export async function saveTypeAllowance(
   const fixed = (value: number | null) => (value === null ? null : value.toFixed(2));
   const values = { days: fixed(parsed.data.days), carriedDays: fixed(parsed.data.carriedDays) };
   await leaveTypeOf(ctx, typeId);
-  await getDb()
-    .insert(leaveAllowances)
-    .values(userScoped(ctx).stamp({ typeId, year, ...values }))
-    .onConflictDoUpdate({
-      target: [leaveAllowances.userId, leaveAllowances.typeId, leaveAllowances.year],
-      set: { ...values, updatedAt: new Date() },
-    });
+  const currentYear = leaveYearOf(today(ctx.timeZone), (await leaveSettingsOf(ctx)).yearStartMonth);
+  const stored = Math.min(year, currentYear);
+  await getDb().transaction(async (trx) => {
+    await trx
+      .insert(leaveAllowances)
+      .values(userScoped(ctx).stamp({ typeId, year: stored, ...values }))
+      .onConflictDoUpdate({
+        target: [leaveAllowances.userId, leaveAllowances.typeId, leaveAllowances.year],
+        set: { ...values, updatedAt: new Date() },
+      });
+    // One source for this year and the next: a row stated ahead of time would win at the turn of the year.
+    if (stored === currentYear)
+      await trx
+        .delete(leaveAllowances)
+        .where(
+          and(
+            userScoped(ctx).owns(leaveAllowances),
+            eq(leaveAllowances.typeId, typeId),
+            gt(leaveAllowances.year, currentYear),
+          ),
+        );
+  });
   return { typeId, year, days: parsed.data.days, carriedDays: parsed.data.carriedDays };
 }
 

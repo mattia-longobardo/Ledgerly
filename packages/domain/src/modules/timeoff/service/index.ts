@@ -11,6 +11,8 @@ export {
   deleteRestDay,
   leaveContext,
   leaveSettingsOf,
+  allowancesOfYear,
+  leaveYearOf,
   leaveYearWindow,
   listLeaveTypes,
   listRestDays,

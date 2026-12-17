@@ -107,9 +107,10 @@ describe("allowances", () => {
   });
 
   it("lists the years oldest first", async () => {
-    await saveTypeAllowance(ctx, types.vacation, 2027, { days: 26 });
-    await saveTypeAllowance(ctx, types.vacation, 2025, { days: 24 });
-    expect((await listTypeAllowances(ctx)).map((one) => one.year)).toEqual([2025, 2027]);
+    // Closed years: a year from this one on is stored as this one (PERS-960).
+    await saveTypeAllowance(ctx, types.vacation, 2025, { days: 26 });
+    await saveTypeAllowance(ctx, types.vacation, 2024, { days: 24 });
+    expect((await listTypeAllowances(ctx)).map((one) => one.year)).toEqual([2024, 2025]);
   });
 
   it("refuses an impossible year and a negative allowance", async () => {

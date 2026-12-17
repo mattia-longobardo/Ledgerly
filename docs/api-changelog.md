@@ -4,6 +4,16 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · One allowance for this leave year and the years after
+
+- `PUT /timeoff/types/{id}/allowances/{year}`: a `year` from the current leave year on writes the one
+  row of the current leave year, and removes the rows of later years of that type; a closed year keeps
+  its own row, as before. The answer is unchanged.
+- `GET /timeoff/{year}` (`get_time_off`): `allowances` and `balances[].allowanceMinutes` of the current
+  leave year and of a later one are the newest row up to the current leave year; a closed year reads
+  only its own row, as before. At the turn of the year the closed year keeps its row and the new year
+  starts from it.
+
 ## Unreleased · A row's colour in the Investments list (additive)
 
 - Added `color` and `colorIndex` to the rows of `groups` (`GET /investments/home`,

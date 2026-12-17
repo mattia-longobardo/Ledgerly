@@ -16,7 +16,14 @@ import { type OldTypes, oldLeaveTypes } from "../../../../../test/leave-types";
 import { MARCH } from "../../../../../test/fixtures/payroll/samples";
 import { twinPdf } from "../../../../../test/fixtures/payroll/twin";
 import { timeOffView } from "./queries";
-import { saveLeaveDay, saveTypeAllowance } from "./service";
+import { today } from "../../shared/dates";
+import {
+  allowancesOfYear,
+  leaveYearOf,
+  listTypeAllowances,
+  saveLeaveDay,
+  saveTypeAllowance,
+} from "./service";
 
 /** The twin payslip's own year: March 2031, so everything from March on is still planned. */
 const YEAR = 2031;
@@ -126,27 +133,38 @@ describe("the carry-over comes from the payslip (N9)", () => {
   });
 });
 
-describe("every year reads its own allowance (PERS-960)", () => {
-  it("keeps two years apart, and leaves a year with no row of its own without one", async () => {
-    await allowance(26, 4);
-    await saveTypeAllowance(ctx, types.vacation, YEAR + 1, { days: 30 });
-    await saveTypeAllowance(ctx, types.rol, YEAR + 1, { days: 8 });
-    // Changing one year leaves the other as it was.
-    await saveTypeAllowance(ctx, types.vacation, YEAR + 1, { days: 31 });
+describe("a closed year keeps its allowance; this year and the next share one (PERS-960)", () => {
+  const vacationOf = async (year: number) =>
+    balanceOf(await timeOffView(ctx, year), types.vacation).allowanceMinutes;
 
-    const [first, second, third] = await Promise.all(
-      [YEAR, YEAR + 1, YEAR + 2].map((year) => timeOffView(ctx, year)),
-    );
-    const day = first.minutesPerDay;
-    expect(balanceOf(first, types.vacation).allowanceMinutes).toBe(26 * day);
-    expect(balanceOf(first, types.rol).allowanceMinutes).toBe(4 * day);
-    expect(balanceOf(second, types.vacation).allowanceMinutes).toBe(31 * day);
-    expect(balanceOf(second, types.rol).allowanceMinutes).toBe(8 * day);
-    expect(balanceOf(first, types.vacation).residual.remainingMinutes).toBe(26 * day);
-    expect(balanceOf(second, types.vacation).residual.remainingMinutes).toBe(31 * day);
-    // No fallback: a year without its own row states no allowance.
-    expect(balanceOf(third, types.vacation).allowanceMinutes).toBeNull();
-    expect(balanceOf(third, types.rol).allowanceMinutes).toBeNull();
+  it("reads a closed year's own row, and one row for this year and every year after", async () => {
+    const current = leaveYearOf(today(ctx.timeZone), 1);
+    const day = (await timeOffView(ctx, current)).minutesPerDay;
+    await saveTypeAllowance(ctx, types.vacation, current - 1, { days: 22 });
+    await saveTypeAllowance(ctx, types.vacation, current, { days: 26 });
+    await saveTypeAllowance(ctx, types.rol, current, { days: 4 });
+
+    expect(await vacationOf(current - 1)).toBe(22 * day);
+    expect(await vacationOf(current)).toBe(26 * day);
+    expect(await vacationOf(current + 1)).toBe(26 * day);
+
+    // A change from a later year is this year's too, and leaves the closed year as it was.
+    await saveTypeAllowance(ctx, types.vacation, current + 1, { days: 30 });
+    expect(await vacationOf(current - 1)).toBe(22 * day);
+    expect(await vacationOf(current)).toBe(30 * day);
+    expect(await vacationOf(current + 2)).toBe(30 * day);
+    expect(balanceOf(await timeOffView(ctx, current + 1), types.rol).allowanceMinutes).toBe(4 * day);
+    const vacationYears = (await listTypeAllowances(ctx))
+      .filter((one) => one.typeId === types.vacation)
+      .map((one) => one.year);
+    expect(vacationYears).toEqual([current - 1, current]);
+  });
+
+  it("keeps the closed year's value at the turn of the year, and the new year starts from it", () => {
+    const rows = [{ typeId: types.vacation, year: 2026, days: 26, carriedDays: null }];
+    expect(allowancesOfYear(rows, 2026, 2027)[0]?.days).toBe(26);
+    expect(allowancesOfYear(rows, 2027, 2027)[0]?.days).toBe(26);
+    expect(allowancesOfYear(rows, 2025, 2027)).toEqual([]);
   });
 });
 

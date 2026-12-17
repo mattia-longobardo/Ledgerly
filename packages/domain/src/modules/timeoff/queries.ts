@@ -37,6 +37,8 @@ import {
   type LeaveTypeView,
   type TypeAllowance,
   leaveContext,
+  allowancesOfYear,
+  leaveYearOf,
   leaveYearWindow,
   listLeaveDays,
   listTypeAllowances,
@@ -152,10 +154,10 @@ export async function timeOffView(ctx: Pick<Ctx, "userId" | "timeZone">, year: n
     ...yearsOf(window).map((one) => leaveBalances().eventsOf(ctx, one)),
   ]);
   const events = eventsByYear.flat().filter((event) => inWindow(event.usagePeriod));
-  const allowances = everyAllowance.filter((one) => one.year === year);
+  const todayOn = today(preferences.timeZone);
+  const allowances = allowancesOfYear(everyAllowance, year, leaveYearOf(todayOn, settings.yearStartMonth));
   const days = everyDay.filter((day) => day.on >= window.from);
 
-  const todayOn = today(preferences.timeZone);
   const minutesPerDay = preferences.minutesPerDay;
   const views = days.filter(stillBooked).map(asView);
 
