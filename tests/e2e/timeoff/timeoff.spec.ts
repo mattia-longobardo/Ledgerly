@@ -498,10 +498,13 @@ test("the cards say what a month grants, and the panel what will be left on the 
     expect(writes()).toBe(0);
   });
 
-  await test.step("a year with nothing stated has no forecast, and no error", async () => {
+  await test.step("next year reads this year's allowance, so it accrues the same", async () => {
+    // The current leave year and the later ones share one allowance: next year states nothing of its own.
     await page.goto(`/timeoff?year=${YEAR + 1}`);
     await expect(page.getByRole("heading", { name: `${YEAR + 1} calendar` })).toBeVisible();
-    await expect(card(page, "Vacation").getByTestId("balance-card-accrual")).toHaveCount(0);
-    await expect(card(page, "Vacation")).toContainText("No payslip and no allowance for this year yet");
+    await expect(card(page, "Vacation").getByTestId("balance-card-accrual")).toContainText(
+      "Accrues 2.17 d a month",
+    );
+    await expect(card(page, "Vacation")).not.toContainText("No payslip and no allowance for this year yet");
   });
 });

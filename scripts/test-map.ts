@@ -719,6 +719,8 @@ export const MODULES: Module[] = [
     integration: ["tools/e2e-seed.itest.ts"],
     usedBy: ["e2e:*"],
   },
+  // The days of the Time off seed, checked on dates near the turn of the year.
+  { id: "seed-timeoff-days", files: ["tools/e2e-timeoff-days.test.ts"], flows: ["timeoff"] },
   // The `layout` user, whom every flow's screens are measured on.
   { id: "seed-layout", files: ["scripts/seed-e2e/layout.ts"], flows: ["screens"], usedBy: ["e2e:*"] },
   // The seed of a flow (scripts/seed-e2e/<flow>.ts) runs the folder of the flow, and the folders of
