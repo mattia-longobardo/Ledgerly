@@ -631,7 +631,7 @@
    "Fideuram Piano Accumulo": {
     "gainCents": "20900",
     "lastValuation": "2031-09-30",
-    "paidInCents": "776100",
+    "paidInCents": "751000",
     "valueCents": "771900"
    }
   },
@@ -1539,9 +1539,9 @@
          "employerCents": "0",
          "otherCents": "0",
          "tfrCents": "0",
-         "youCents": "251000"
+         "youCents": "225900"
         },
-        "paidInCents": "251000",
+        "paidInCents": "225900",
         "rate": 0.0238758456028651,
         "start": {
          "cents": "528000",
@@ -1561,9 +1561,9 @@
         "employerCents": "0",
         "otherCents": "0",
         "tfrCents": "0",
-        "youCents": "251000"
+        "youCents": "225900"
        },
-       "paidInCents": "251000",
+       "paidInCents": "225900",
        "rate": 0.0238758456028651,
        "valueCents": "771900",
        "valueFrom": "2031-09-30",
@@ -1583,9 +1583,9 @@
       "employerCents": "0",
       "otherCents": "0",
       "tfrCents": "0",
-      "youCents": "251000"
+      "youCents": "225900"
      },
-     "paidInCents": "251000",
+     "paidInCents": "225900",
      "rate": 0.0238758456028651,
      "valueCents": "771900",
      "valueFrom": "2031-09-30",
@@ -1782,9 +1782,9 @@
          "employerCents": "0",
          "otherCents": "0",
          "tfrCents": "0",
-         "youCents": "776100"
+         "youCents": "751000"
         },
-        "paidInCents": "776100",
+        "paidInCents": "751000",
         "rate": 0.027829560585885486,
         "start": {
          "cents": "0",
@@ -1804,9 +1804,9 @@
         "employerCents": "0",
         "otherCents": "0",
         "tfrCents": "0",
-        "youCents": "776100"
+        "youCents": "751000"
        },
-       "paidInCents": "776100",
+       "paidInCents": "751000",
        "rate": 0.027829560585885486,
        "valueCents": "771900",
        "valueFrom": "2031-09-30",
@@ -1826,9 +1826,9 @@
       "employerCents": "0",
       "otherCents": "0",
       "tfrCents": "0",
-      "youCents": "776100"
+      "youCents": "751000"
      },
-     "paidInCents": "776100",
+     "paidInCents": "751000",
      "rate": 0.027829560585885486,
      "valueCents": "771900",
      "valueFrom": "2031-09-30",

@@ -1604,13 +1604,13 @@
     "market": "219.00",
     "fees": "10.00",
     "feesPartial": false,
-    "paidIn": "7761.00",
+    "paidIn": "7510.00",
     "origin": {
-     "you": "7761.00",
+     "you": "7510.00",
      "employer": "0.00",
      "tfr": "0.00",
      "other": "0.00",
-     "voluntary": "7761.00"
+     "voluntary": "7510.00"
     },
     "rate": 0.027829560585885486,
     "xirr": null,
@@ -1623,7 +1623,7 @@
     "originShares": [
      {
       "key": "voluntary",
-      "amount": "7761.00",
+      "amount": "7510.00",
       "share": 1
      }
     ]
@@ -1658,13 +1658,13 @@
       "feesPartial": false,
       "rate": 0.027829560585885486,
       "xirr": null,
-      "paidIn": "7761.00",
+      "paidIn": "7510.00",
       "origin": {
-       "you": "7761.00",
+       "you": "7510.00",
        "employer": "0.00",
        "tfr": "0.00",
        "other": "0.00",
-       "voluntary": "7761.00"
+       "voluntary": "7510.00"
       },
       "notInValue": "251.00",
       "accrued": "0.00",
@@ -1803,13 +1803,13 @@
       "market": "189.00",
       "fees": "9.00",
       "feesPartial": false,
-      "paidIn": "2510.00",
+      "paidIn": "2259.00",
       "origin": {
-       "you": "2510.00",
+       "you": "2259.00",
        "employer": "0.00",
        "tfr": "0.00",
        "other": "0.00",
-       "voluntary": "2510.00"
+       "voluntary": "2259.00"
       },
       "rate": 0.0238758456028651,
       "xirr": null,
@@ -1822,7 +1822,7 @@
       "originShares": [
        {
         "key": "voluntary",
-        "amount": "2510.00",
+        "amount": "2259.00",
         "share": 1
        }
       ]
@@ -1898,13 +1898,13 @@
     "market": "219.00",
     "fees": "10.00",
     "feesPartial": false,
-    "paidIn": "7761.00",
+    "paidIn": "7510.00",
     "origin": {
-     "you": "7761.00",
+     "you": "7510.00",
      "employer": "0.00",
      "tfr": "0.00",
      "other": "0.00",
-     "voluntary": "7761.00"
+     "voluntary": "7510.00"
     },
     "rate": 0.027829560585885486,
     "xirr": null,
@@ -1917,7 +1917,7 @@
     "originShares": [
      {
       "key": "voluntary",
-      "amount": "7761.00",
+      "amount": "7510.00",
       "share": 1
      }
     ]
@@ -1939,13 +1939,13 @@
     "feesPartial": false,
     "rate": 0.027829560585885486,
     "xirr": null,
-    "paidIn": "7761.00",
+    "paidIn": "7510.00",
     "origin": {
-     "you": "7761.00",
+     "you": "7510.00",
      "employer": "0.00",
      "tfr": "0.00",
      "other": "0.00",
-     "voluntary": "7761.00"
+     "voluntary": "7510.00"
     },
     "notInValue": "251.00",
     "accrued": "0.00",
@@ -2528,7 +2528,7 @@
    "total": {
     "value": "20369.00",
     "valuePartial": false,
-    "paidIn": "19761.00",
+    "paidIn": "19510.00",
     "gain": "859.00",
     "rate": 0.044029,
     "rateReason": "ok"
@@ -2565,7 +2565,7 @@
      "kpis": {
       "value": "7719.00",
       "valuePartial": false,
-      "paidIn": "7761.00",
+      "paidIn": "7510.00",
       "gain": "209.00",
       "rate": 0.02783,
       "rateReason": "ok"

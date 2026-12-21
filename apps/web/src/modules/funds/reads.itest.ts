@@ -7,6 +7,9 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { pensionCompetences } from "@domain/modules/funds/schema";
 import type { Ctx } from "@domain/platform/context";
+import type { FundDetail } from "@ledgerly/domain/funds";
+import { operationValuedOn } from "@domain/modules/funds/pension/metrics";
+import { enteredOn } from "@domain/modules/funds/pension/reconcile";
 import { getDb } from "@domain/platform/db/client";
 import { feeValidOn } from "@domain/shared/fees";
 import { closeDatabase, resetDatabase } from "../../../../../test/db";
@@ -59,6 +62,22 @@ async function get(path: string): Promise<Json> {
 
 const dec = (cents: Cents | null | undefined) =>
   cents === null || cents === undefined ? null : centsToDecimal(cents);
+/** The voluntary payments a line's values see (PERS-994): `(s, a(p)]`, by the day each entered. */
+const seenVoluntary = (
+  line: { measure: { start: { on: string } | null; end: { on: string } | null } },
+  detail: Pick<FundDetail, "operations" | "movements">,
+): Cents => {
+  const { start, end } = line.measure;
+  if (start === null || end === null) return 0n;
+  return funds.voluntaryCents(
+    detail.operations.filter((operation) => {
+      const units = detail.movements.filter((each) => each.operationId === operation.id);
+      const day = enteredOn({ ...operation, valuedOn: operationValuedOn(units) });
+      return day > start.on && day <= end.on;
+    }),
+  );
+};
+
 const query = (one: (typeof PERIODS)[number]) => new URLSearchParams(one).toString();
 /** The period the page measures: an address of the routes is first sent where the page reads it. */
 const pagePeriod = (one: (typeof PERIODS)[number]) =>
@@ -223,10 +242,8 @@ describe("GET /funds, against the home page", () => {
     const summary = funds.homeSummary({ funds: homes, period, todayOn: TODAY, firstOn });
     const rowOf = new Map(rows.map((row) => [row.fund.id, row]));
     const open = rows.filter((row) => !row.home.archived);
-    const inPeriodOf = (fundId: string) =>
-      rowOf.get(fundId)!.detail.operations.filter((op) => funds.inPeriod(op.operationDate, period));
     const voluntary = summary.lines.reduce<Cents>(
-      (sum, line) => sum + funds.voluntaryCents(inPeriodOf(line.fund.id)),
+      (sum, line) => sum + seenVoluntary(line, rowOf.get(line.fund.id)!.detail),
       0n,
     );
     expect(answer.summary.origin.voluntary).toBe(dec(voluntary));
@@ -286,7 +303,7 @@ describe("GET /funds, against the home page", () => {
       expect(fund.line.value).toBe(dec(funds.lineValue(line, period, TODAY)));
       const end = line.measure.end;
       expect(fund.line.endClosesPrevious).toBe(end !== null && funds.closesPeriodBefore(end.on, period));
-      expect(fund.line.origin.voluntary).toBe(dec(funds.voluntaryCents(inPeriodOf(fund.id))));
+      expect(fund.line.origin.voluntary).toBe(dec(seenVoluntary(line, row.detail)));
     }
     expectChart(answer.gain, summary.lines, period, firstOn, {
       total: summary.gainCents,
@@ -338,7 +355,7 @@ describe("GET /funds/{id}, against the Overview", () => {
               on: detail.metrics.value?.on ?? null,
             },
       );
-      expect(answer.line.origin.voluntary).toBe(dec(funds.voluntaryCents(operations)));
+      expect(answer.line.origin.voluntary).toBe(dec(seenVoluntary(line, detail)));
       expect(answer.recent.map((each: Json) => [each.id, each.gross, each.origin])).toEqual(
         operations
           .filter((each) => funds.operationGross(each) !== 0n)
