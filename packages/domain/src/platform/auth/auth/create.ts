@@ -142,14 +142,6 @@ export function createAuth({
         // Self-registration is for public clients only (D3): a confidential client comes from
         // Settings › Security, tied to the person who made it.
         if (ctx.path === "/oauth2/register" && ctx.request) {
-          const method = (ctx.body as { token_endpoint_auth_method?: unknown } | undefined)
-            ?.token_endpoint_auth_method;
-          if (method !== "none") {
-            throw new APIError("BAD_REQUEST", {
-              error: "invalid_client_metadata",
-              error_description: "Only public clients (token_endpoint_auth_method=none) may register.",
-            });
-          }
           // Loopback or allowlisted redirects only, and never more than the read-only MCP
           // (PERS-49 SEC-01): the consent screen is the last line, not the only one.
           if (!registrationRedirectsAllowed(ctx.body)) {
@@ -163,6 +155,9 @@ export function createAuth({
             context: {
               body: {
                 ...ctx.body,
+                // Claude.ai asks for a confidential client (or names no method, which RFC 7591
+                // reads as client_secret_basic): it gets a public one, a change §3.2.1 allows.
+                token_endpoint_auth_method: "none",
                 scope: registrationScope(ctx.body),
                 ...(applicationType ? { application_type: applicationType } : {}),
               },

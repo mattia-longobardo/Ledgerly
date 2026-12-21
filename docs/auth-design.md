@@ -150,7 +150,8 @@ Parametri:
 - Scope: `read`, `write`, `imports` (stessi nomi dei PAT) + `openid profile email offline_access`.
 - PKCE obbligatorio (S256) per `authorization_code`. Consenso sempre richiesto per i client
   dinamici; `skipConsent` solo per client creati dall'admin.
-- **DCR aperto ma solo client pubblici** (`token_endpoint_auth_method=none`), redirect URI https o
+- **DCR aperto ma solo client pubblici** (`token_endpoint_auth_method=none`; una richiesta
+  confidential, come quella di Claude.ai, viene registrata come pubblica, RFC 7591 §3.2.1), redirect URI https o
   loopback, rate limit su `/oauth2/register`. Registrarsi non dà accesso: serve login + consenso.
   Client confidential (`client_credentials`) solo da Settings, legati all'utente (`userId`).
 - **Client Credentials per script personali**: Settings › Security › "Client API" sostituisce i
