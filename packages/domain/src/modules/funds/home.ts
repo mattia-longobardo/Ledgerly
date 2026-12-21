@@ -266,8 +266,8 @@ export function homeSummary(input: {
     valueCents: seen.length === 0 ? null : sum(seen.map((line) => lineValue(line, period, todayOn)!)),
     valueFrom: days[0] ?? null,
     valueTo: days.at(-1) ?? null,
-    // A fund with no value at all has nothing the money could be "after": its row says so instead.
-    notInValueCents: sum(seen.map((line) => line.measure.notInValueCents)),
+    // Every fund's, one with no value at all included: it is no longer in the paid-in (PERS-994).
+    notInValueCents: sum(lines.map((line) => line.measure.notInValueCents)),
     accruedCents,
   };
 }

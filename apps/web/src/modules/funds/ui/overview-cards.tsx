@@ -153,7 +153,11 @@ function useSummaryNotes(overview: Overview, say: Say) {
     overview.firstPaidOn !== null && overview.firstPaidOn > period.to
       ? home("kpis.paidInFirst", { date: formatDate(overview.firstPaidOn, "long", say.locale) })
       : home("kpis.nothingPaid");
-  const paidNote = cents(line.paidIn) === 0n ? nothingPaid : originText(summary.originShares);
+  // Money no value has seen yet is not in the paid-in (PERS-994): the note says so, not "nothing".
+  const waiting = cents(line.notInValue) ?? 0n;
+  const unpaidNote =
+    waiting > 0n ? home("notInValue", { amount: formatMoney(waiting, say.format) }) : nothingPaid;
+  const paidNote = cents(line.paidIn) === 0n ? unpaidNote : originText(summary.originShares);
   let feesNote = home("kpis.feesNote");
   if (summary.feesPartial) feesNote = home("kpis.feesUnknown");
   else if (cents(summary.paidIn) === 0n && fees === 0n) feesNote = home("kpis.nothingPaid");

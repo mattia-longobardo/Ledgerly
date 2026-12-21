@@ -3834,7 +3834,7 @@
       "noValueYet": "No value yet {when}",
       "valuesOn": "value of {date}",
       "lastValue": "Last value <strong>{value}</strong> · {dates}",
-      "notInValue": "{amount} paid in after the last value: the next value will measure it.",
+      "notInValue": "{amount} paid in that no value includes yet: the next value will measure it.",
       "payslipsNote": "No fund has a value {when}. The first value is of {date}.",
       "payslipsNoValue": "No fund has a value {when}.",
       "paidNote": "Money went in {when}, and no value measures it.",

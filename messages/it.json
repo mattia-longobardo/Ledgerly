@@ -3834,7 +3834,7 @@
       "noValueYet": "Nessun valore ancora {when}",
       "valuesOn": "valore del {date}",
       "lastValue": "Ultimo valore <strong>{value}</strong> · {dates}",
-      "notInValue": "{amount} versati dopo l'ultimo valore: li misura il prossimo valore.",
+      "notInValue": "{amount} versati che nessun valore comprende ancora: li misura il prossimo valore.",
       "payslipsNote": "Nessun fondo ha un valore {when}. Il primo valore è del {date}.",
       "payslipsNoValue": "Nessun fondo ha un valore {when}.",
       "paidNote": "È entrato denaro {when}, ma nessun valore lo misura.",

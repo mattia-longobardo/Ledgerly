@@ -126,10 +126,11 @@ describe("the portfolio over a period", () => {
     expect(paid).toBe(1_100_00n);
   });
 
-  it("states the money after the last value, only for a fund that has one", () => {
+  it("states the money no value has seen, a fund with no value at all included (PERS-994)", () => {
     expect(summaryOf([PAC], year(2028)).notInValueCents).toBe(50_00n);
     const never = fund({ id: "never", flows: [flow("2028-02-01", 90_00n)] });
-    expect(summaryOf([never], year(2028)).notInValueCents).toBe(0n);
+    expect(summaryOf([never], year(2028)).notInValueCents).toBe(90_00n);
+    expect(summaryOf([PAC, never], year(2028)).notInValueCents).toBe(140_00n);
   });
 
   it("states the span of the dates of the values", () => {
