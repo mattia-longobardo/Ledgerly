@@ -127,14 +127,14 @@ export async function fundsHomeView(
     firstOn,
     span: periodSpan(period, firstOn),
     summary,
-    voluntaryCents: voluntaryIn(summary.lines, detailOf, period),
+    voluntaryCents: voluntaryIn(summary.lines, detailOf),
     valueToday: valueToday(homes, todayOn),
     funds: rows.map((row) => {
       const line = summary.lines.find((one) => one.fund.id === row.fund.id) ?? null;
       return {
         row,
         line,
-        voluntaryCents: line === null ? 0n : voluntaryIn([line], detailOf, period),
+        voluntaryCents: line === null ? 0n : voluntaryIn([line], detailOf),
         lineValueCents: line === null ? null : lineValue(line, period, todayOn),
         valueToday: valueToday([row.home], todayOn),
         stale: stale.has(row.fund.id),
@@ -157,7 +157,7 @@ export async function fundsHomeView(
             return {
               ...year,
               period: yearly,
-              voluntaryCents: voluntaryIn(year.summary.lines, detailOf, yearly),
+              voluntaryCents: voluntaryIn(year.summary.lines, detailOf),
             };
           })
         : [],
@@ -195,9 +195,9 @@ export async function fundOverviewView(
     beforeFirst,
     accrualPeriod: detail.payroll?.period ?? null,
     summary,
-    summaryVoluntaryCents: voluntaryIn(summary.lines, detailOf, period),
+    summaryVoluntaryCents: voluntaryIn(summary.lines, detailOf),
     line,
-    lineVoluntaryCents: voluntaryIn([line], detailOf, period),
+    lineVoluntaryCents: voluntaryIn([line], detailOf),
     lineValueCents: lineValue(line, period, todayOn),
     valueToday: valueToday([home], todayOn),
     valueTodayOn: newestPoint(home)?.on ?? null,

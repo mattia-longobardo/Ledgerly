@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Operation } from "../pension/operations";
-import { gainChart, recentOperations, registerTotals, voluntaryCents } from "./figures";
+import type { FundLine } from "../home";
+import { gainChart, recentOperations, registerTotals, voluntaryCents, voluntaryIn } from "./figures";
 
 const operation = (overrides: Partial<Operation>): Operation =>
   ({
@@ -63,5 +64,32 @@ describe("the register's figures", () => {
     ];
     expect(recentOperations(moved).map((one) => one.id)).toEqual(["c", "a"]);
     expect(recentOperations(moved, 1).map((one) => one.id)).toEqual(["c"]);
+  });
+});
+
+describe("the voluntary part of what was paid in (PERS-994)", () => {
+  const voluntary = (id: string, operationDate: string) =>
+    operation({ id, classification: "voluntary", operationDate, workerCents: 251_00n, netCents: 251_00n });
+  const detail = {
+    operations: [voluntary("a", "2026-11-17"), voluntary("b", "2026-12-17")],
+    movements: [],
+  };
+  const lineOf = (start: string | null, end: string | null) =>
+    ({
+      fund: { id: "pac" },
+      measure: {
+        start: start === null ? null : { on: start, cents: 0n },
+        end: end === null ? null : { on: end, cents: 0n },
+      },
+    }) as unknown as FundLine;
+  const detailOf = new Map([["pac", detail]]) as unknown as Parameters<typeof voluntaryIn>[1];
+
+  it("counts only the payments a value of the period has seen", () => {
+    expect(voluntaryIn([lineOf("2026-11-01", "2026-12-01")], detailOf)).toBe(251_00n);
+    expect(voluntaryIn([lineOf("2026-11-01", "2027-01-01")], detailOf)).toBe(502_00n);
+  });
+
+  it("counts none with no value to measure", () => {
+    expect(voluntaryIn([lineOf(null, null)], detailOf)).toBe(0n);
   });
 });

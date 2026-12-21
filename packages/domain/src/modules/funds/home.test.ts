@@ -106,15 +106,24 @@ describe("the portfolio over a period", () => {
     expect(rows.map((row) => row.year)).toEqual([2028, 2027, 2026]);
   });
 
-  it("drives the paid-in and its origin from the calendar of the period", () => {
+  it("counts as paid in only the money a value of the period has seen (PERS-994)", () => {
+    // The PAC's July payment has no value of 2027 after it: it waits for 2028's.
     const summary = summaryOf([PAC, PENSION], year(2027));
-    expect(summary.paidInCents).toBe(510_00n);
+    expect(summary.paidInCents).toBe(490_00n);
     expect(summary.origin).toEqual({
-      youCents: 120_00n,
+      youCents: 100_00n,
       employerCents: 90_00n,
       tfrCents: 300_00n,
       otherCents: 0n,
     });
+  });
+
+  it("makes the paid-in of the years add up to All, to the cent", () => {
+    const funds = [PAC, PENSION];
+    const rows = yearRows(funds, TODAY, firstDataOn(funds));
+    const paid = rows.reduce<Cents>((total, row) => total + row.summary.paidInCents, 0n);
+    expect(paid).toBe(summaryOf(funds, allPeriod(TODAY)).paidInCents);
+    expect(paid).toBe(1_100_00n);
   });
 
   it("states the money after the last value, only for a fund that has one", () => {
@@ -165,7 +174,7 @@ describe("the states of §6", () => {
     expect(summary.paidInCents).toBe(0n);
   });
 
-  it("a year with money in and no value: not determinable, paid-in and fees stand", () => {
+  it("a year with money in and no value: not determinable, the fees stand, the money waits apart", () => {
     const funds = [
       fund({
         id: "a",
@@ -179,7 +188,8 @@ describe("the states of §6", () => {
     const summary = summaryOf(funds, year(2026));
     expect(summary.state).toBe("paid_no_value");
     expect(summary.gainCents).toBeNull();
-    expect(summary.paidInCents).toBe(200_00n);
+    expect(summary.paidInCents).toBe(0n);
+    expect(summary.notInValueCents).toBe(200_00n);
     expect(summary.feesCents).toBe(2_00n);
   });
 
@@ -228,7 +238,7 @@ describe("the states of §6", () => {
     const summary = summaryOf(funds, year(2028));
     expect(summary.state).toBe("running_no_value");
     expect(summary.gainCents).toBeNull();
-    expect(summary.paidInCents).toBe(10_00n);
+    expect(summary.paidInCents).toBe(0n);
     expect(summary.valueCents).toBe(50_00n);
     expect(summary.notInValueCents).toBe(10_00n);
   });
@@ -240,7 +250,8 @@ describe("the states of §6", () => {
     const line = summary.lines.find((one) => one.fund.id === "empty")!;
     expect(line.status).toBe("never_valued");
     expect(summary.gainCents).toBe(summaryOf([PAC], year(2028)).gainCents);
-    expect(summary.paidInCents).toBe(summaryOf([PAC], year(2028)).paidInCents + 90_00n);
+    // PERS-994: money no value has seen is not paid in yet.
+    expect(summary.paidInCents).toBe(summaryOf([PAC], year(2028)).paidInCents);
   });
 
   it("a year before the first data", () => {
@@ -313,9 +324,11 @@ describe("the first year the stepper reaches", () => {
     const before = homeSummary({ funds, period: year(2025), todayOn: TODAY, firstOn: first });
     expect(before.state).toBe("measured");
     expect(before.gainCents).toBe(1_00n);
-    // The money still went in on its own day.
-    expect(before.paidInCents).toBe(0n);
-    expect(homeSummary({ funds, period: year(2026), todayOn: TODAY, firstOn: first }).gainCents).toBe(9_00n);
+    // The money is paid in where the value that sees it is, as its gain is (PERS-994).
+    expect(before.paidInCents).toBe(100_00n);
+    const next = homeSummary({ funds, period: year(2026), todayOn: TODAY, firstOn: first });
+    expect(next.gainCents).toBe(9_00n);
+    expect(next.paidInCents).toBe(0n);
   });
 
   it("walks to the month before for a first value on the 1st of any month, and draws its bar", () => {

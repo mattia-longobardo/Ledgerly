@@ -147,6 +147,7 @@ function belongs(line: FundLine, period: FundPeriod, todayOn: CivilDate): boolea
   const active =
     measure.status === "measured" ||
     measure.paidInCents !== 0n ||
+    measure.notInValueCents !== 0n ||
     measure.feesPaidCents !== 0n ||
     accruedCents !== 0n;
   if (active) return true;
@@ -241,7 +242,15 @@ export function homeSummary(input: {
   const accruedCents = sum(lines.map((line) => line.accruedCents));
   const { rate, xirr: yearly } = aggregateReturn(lines);
   return {
-    state: stateOf({ lines, period, todayOn, firstOn, paidInCents, accruedCents }),
+    state: stateOf({
+      lines,
+      period,
+      todayOn,
+      firstOn,
+      // Money paid with no value to see it is still money paid: the state says so.
+      paidInCents: paidInCents + sum(lines.map((line) => line.measure.notInValueCents)),
+      accruedCents,
+    }),
     lines,
     gainCents: measured.length === 0 ? null : sum(measured.map((line) => line.measure.gainCents!)),
     marketCents: measured.length === 0 ? null : sum(measured.map((line) => line.measure.marketCents!)),

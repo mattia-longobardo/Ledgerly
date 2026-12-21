@@ -240,13 +240,17 @@ export interface PeriodMeasure {
   rate: number | null;
   /** Only over 365 days or more; `null` otherwise. */
   xirr: Xirr | null;
-  /** The money that went in on the days of the period, gross. Exits are not counted; a reversal is. */
+  /**
+   * The money that went in, gross, that the period's values see: the flows in `(s, a(p)]`, the ones
+   * the gain is net of. A flow still waiting for its value counts in the period that values it
+   * (PERS-994). `0` under `no_value`. Exits are not counted; a reversal is.
+   */
   paidInCents: Cents;
   /** The known fees charged on the days of the period: they stand even with no value to measure. */
   feesPaidCents: Cents;
-  /** Of whom that money is. */
+  /** Of whom that money is: the same flows as `paidInCents`. */
   origin: MoneyOrigin;
-  /** Flows of the period dated after `a(p)`: no value has seen them yet. */
+  /** Flows of the period dated after `a(p)`, or all of them with no value: no value has seen them yet. */
   notInValueCents: Cents;
 }
 
@@ -289,6 +293,19 @@ export function startOf(
   return { on: addDays(firstFlow, -1), cents: 0n };
 }
 
+/**
+ * The money paid in through the flows a period's values see, and of whom it is. Money counts as paid
+ * in only in the period whose value first sees it (PERS-994): the flows the gain is net of, so a
+ * contribution still waiting for its value is not in the base of the return yet.
+ */
+function paidOf(seen: readonly FundFlow[]): { paidInCents: Cents; origin: MoneyOrigin } {
+  const origin = sumOrigin(seen);
+  return {
+    paidInCents: origin.youCents + origin.employerCents + origin.tfrCents + origin.otherCents,
+    origin,
+  };
+}
+
 /** Everything §5.2 and §5.3 say about one fund over one period. */
 export function measurePeriod(input: {
   points: readonly ValuePoint[];
@@ -301,13 +318,11 @@ export function measurePeriod(input: {
   const end = lastUpTo(points, closingDay(period.to));
 
   const calendar = flows.filter((flow) => inCalendar(flow, period));
-  const origin = sumOrigin(calendar);
-  const paidInCents = origin.youCents + origin.employerCents + origin.tfrCents + origin.otherCents;
   const feesPaidCents = calendar.reduce<Cents>((sum, flow) => sum + (flow.feeCents ?? 0n), 0n);
   const notInValueCents = calendar
     .filter((flow) => end === null || flow.on > end.on)
     .reduce<Cents>((sum, flow) => sum + flow.chargedCents, 0n);
-  const common = { paidInCents, feesPaidCents, origin, notInValueCents };
+  const common = { feesPaidCents, notInValueCents };
 
   const start = end === null ? null : startOf(before, points, flows);
   // No new value since the previous period: its flows wait for the next value, so the sum still holds.
@@ -323,6 +338,7 @@ export function measurePeriod(input: {
       marketCents: null,
       rate: null,
       xirr: null,
+      ...paidOf([]),
       ...common,
     };
   }
@@ -351,6 +367,7 @@ export function measurePeriod(input: {
         flows: dated,
       }),
     ),
+    ...paidOf(counted),
     ...common,
   };
 }

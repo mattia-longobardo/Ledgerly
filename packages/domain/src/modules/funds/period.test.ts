@@ -197,7 +197,8 @@ describe("the flows of a period", () => {
     });
     expect(measure.gainCents).toBe(10_00n);
     expect(measure.flowsCents).toBe(100_00n);
-    expect(measure.paidInCents).toBe(125_00n);
+    // PERS-994: what no value has seen is not paid in yet; it waits, said apart.
+    expect(measure.paidInCents).toBe(100_00n);
     expect(measure.notInValueCents).toBe(25_00n);
   });
 
@@ -274,7 +275,7 @@ describe("the flows of a period", () => {
 });
 
 describe("a fund without a value", () => {
-  it("has no gain, never a zero, and still says what went in", () => {
+  it("has no gain, never a zero, and says apart what went in", () => {
     const measure = measurePeriod({
       points: [],
       flows: [flow("2026-01-10", 100_00n, 1_00n)],
@@ -286,7 +287,7 @@ describe("a fund without a value", () => {
       marketCents: null,
       rate: null,
       end: null,
-      paidInCents: 100_00n,
+      paidInCents: 0n,
       notInValueCents: 100_00n,
     });
   });
@@ -343,7 +344,8 @@ describe("a fund without a value", () => {
       operation({ operationDate: "2026-01-10", workerCents: 100_00n }),
       operation({ operationDate: "2026-01-20", workerCents: -40_00n }),
     ]);
-    const measure = measurePeriod({ points: [], flows, period: allPeriod(TODAY) });
+    const points = [{ on: "2026-01-31", cents: 60_00n }];
+    const measure = measurePeriod({ points, flows, period: allPeriod(TODAY) });
     expect(measure.paidInCents).toBe(60_00n);
     expect(measure.origin.youCents).toBe(60_00n);
   });
@@ -428,7 +430,8 @@ describe("where the money comes from (§5.3)", () => {
         feesCents: 10_00n,
       }),
     ]);
-    expect(measurePeriod({ points: [], flows, period: allPeriod(TODAY) }).origin).toEqual({
+    const points = [{ on: TODAY, cents: 1n }];
+    expect(measurePeriod({ points, flows, period: allPeriod(TODAY) }).origin).toEqual({
       youCents: 15_00n,
       employerCents: 25_00n,
       tfrCents: 50_00n,

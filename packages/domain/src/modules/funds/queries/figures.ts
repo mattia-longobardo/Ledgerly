@@ -5,7 +5,9 @@ import type { Cents } from "../../../shared/money";
 import { contributionFee, periodFees, assetsCost } from "../fees";
 import { feeValidOn } from "../../../shared/fees";
 import type { FundLine, HomeFund } from "../home";
+import { operationValuedOn } from "../pension/metrics";
 import type { Operation } from "../pension/operations";
+import { enteredOn } from "../pension/reconcile";
 import { type FundPeriod, type MoneyOrigin, onTheWay } from "../period";
 import type { FundDetail } from "./detail";
 import { hasPayrollCalendar } from "./lists";
@@ -82,15 +84,24 @@ export const originShares = (origin: MoneyOrigin, voluntary: Cents, paidInCents:
 export const operationsIn = (detail: Pick<FundDetail, "operations">, period: FundPeriod): Operation[] =>
   detail.operations.filter((operation) => inPeriod(operation.operationDate, period));
 
-/** The voluntary payments of some funds in a period: the part of "you" the KPI and «Who paid in» take apart. */
+/**
+ * The voluntary payments of some funds that their periods' values see: the part of "you" the KPI and
+ * «Who paid in» take apart. The flows of the paid-in, `(s, a(p)]` by the day each entered (PERS-994).
+ */
 export function voluntaryIn(
-  lines: readonly Pick<FundLine, "fund">[],
-  detailOf: ReadonlyMap<string, Pick<FundDetail, "operations">>,
-  period: FundPeriod,
+  lines: readonly Pick<FundLine, "fund" | "measure">[],
+  detailOf: ReadonlyMap<string, Pick<FundDetail, "operations" | "movements">>,
 ): Cents {
   return lines.reduce<Cents>((sum, line) => {
     const detail = detailOf.get(line.fund.id);
-    return detail === undefined ? sum : sum + voluntaryCents(operationsIn(detail, period));
+    const { start, end } = line.measure;
+    if (detail === undefined || start === null || end === null) return sum;
+    const seen = detail.operations.filter((operation) => {
+      const movements = detail.movements.filter((movement) => movement.operationId === operation.id);
+      const day = enteredOn({ ...operation, valuedOn: operationValuedOn(movements) });
+      return day > start.on && day <= end.on;
+    });
+    return sum + voluntaryCents(seen);
   }, 0n);
 }
 
