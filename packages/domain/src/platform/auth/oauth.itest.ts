@@ -189,14 +189,22 @@ describe("the doors that stay closed", () => {
     expect(response.status).toBe(403);
   });
 
-  it("lets anyone register a public client, and nobody a confidential one", async () => {
+  it("lets anyone register a public client, and turns a confidential request into one", async () => {
     const register = (body: Record<string, unknown>) =>
       authFetch("/oauth2/register", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ redirect_uris: ["https://claude.ai/api/mcp/auth_callback"], ...body }),
       });
-    expect((await register({ token_endpoint_auth_method: "client_secret_basic" })).status).toBe(400);
+    // A confidential request (Claude.ai) or none named (RFC 7591: client_secret_basic) is turned
+    // into a public client: no secret is ever issued.
+    for (const asked of [{ token_endpoint_auth_method: "client_secret_post" }, {}]) {
+      const confidential = await register(asked);
+      expect(confidential.status, await confidential.clone().text()).toBe(201);
+      const registered = (await confidential.json()) as Record<string, unknown>;
+      expect(registered.token_endpoint_auth_method).toBe("none");
+      expect(registered.client_secret).toBeUndefined();
+    }
     const response = await register({ token_endpoint_auth_method: "none", client_name: "MCP client" });
     expect(response.status, await response.clone().text()).toBe(201);
     const client = (await response.json()) as { client_id: string; client_secret?: string };
