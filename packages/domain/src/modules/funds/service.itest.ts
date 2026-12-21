@@ -464,7 +464,8 @@ describe("isolation between users (spec §4.4, §11)", () => {
     expect(view.gainCents).toBe(50_000n);
     // The paid-in is what the values have seen (PERS-994): not the April deposit, nor the fund with none.
     expect(view.paidInCents).toBe(600_000n);
-    expect(view.notInValueCents).toBe(25_100n);
+    // Both wait apart, the fund with no value included: 251,00 + 3.000,00.
+    expect(view.notInValueCents).toBe(325_100n);
   });
 
   it("never reads, values, deposits into or builds on another user's fund or account", async () => {
