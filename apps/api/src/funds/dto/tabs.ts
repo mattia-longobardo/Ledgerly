@@ -152,6 +152,7 @@ function payslipsOut(detail: Detail, payslips: ContributionsData["payslips"]) {
       enrollment: money(payslips.totals.enrollmentCents),
       other: money(payslips.totals.otherCents),
       contributions: money(payslips.totals.contributionsCents),
+      estimated: money(payslips.totals.estimatedCents),
       notDue: money(payslips.totals.notDueCents),
     },
   };

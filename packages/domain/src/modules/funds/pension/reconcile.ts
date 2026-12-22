@@ -236,7 +236,10 @@ export function reconcile(input: ReconcileInput): QuarterStatus[] {
           }
         }
       }
-      const pastTolerance = toleranceUntil !== null && input.today > toleranceUntil;
+      // From the deadline on the accrued money is taken as paid in (PERS-994): the estimate counts from
+      // that day, so a value read after it does not show the money as a gain. The tolerance is the
+      // span the page still waits for the credit to appear in an export, and decides nothing here.
+      const isDue = due !== null && input.today >= due;
       const invested = contributions.some((operation) => hasUnits(operation.units));
 
       const componentStatus = (component: Component): ComponentStatus => {
@@ -263,7 +266,7 @@ export function reconcile(input: ReconcileInput): QuarterStatus[] {
         } else if ((accrued ?? 0n) === 0n) {
           // Nothing accrued, nothing credited: there is nothing to wait for.
           status = missingMonths.length > 0 ? "incomplete" : "reconciled";
-        } else if (!pastTolerance) status = "accrued_not_due";
+        } else if (!isDue) status = "accrued_not_due";
         // Past the deadline the accrued money is taken as paid in, whatever the fund's exports show
         // yet: the schedule in Settings says when it leaves, and nothing waits for the credit to be
         // added (owner, 2026-09-20 and 2026-11-29).

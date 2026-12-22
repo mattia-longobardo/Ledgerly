@@ -15,6 +15,9 @@ deprecated (`apiLevel` and `minClientLevel` 2).
 - `GET /funds/{id}/contributions`: `payslips` of a period are the ones whose transfer to the fund falls
   in it (a payslip no transfer covers yet: its own month). Added `payslipTotals.enrollment`, `other`
   and `contributions`: `total + enrollment + other = contributions`, the register's gross total.
+- A payslip quarter with no transfer recorded is `transferred` from its deadline on (it was after the
+  tolerance): its estimate counts from that day, and its payslips count on that day. Added
+  `payslipTotals.estimated`: the part of `contributions` that is that estimate.
 
 ## Unreleased · One allowance for this leave year and the years after
 

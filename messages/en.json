@@ -4011,7 +4011,8 @@
           "received": "Payslips paid into the fund",
           "enrollment": "Enrolment fees: in the contributions, not in the payslips",
           "other": "Other differences: voluntary payments, transfers, credits that differ from the payslips",
-          "contributions": "Total paid in: the contributions above",
+          "contributions": "Total paid in",
+          "estimated": "of which estimated from the payslips: record the transfer when it appears",
           "notDue": "Accrued, not due: not in the total"
         },
         "quarters": {

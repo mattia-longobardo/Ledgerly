@@ -197,6 +197,11 @@ function useReconcileLines({ totals, money }: Pick<PayslipsProps, "totals" | "mo
       testId: "payslips-contributions",
       strong: true,
     },
+    some(totals.estimated) && {
+      label: text("payslips.estimated"),
+      amount: money(totals.estimated),
+      testId: "payslips-estimated",
+    },
     some(totals.notDue) && {
       label: text("payslips.notDue"),
       amount: money(totals.notDue),

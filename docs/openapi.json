@@ -20321,6 +20321,10 @@
                           "type": "string",
                           "pattern": "^-?\\d+\\.\\d{2}$"
                         },
+                        "estimated": {
+                          "type": "string",
+                          "pattern": "^-?\\d+\\.\\d{2}$"
+                        },
                         "notDue": {
                           "type": "string",
                           "pattern": "^-?\\d+\\.\\d{2}$"
@@ -20334,6 +20338,7 @@
                         "enrollment",
                         "other",
                         "contributions",
+                        "estimated",
                         "notDue"
                       ]
                     },

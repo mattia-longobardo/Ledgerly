@@ -201,6 +201,7 @@ export const CONTRIBUTIONS_EXAMPLE = {
     enrollment: "0.00",
     other: "0.00",
     contributions: "0.00",
+    estimated: "0.00",
     notDue: "0.00",
   },
   debits: [DEBIT_EXAMPLE],

@@ -123,13 +123,13 @@ describe("quarter by quarter, component by component (GC §11)", () => {
     expect(quarter).toMatchObject({ status: "transferred", reason: null });
   });
 
-  it("calls a quarter transferred only once its deadline has passed", () => {
+  it("calls a quarter transferred from its deadline on, the tolerance aside (PERS-994)", () => {
     const competences = [competence(2031, 1, "2031-03-01", { workerCents: 2_500n })];
-    // I 2031 falls due on 20 Apr 2031; the display tolerance pushes the verdict to 5 May.
-    const early = run({ competences, today: "2031-04-30" })[0];
-    expect(early.status).toBe("accrued_not_due");
-    const late = run({ competences, today: "2031-05-31" })[0];
-    expect(late.status).toBe("transferred");
+    // I 2031 falls due on 20 Apr 2031: the estimate counts from that day, not from the 5 May tolerance.
+    expect(run({ competences, today: "2031-04-19" })[0].status).toBe("accrued_not_due");
+    expect(run({ competences, today: "2031-04-20" })[0].status).toBe("transferred");
+    expect(run({ competences, today: "2031-04-30" })[0].status).toBe("transferred");
+    expect(run({ competences, today: "2031-05-31" })[0].status).toBe("transferred");
   });
 
   it("says data are incomplete while a payslip of the quarter is missing", () => {

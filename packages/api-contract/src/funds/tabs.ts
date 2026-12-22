@@ -135,8 +135,9 @@ export const fundContributions = z.object({
   /**
    * The payslips counted on the day of the transfer that covers them (PERS-994). `total`: the ones the
    * fund received; `total + enrollment + other = contributions`, the register's gross total of the
-   * period (`other`: voluntary payments, transfers, exits, a credit that differs from its payslips).
-   * `notDue`: the payslips accrued and not yet due, out of every total.
+   * period plus `estimated` (`other`: voluntary payments, transfers, exits, a credit that differs from
+   * its payslips). `estimated`: the payslips taken as paid at their deadline with no transfer recorded
+   * yet, counted on that day. `notDue`: the payslips accrued and not yet due, out of every total.
    */
   payslipTotals: z.object({
     worker: money(),
@@ -146,6 +147,7 @@ export const fundContributions = z.object({
     enrollment: money(),
     other: money(),
     contributions: money(),
+    estimated: money(),
     notDue: money(),
   }),
   /** Every recurring debit, active or paused. */

@@ -4011,7 +4011,8 @@
           "received": "Buste versate al fondo",
           "enrollment": "Quote d'iscrizione: nei contributi, non nelle buste",
           "other": "Altre differenze: versamenti volontari, giroconti, accrediti diversi dalle buste",
-          "contributions": "Totale versato: i contributi sopra",
+          "contributions": "Totale versato",
+          "estimated": "di cui stimato dalle buste: registra il versamento quando compare",
           "notDue": "Maturato, non scaduto: escluso dal totale"
         },
         "quarters": {

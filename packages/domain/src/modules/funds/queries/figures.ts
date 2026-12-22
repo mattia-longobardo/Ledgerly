@@ -168,11 +168,20 @@ export function registerTotals(rows: readonly Operation[]) {
 
 /**
  * The day a payslip counts on (PERS-994): the day of the transfer that covers it, so a period's payslips
- * add up to what was paid into the fund in it; a payslip no transfer covers yet, on its own month.
+ * add up to what was paid into the fund in it; one taken as paid with no transfer recorded yet, on its
+ * deadline, the day its estimate counts from; one not yet due, on its own month.
  * shortcut: a quarter paid in more transfers counts on the first one; upgrade if one ever spans periods.
  */
-const payslipOn = (month: Pick<FundDetail["months"][number], "competence" | "quarter">): CivilDate =>
-  month.quarter?.operationDates[0] ?? competenceOn(month.competence);
+const payslipOn = ({ competence, quarter }: Pick<FundDetail["months"][number], "competence" | "quarter">) =>
+  quarter?.operationDates[0] ?? (estimated(quarter) ? quarter!.due! : null) ?? competenceOn(competence);
+
+/** A quarter taken as paid at its deadline with no transfer recorded: the fund's flows estimate it. */
+const estimated = (quarter: FundDetail["months"][number]["quarter"]): boolean =>
+  quarter !== null &&
+  quarter !== undefined &&
+  quarter.status === "transferred" &&
+  quarter.due !== null &&
+  quarter.operationDates.length === 0;
 
 /**
  * The payslips of the period and their reconciliation with the register (PERS-994): the payslips the
@@ -196,7 +205,9 @@ export function payslipLines(
   const counted = lines.filter((line) => line.quarter?.status !== "accrued_not_due");
   const operations = operationsIn(detail, period);
   const totalCents = add(counted, (line) => line.totalCents);
-  const contributionsCents = add(operations, operationGross);
+  // Paid as far as the fund's flows know, before its transfer is recorded: part of what was paid in.
+  const estimatedCents = add(counted, (line) => (estimated(line.quarter) ? line.totalCents : null));
+  const contributionsCents = add(operations, operationGross) + estimatedCents;
   const enrollmentCents = add(operations, (one) =>
     one.classification === "enrollment" ? operationGross(one) : null,
   );
@@ -211,6 +222,7 @@ export function payslipLines(
       // Voluntary payments, transfers, exits, a credit that differs from its payslips.
       otherCents: contributionsCents - totalCents - enrollmentCents,
       contributionsCents,
+      estimatedCents,
       notDueCents: add(lines, (line) => (counted.includes(line) ? 0n : line.totalCents)),
     },
   };
