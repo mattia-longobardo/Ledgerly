@@ -7,6 +7,7 @@ import { type DataColumn, DataTable } from "@ledgerly/ui/data-table";
 import { Link } from "@ledgerly/ui/router";
 import { Td, TotalRow } from "@ledgerly/ui/table";
 import { LINK, StatusBadge } from "./contribution-sections";
+import { cents } from "./wire-forms";
 import type { Contributions } from "./contribution-setup";
 import type { Say } from "@/platform/say";
 
@@ -152,6 +153,8 @@ function PayslipsTable(props: PayslipsProps) {
   const text = useTranslations("funds.fund.contributions");
   const { payslips, totals, money } = props;
   const { columns, parts } = usePayslipColumns(props);
+  // Accrued and not yet due: shown, but out of the total (PERS-994).
+  const notDue = (cents(totals.notDue) ?? 0n) > 0n;
   return (
     <DataTable
       columns={columns}
@@ -161,20 +164,43 @@ function PayslipsTable(props: PayslipsProps) {
       cardProps={() => ({ "data-testid": "payslip-item" })}
       card={(one) => <PayslipCard one={one} parts={parts} props={props} />}
       footer={
-        <TotalRow label={text("total")}>
-          <Td />
-          <Td align="right">{money(totals.worker)}</Td>
-          <Td align="right">{money(totals.employer)}</Td>
-          <Td align="right">{money(totals.tfr)}</Td>
-          <Td align="right">{money(totals.total)}</Td>
-          <Td />
-        </TotalRow>
+        <>
+          <TotalRow label={text("total")}>
+            <Td />
+            <Td align="right">{money(totals.worker)}</Td>
+            <Td align="right">{money(totals.employer)}</Td>
+            <Td align="right">{money(totals.tfr)}</Td>
+            <Td align="right">{money(totals.total)}</Td>
+            <Td />
+          </TotalRow>
+          {notDue && (
+            <tr className="h-9 text-muted" data-testid="payslips-not-due">
+              <th scope="row" className="px-2 text-left font-normal first:pl-4">
+                {text("payslips.notDue")}
+              </th>
+              <Td />
+              <Td />
+              <Td />
+              <Td />
+              <Td align="right">{money(totals.notDue)}</Td>
+              <Td />
+            </tr>
+          )}
+        </>
       }
       cardFooter={
-        <li className="flex items-center justify-between gap-2 px-4 py-3 font-medium">
-          <span>{text("total")}</span>
-          <span className="tabular-nums">{money(totals.total)}</span>
-        </li>
+        <>
+          <li className="flex items-center justify-between gap-2 px-4 py-3 font-medium">
+            <span>{text("total")}</span>
+            <span className="tabular-nums">{money(totals.total)}</span>
+          </li>
+          {notDue && (
+            <li className="flex items-center justify-between gap-2 px-4 py-3 text-muted">
+              <span>{text("payslips.notDue")}</span>
+              <span className="tabular-nums">{money(totals.notDue)}</span>
+            </li>
+          )}
+        </>
       }
     />
   );

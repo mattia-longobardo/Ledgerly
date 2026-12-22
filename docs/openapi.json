@@ -20308,13 +20308,18 @@
                         "total": {
                           "type": "string",
                           "pattern": "^-?\\d+\\.\\d{2}$"
+                        },
+                        "notDue": {
+                          "type": "string",
+                          "pattern": "^-?\\d+\\.\\d{2}$"
                         }
                       },
                       "required": [
                         "worker",
                         "employer",
                         "tfr",
-                        "total"
+                        "total",
+                        "notDue"
                       ]
                     },
                     "debits": {

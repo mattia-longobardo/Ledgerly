@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Operation } from "../pension/operations";
 import type { FundLine } from "../home";
-import { gainChart, recentOperations, registerTotals, voluntaryCents, voluntaryIn } from "./figures";
+import {
+  gainChart,
+  payslipLines,
+  recentOperations,
+  registerTotals,
+  voluntaryCents,
+  voluntaryIn,
+} from "./figures";
 
 const operation = (overrides: Partial<Operation>): Operation =>
   ({
@@ -91,5 +98,28 @@ describe("the voluntary part of what was paid in (PERS-994)", () => {
 
   it("counts none with no value to measure", () => {
     expect(voluntaryIn([lineOf(null, null)], detailOf)).toBe(0n);
+  });
+});
+
+describe("the payslips' total row (PERS-994)", () => {
+  const month = (on: string, cents: bigint, status: string) => ({
+    competence: {
+      payrollPeriod: on,
+      year: 2026,
+      quarter: 4,
+      workerCents: cents,
+      employerCents: 0n,
+      tfrCents: 0n,
+    },
+    quarter: { status },
+  });
+  it("leaves the payslips accrued and not yet due out of the total, on their own line", () => {
+    const detail = {
+      payroll: null,
+      months: [month("2026-09-01", 280_60n, "reconciled"), month("2026-10-01", 284_33n, "accrued_not_due")],
+    } as unknown as Parameters<typeof payslipLines>[0];
+    const { lines, totals } = payslipLines(detail, { from: "2026-01-01", to: "2026-12-22" });
+    expect(lines).toHaveLength(2);
+    expect(totals).toMatchObject({ workerCents: 280_60n, totalCents: 280_60n, notDueCents: 284_33n });
   });
 });

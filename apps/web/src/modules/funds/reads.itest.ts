@@ -439,8 +439,12 @@ describe("GET /funds/{id}/contributions, against the tab", () => {
           quarter?.status ?? null,
         ]),
       );
-      expect(answer.payslipTotals.total).toBe(dec(add(months, (each) => total(each.competence))));
-      expect(answer.payslipTotals.tfr).toBe(dec(add(months, (each) => each.competence.tfrCents)));
+      // Accrued and not yet due: out of the total, on its own line (PERS-994).
+      const due = months.filter(({ quarter }) => quarter?.status !== "accrued_not_due");
+      const notDue = months.filter(({ quarter }) => quarter?.status === "accrued_not_due");
+      expect(answer.payslipTotals.total).toBe(dec(add(due, (each) => total(each.competence))));
+      expect(answer.payslipTotals.tfr).toBe(dec(add(due, (each) => each.competence.tfrCents)));
+      expect(answer.payslipTotals.notDue).toBe(dec(add(notDue, (each) => total(each.competence))));
       expect(answer.debits.map((each: Json) => each.sourceId)).toEqual(
         detail.debits.map((each) => each.source.id),
       );

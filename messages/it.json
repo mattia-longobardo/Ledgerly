@@ -4007,7 +4007,8 @@
           "month": "Mese",
           "status": "Stato",
           "open": "Apri la busta paga",
-          "period": "Periodo"
+          "period": "Periodo",
+          "notDue": "Maturato, non scaduto: escluso dal totale"
         },
         "quarters": {
           "title": "Periodi",

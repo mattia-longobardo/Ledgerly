@@ -4,6 +4,15 @@ Changes to `/api/v1` and to the MCP tools (`/api/mcp`). Every change below is ad
 written before it keeps working, with one written exception: R5f.2, which removes what R5g and R5b had
 deprecated (`apiLevel` and `minClientLevel` 2).
 
+## Unreleased · A fund's paid-in counts only the money a value has seen (additive)
+
+- Funds (`GET /funds`, `GET /funds/{id}` and its tabs, `GET /investments/home`, the export and the
+  MCP tools that read them): `paidIn` and `origin` of a period are the contributions its values see,
+  the ones the gain is net of. A contribution with no value after it is in `notInValue` until the next
+  value; the funds home's `notInValue` includes the funds with no value at all.
+- Added `payslipTotals.notDue` (`GET /funds/{id}/contributions`): the payslips accrued and not yet
+  due. `payslipTotals` (`worker`, `employer`, `tfr`, `total`) leaves them out.
+
 ## Unreleased · One allowance for this leave year and the years after
 
 - `PUT /timeoff/types/{id}/allowances/{year}`: a `year` from the current leave year on writes the one

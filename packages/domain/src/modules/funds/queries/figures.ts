@@ -178,13 +178,16 @@ export function payslipLines(detail: Pick<FundDetail, "months" | "payroll">, per
       totalCents:
         (competence.workerCents ?? 0n) + (competence.employerCents ?? 0n) + (competence.tfrCents ?? 0n),
     }));
+  // What is accrued and not yet due is not paid in anywhere (PERS-994): it has its own line, out of the total.
+  const counted = lines.filter((line) => line.quarter?.status !== "accrued_not_due");
   return {
     lines,
     totals: {
-      workerCents: add(lines, (line) => line.competence.workerCents),
-      employerCents: add(lines, (line) => line.competence.employerCents),
-      tfrCents: add(lines, (line) => line.competence.tfrCents),
-      totalCents: add(lines, (line) => line.totalCents),
+      workerCents: add(counted, (line) => line.competence.workerCents),
+      employerCents: add(counted, (line) => line.competence.employerCents),
+      tfrCents: add(counted, (line) => line.competence.tfrCents),
+      totalCents: add(counted, (line) => line.totalCents),
+      notDueCents: add(lines, (line) => (counted.includes(line) ? 0n : line.totalCents)),
     },
   };
 }

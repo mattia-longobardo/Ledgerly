@@ -132,7 +132,14 @@ export const fundContributions = z.object({
       reason: z.enum(["missing_payslip", "stale_export"]).nullable(),
     }),
   ),
-  payslipTotals: z.object({ worker: money(), employer: money(), tfr: money(), total: money() }),
+  /** The rows that reached the fund; `notDue`: the rows accrued and not yet due, out of the total. */
+  payslipTotals: z.object({
+    worker: money(),
+    employer: money(),
+    tfr: money(),
+    total: money(),
+    notDue: money(),
+  }),
   /** Every recurring debit, active or paused. */
   debits: z.array(debitOut),
   /** What «Record contribution» opens with; null for an archived fund. Periods newest first. */

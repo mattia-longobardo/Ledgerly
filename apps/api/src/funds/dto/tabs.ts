@@ -149,6 +149,7 @@ function payslipsOut(detail: Detail, payslips: ContributionsData["payslips"]) {
       employer: money(payslips.totals.employerCents),
       tfr: money(payslips.totals.tfrCents),
       total: money(payslips.totals.totalCents),
+      notDue: money(payslips.totals.notDueCents),
     },
   };
 }
