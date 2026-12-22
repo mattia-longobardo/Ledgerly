@@ -4008,6 +4008,10 @@
           "status": "Stato",
           "open": "Apri la busta paga",
           "period": "Periodo",
+          "received": "Buste versate al fondo",
+          "enrollment": "Quote d'iscrizione: nei contributi, non nelle buste",
+          "other": "Altre differenze: versamenti volontari, giroconti, accrediti diversi dalle buste",
+          "contributions": "Totale versato: i contributi sopra",
           "notDue": "Maturato, non scaduto: escluso dal totale"
         },
         "quarters": {

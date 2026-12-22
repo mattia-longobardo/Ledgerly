@@ -12,6 +12,9 @@ deprecated (`apiLevel` and `minClientLevel` 2).
   value; the funds home's `notInValue` includes the funds with no value at all.
 - Added `payslipTotals.notDue` (`GET /funds/{id}/contributions`): the payslips accrued and not yet
   due. `payslipTotals` (`worker`, `employer`, `tfr`, `total`) leaves them out.
+- `GET /funds/{id}/contributions`: `payslips` of a period are the ones whose transfer to the fund falls
+  in it (a payslip no transfer covers yet: its own month). Added `payslipTotals.enrollment`, `other`
+  and `contributions`: `total + enrollment + other = contributions`, the register's gross total.
 
 ## Unreleased · One allowance for this leave year and the years after
 

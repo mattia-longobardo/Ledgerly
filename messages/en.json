@@ -4008,6 +4008,10 @@
           "status": "Status",
           "open": "Open the payslip",
           "period": "Period",
+          "received": "Payslips paid into the fund",
+          "enrollment": "Enrolment fees: in the contributions, not in the payslips",
+          "other": "Other differences: voluntary payments, transfers, credits that differ from the payslips",
+          "contributions": "Total paid in: the contributions above",
           "notDue": "Accrued, not due: not in the total"
         },
         "quarters": {

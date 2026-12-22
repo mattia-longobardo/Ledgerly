@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { formatDate, NULL_DISPLAY } from "@ledgerly/format/format";
 import { Card, CardHeader } from "@ledgerly/ui/card";
+import { cn } from "@ledgerly/ui/cn";
 import { type DataColumn, DataTable } from "@ledgerly/ui/data-table";
 import { Link } from "@ledgerly/ui/router";
 import { Td, TotalRow } from "@ledgerly/ui/table";
@@ -148,13 +149,69 @@ function PayslipCard({
   );
 }
 
+/** A reconciliation line under the payslips' total: its label and its amount in the total column. */
+function ReconcileRow({ label, amount, testId, strong }: ReconcileLine) {
+  return (
+    <tr className={strong ? "h-9 bg-bg font-semibold" : "h-9 text-muted"} data-testid={testId}>
+      <th scope="row" className={cn("px-2 text-left first:pl-4", !strong && "font-normal")}>
+        {label}
+      </th>
+      <Td />
+      <Td />
+      <Td />
+      <Td />
+      <Td align="right">{amount}</Td>
+      <Td />
+    </tr>
+  );
+}
+
+interface ReconcileLine {
+  label: string;
+  amount: string;
+  testId: string;
+  strong?: boolean;
+}
+
+/**
+ * Under the payslips the fund received, what makes them the register's total of the period (PERS-994):
+ * the enrolment fees, any other difference, the total paid in; then what is accrued and not yet due.
+ */
+function useReconcileLines({ totals, money }: Pick<PayslipsProps, "totals" | "money">): ReconcileLine[] {
+  const text = useTranslations("funds.fund.contributions");
+  const some = (amount: string) => (cents(amount) ?? 0n) !== 0n;
+  const lines: (ReconcileLine | false)[] = [
+    some(totals.enrollment) && {
+      label: text("payslips.enrollment"),
+      amount: money(totals.enrollment),
+      testId: "payslips-enrollment",
+    },
+    some(totals.other) && {
+      label: text("payslips.other"),
+      amount: money(totals.other),
+      testId: "payslips-other",
+    },
+    {
+      label: text("payslips.contributions"),
+      amount: money(totals.contributions),
+      testId: "payslips-contributions",
+      strong: true,
+    },
+    some(totals.notDue) && {
+      label: text("payslips.notDue"),
+      amount: money(totals.notDue),
+      testId: "payslips-not-due",
+    },
+  ];
+  return lines.filter((line): line is ReconcileLine => line !== false);
+}
+
 /** One line per competence: a table from `md`, a card each below it (DataTable). */
 function PayslipsTable(props: PayslipsProps) {
   const text = useTranslations("funds.fund.contributions");
   const { payslips, totals, money } = props;
   const { columns, parts } = usePayslipColumns(props);
-  // Accrued and not yet due: shown, but out of the total (PERS-994).
-  const notDue = (cents(totals.notDue) ?? 0n) > 0n;
+  const reconcile = useReconcileLines(props);
   return (
     <DataTable
       columns={columns}
@@ -165,7 +222,7 @@ function PayslipsTable(props: PayslipsProps) {
       card={(one) => <PayslipCard one={one} parts={parts} props={props} />}
       footer={
         <>
-          <TotalRow label={text("total")}>
+          <TotalRow label={text("payslips.received")}>
             <Td />
             <Td align="right">{money(totals.worker)}</Td>
             <Td align="right">{money(totals.employer)}</Td>
@@ -173,33 +230,29 @@ function PayslipsTable(props: PayslipsProps) {
             <Td align="right">{money(totals.total)}</Td>
             <Td />
           </TotalRow>
-          {notDue && (
-            <tr className="h-9 text-muted" data-testid="payslips-not-due">
-              <th scope="row" className="px-2 text-left font-normal first:pl-4">
-                {text("payslips.notDue")}
-              </th>
-              <Td />
-              <Td />
-              <Td />
-              <Td />
-              <Td align="right">{money(totals.notDue)}</Td>
-              <Td />
-            </tr>
-          )}
+          {reconcile.map((line) => (
+            <ReconcileRow key={line.testId} {...line} />
+          ))}
         </>
       }
       cardFooter={
         <>
           <li className="flex items-center justify-between gap-2 px-4 py-3 font-medium">
-            <span>{text("total")}</span>
+            <span>{text("payslips.received")}</span>
             <span className="tabular-nums">{money(totals.total)}</span>
           </li>
-          {notDue && (
-            <li className="flex items-center justify-between gap-2 px-4 py-3 text-muted">
-              <span>{text("payslips.notDue")}</span>
-              <span className="tabular-nums">{money(totals.notDue)}</span>
+          {reconcile.map((line) => (
+            <li
+              key={line.testId}
+              className={cn(
+                "flex items-center justify-between gap-2 px-4 py-3",
+                line.strong ? "font-medium" : "text-muted",
+              )}
+            >
+              <span>{line.label}</span>
+              <span className="tabular-nums">{line.amount}</span>
             </li>
-          )}
+          ))}
         </>
       }
     />

@@ -193,7 +193,16 @@ export const CONTRIBUTIONS_EXAMPLE = {
   operationsEver: 12,
   fedBySources: true,
   payslips: [],
-  payslipTotals: { worker: "0.00", employer: "0.00", tfr: "0.00", total: "0.00", notDue: "0.00" },
+  payslipTotals: {
+    worker: "0.00",
+    employer: "0.00",
+    tfr: "0.00",
+    total: "0.00",
+    enrollment: "0.00",
+    other: "0.00",
+    contributions: "0.00",
+    notDue: "0.00",
+  },
   debits: [DEBIT_EXAMPLE],
   setup: {
     defaultKind: "voluntary",

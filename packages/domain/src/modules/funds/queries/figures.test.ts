@@ -101,25 +101,77 @@ describe("the voluntary part of what was paid in (PERS-994)", () => {
   });
 });
 
-describe("the payslips' total row (PERS-994)", () => {
-  const month = (on: string, cents: bigint, status: string) => ({
-    competence: {
-      payrollPeriod: on,
-      year: 2026,
-      quarter: 4,
-      workerCents: cents,
-      employerCents: 0n,
-      tfrCents: 0n,
-    },
-    quarter: { status },
+describe("the payslips against the register (PERS-994)", () => {
+  // Cometa as of 2026-12: Q4 2025 paid on 20 Jan 2026 with the enrolment quota, Q1 2026 paid, Q4 2026 accrued.
+  const month = (
+    on: string | null,
+    year: number,
+    quarter: number,
+    cents: bigint,
+    status: string,
+    paidOn?: string,
+  ) => ({
+    competence: { payrollPeriod: on, year, quarter, workerCents: cents, employerCents: 0n, tfrCents: 0n },
+    quarter: { status, operationDates: paidOn === undefined ? [] : [paidOn] },
   });
-  it("leaves the payslips accrued and not yet due out of the total, on their own line", () => {
-    const detail = {
-      payroll: null,
-      months: [month("2026-09-01", 280_60n, "reconciled"), month("2026-10-01", 284_33n, "accrued_not_due")],
+  const detail = {
+    payroll: null,
+    months: [
+      month("2025-11-01", 2025, 4, 211_51n, "reconciled", "2026-01-20"),
+      month("2025-12-01", 2025, 4, 331_93n, "reconciled", "2026-01-20"),
+      month("2026-01-01", 2026, 1, 273_80n, "reconciled", "2026-04-13"),
+      month("2026-02-01", 2026, 1, 273_81n, "reconciled", "2026-04-13"),
+      month("2026-03-01", 2026, 1, 273_80n, "reconciled", "2026-04-13"),
+      month("2026-10-01", 2026, 4, 284_33n, "accrued_not_due"),
+      month(null, 2026, 4, 30_66n, "accrued_not_due"),
+    ],
+    operations: [
+      operation({ id: "q4", operationDate: "2026-01-20", workerCents: 543_44n }),
+      operation({
+        id: "enr",
+        classification: "enrollment",
+        operationDate: "2026-01-20",
+        workerCents: 10_32n,
+      }),
+      operation({ id: "q1", operationDate: "2026-04-13", workerCents: 821_41n }),
+    ],
+  } as unknown as Parameters<typeof payslipLines>[0];
+  const periods = {
+    "2025": { from: "2025-01-01", to: "2025-12-31" },
+    "2026": { from: "2026-01-01", to: "2026-12-22" },
+    all: { from: null, to: "2026-12-22" },
+    "Q1 2026": { from: "2026-01-01", to: "2026-03-31" },
+  };
+
+  it.each(Object.entries(periods))(
+    "adds the payslips paid in up to the register's total in %s",
+    (_name, period) => {
+      const { totals } = payslipLines(detail, period);
+      expect(totals.totalCents + totals.enrollmentCents + totals.otherCents).toBe(totals.contributionsCents);
+      expect(totals.otherCents).toBe(0n);
+    },
+  );
+
+  it("counts a payslip on the day of the transfer that covers it, and leaves what is not due out", () => {
+    const year = payslipLines(detail, periods["2026"]);
+    expect(year.lines).toHaveLength(7);
+    expect(year.totals).toMatchObject({
+      totalCents: 1_364_85n,
+      enrollmentCents: 10_32n,
+      contributionsCents: 1_375_17n,
+      notDueCents: 314_99n,
+    });
+    expect(payslipLines(detail, periods["2025"]).lines).toHaveLength(0);
+  });
+
+  it("names what no payslip explains", () => {
+    const extra = {
+      ...detail,
+      operations: [
+        ...(detail.operations as unknown[]),
+        operation({ id: "v", classification: "voluntary", operationDate: "2026-05-05", workerCents: 50_00n }),
+      ],
     } as unknown as Parameters<typeof payslipLines>[0];
-    const { lines, totals } = payslipLines(detail, { from: "2026-01-01", to: "2026-12-22" });
-    expect(lines).toHaveLength(2);
-    expect(totals).toMatchObject({ workerCents: 280_60n, totalCents: 280_60n, notDueCents: 284_33n });
+    expect(payslipLines(extra, periods["2026"]).totals.otherCents).toBe(50_00n);
   });
 });

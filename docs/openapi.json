@@ -20309,6 +20309,18 @@
                           "type": "string",
                           "pattern": "^-?\\d+\\.\\d{2}$"
                         },
+                        "enrollment": {
+                          "type": "string",
+                          "pattern": "^-?\\d+\\.\\d{2}$"
+                        },
+                        "other": {
+                          "type": "string",
+                          "pattern": "^-?\\d+\\.\\d{2}$"
+                        },
+                        "contributions": {
+                          "type": "string",
+                          "pattern": "^-?\\d+\\.\\d{2}$"
+                        },
                         "notDue": {
                           "type": "string",
                           "pattern": "^-?\\d+\\.\\d{2}$"
@@ -20319,6 +20331,9 @@
                         "employer",
                         "tfr",
                         "total",
+                        "enrollment",
+                        "other",
+                        "contributions",
                         "notDue"
                       ]
                     },

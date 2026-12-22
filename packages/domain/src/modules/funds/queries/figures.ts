@@ -166,11 +166,26 @@ export function registerTotals(rows: readonly Operation[]) {
   };
 }
 
-/** The payslips of the period, one per month a competence counts on, with the period they belong to. */
-export function payslipLines(detail: Pick<FundDetail, "months" | "payroll">, period: FundPeriod) {
+/**
+ * The day a payslip counts on (PERS-994): the day of the transfer that covers it, so a period's payslips
+ * add up to what was paid into the fund in it; a payslip no transfer covers yet, on its own month.
+ * shortcut: a quarter paid in more transfers counts on the first one; upgrade if one ever spans periods.
+ */
+const payslipOn = (month: Pick<FundDetail["months"][number], "competence" | "quarter">): CivilDate =>
+  month.quarter?.operationDates[0] ?? competenceOn(month.competence);
+
+/**
+ * The payslips of the period and their reconciliation with the register (PERS-994): the payslips the
+ * fund received, plus the enrolment fees (not in a payslip's components), plus what else differs,
+ * are the register's total. What is accrued and not yet due is paid in nowhere: its own line, out of it.
+ */
+export function payslipLines(
+  detail: Pick<FundDetail, "months" | "payroll" | "operations">,
+  period: FundPeriod,
+) {
   const accrual = detail.payroll?.period ?? "quarter";
   const lines = detail.months
-    .filter(({ competence }) => inPeriod(competenceOn(competence), period))
+    .filter((month) => inPeriod(payslipOn(month), period))
     .map(({ competence, quarter }) => ({
       competence,
       quarter,
@@ -178,15 +193,24 @@ export function payslipLines(detail: Pick<FundDetail, "months" | "payroll">, per
       totalCents:
         (competence.workerCents ?? 0n) + (competence.employerCents ?? 0n) + (competence.tfrCents ?? 0n),
     }));
-  // What is accrued and not yet due is not paid in anywhere (PERS-994): it has its own line, out of the total.
   const counted = lines.filter((line) => line.quarter?.status !== "accrued_not_due");
+  const operations = operationsIn(detail, period);
+  const totalCents = add(counted, (line) => line.totalCents);
+  const contributionsCents = add(operations, operationGross);
+  const enrollmentCents = add(operations, (one) =>
+    one.classification === "enrollment" ? operationGross(one) : null,
+  );
   return {
     lines,
     totals: {
       workerCents: add(counted, (line) => line.competence.workerCents),
       employerCents: add(counted, (line) => line.competence.employerCents),
       tfrCents: add(counted, (line) => line.competence.tfrCents),
-      totalCents: add(counted, (line) => line.totalCents),
+      totalCents,
+      enrollmentCents,
+      // Voluntary payments, transfers, exits, a credit that differs from its payslips.
+      otherCents: contributionsCents - totalCents - enrollmentCents,
+      contributionsCents,
       notDueCents: add(lines, (line) => (counted.includes(line) ? 0n : line.totalCents)),
     },
   };

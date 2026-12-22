@@ -424,8 +424,9 @@ describe("GET /funds/{id}/contributions, against the tab", () => {
       );
       expect(answer.operationsEver).toBe(detail.operations.length);
       expect(answer.fedBySources).toBe(detail.sources.some((source) => source.kind !== "manual"));
-      const months = detail.months.filter(({ competence }) =>
-        funds.inPeriod(funds.competenceOn(competence), period),
+      // A payslip counts on the day of the transfer that covers it (PERS-994), else on its own month.
+      const months = detail.months.filter(({ competence, quarter }) =>
+        funds.inPeriod(quarter?.operationDates[0] ?? funds.competenceOn(competence), period),
       );
       const total = (competence: (typeof months)[number]["competence"]) =>
         (competence.workerCents ?? 0n) + (competence.employerCents ?? 0n) + (competence.tfrCents ?? 0n);
@@ -445,6 +446,10 @@ describe("GET /funds/{id}/contributions, against the tab", () => {
       expect(answer.payslipTotals.total).toBe(dec(add(due, (each) => total(each.competence))));
       expect(answer.payslipTotals.tfr).toBe(dec(add(due, (each) => each.competence.tfrCents)));
       expect(answer.payslipTotals.notDue).toBe(dec(add(notDue, (each) => total(each.competence))));
+      // The payslips paid in, the enrolment fees and what else differs make the register's total.
+      const sum = (key: string) => BigInt(String(answer.payslipTotals[key]).replace(".", ""));
+      expect(sum("total") + sum("enrollment") + sum("other")).toBe(sum("contributions"));
+      expect(answer.payslipTotals.contributions).toBe(dec(add(rows, (each) => funds.operationGross(each))));
       expect(answer.debits.map((each: Json) => each.sourceId)).toEqual(
         detail.debits.map((each) => each.source.id),
       );

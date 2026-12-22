@@ -132,12 +132,20 @@ export const fundContributions = z.object({
       reason: z.enum(["missing_payslip", "stale_export"]).nullable(),
     }),
   ),
-  /** The rows that reached the fund; `notDue`: the rows accrued and not yet due, out of the total. */
+  /**
+   * The payslips counted on the day of the transfer that covers them (PERS-994). `total`: the ones the
+   * fund received; `total + enrollment + other = contributions`, the register's gross total of the
+   * period (`other`: voluntary payments, transfers, exits, a credit that differs from its payslips).
+   * `notDue`: the payslips accrued and not yet due, out of every total.
+   */
   payslipTotals: z.object({
     worker: money(),
     employer: money(),
     tfr: money(),
     total: money(),
+    enrollment: money(),
+    other: money(),
+    contributions: money(),
     notDue: money(),
   }),
   /** Every recurring debit, active or paused. */
