@@ -180,7 +180,7 @@ const gross = (operation: OperationLike) =>
  */
 export function transferredParts(
   quarter: QuarterStatus,
-  operations: readonly OperationLike[] = [],
+  operations: readonly Pick<OperationLike, "classification" | "competenceYear" | "competenceQuarter">[] = [],
 ): { contributionCents: Cents; enrollmentCents: Cents } {
   if (quarter.status !== "transferred") return { contributionCents: 0n, enrollmentCents: 0n };
   const unlinked = (classification: string) =>

@@ -175,3 +175,63 @@ describe("the payslips against the register (PERS-994)", () => {
     expect(payslipLines(extra, periods["2026"]).totals.otherCents).toBe(50_00n);
   });
 });
+
+describe("the estimate of a quarter paid with no transfer recorded (PERS-994)", () => {
+  const component = (name: string, cents: bigint) => ({
+    component: name,
+    accruedCents: cents,
+    status: "transferred",
+  });
+  const quarter = {
+    year: 2026,
+    quarter: 4,
+    status: "transferred",
+    due: "2027-01-20",
+    operationDates: [],
+    components: [component("worker", 600_00n), component("enrollment", 10_00n)],
+  };
+  const detailOf = (operations: unknown[]) =>
+    ({
+      payroll: null,
+      months: [
+        {
+          competence: {
+            payrollPeriod: "2026-11-01",
+            year: 2026,
+            quarter: 4,
+            workerCents: 600_00n,
+            employerCents: 0n,
+            tfrCents: 0n,
+          },
+          quarter,
+        },
+      ],
+      operations,
+    }) as unknown as Parameters<typeof payslipLines>[0];
+  const year = { from: "2027-01-01", to: "2027-02-10" };
+
+  it("is the flows' estimate, the enrolment quota included, on the deadline", () => {
+    expect(payslipLines(detailOf([]), year).totals).toMatchObject({
+      totalCents: 600_00n,
+      enrollmentCents: 10_00n,
+      estimatedCents: 610_00n,
+      contributionsCents: 610_00n,
+      otherCents: 0n,
+    });
+  });
+
+  it("counts nothing twice beside a contribution written with no period", () => {
+    const unlinked = operation({
+      id: "x",
+      operationDate: "2027-01-22",
+      workerCents: 600_00n,
+      competenceYear: null,
+      competenceQuarter: null,
+    });
+    expect(payslipLines(detailOf([unlinked]), year).totals).toMatchObject({
+      estimatedCents: 10_00n,
+      contributionsCents: 610_00n,
+      otherCents: 0n,
+    });
+  });
+});

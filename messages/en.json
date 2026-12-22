@@ -4017,7 +4017,7 @@
         },
         "quarters": {
           "title": "Periods",
-          "hint": "{days} days of tolerance before a missing credit is flagged",
+          "hint": "from its due date a period counts as paid, estimated until you record its transfer",
           "empty": "No period {when}.",
           "missing": "Payslip missing for {months}.",
           "due": "due {date}",
@@ -4206,7 +4206,7 @@
         "offset": "Months after the period ends",
         "sameMonth": "In the same month",
         "tolerance": "Tolerance (days)",
-        "toleranceHint": "How many days after the due date a missing transfer is still “on the way”.",
+        "toleranceHint": "Kept for reference: from the due date a period counts as paid, estimated until its transfer is recorded.",
         "next": "Next due dates: {dates}",
         "none": "With no due date a contribution counts on the day you record it.",
         "custom": "Custom due dates: {dates}",

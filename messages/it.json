@@ -4017,7 +4017,7 @@
         },
         "quarters": {
           "title": "Periodi",
-          "hint": "{days} giorni di tolleranza prima di segnalare un accredito mancante",
+          "hint": "dalla scadenza un periodo conta come versato, stimato finché non registri il versamento",
           "empty": "Nessun periodo {when}.",
           "missing": "Manca la busta paga di {months}.",
           "due": "scadenza {date}",
@@ -4206,7 +4206,7 @@
         "offset": "Mesi dopo la fine del periodo",
         "sameMonth": "Nello stesso mese",
         "tolerance": "Tolleranza (giorni)",
-        "toleranceHint": "Per quanti giorni dopo la scadenza un versamento mancante resta \"in arrivo\".",
+        "toleranceHint": "Solo informativa: dalla scadenza un periodo conta come versato, stimato finché non registri il versamento.",
         "next": "Prossime scadenze: {dates}",
         "none": "Senza scadenza un contributo conta nel giorno in cui lo registri.",
         "custom": "Scadenze personalizzate: {dates}",

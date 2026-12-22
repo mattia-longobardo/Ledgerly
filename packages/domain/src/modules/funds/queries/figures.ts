@@ -5,7 +5,7 @@ import type { Cents } from "../../../shared/money";
 import { contributionFee, periodFees, assetsCost } from "../fees";
 import { feeValidOn } from "../../../shared/fees";
 import type { FundLine, HomeFund } from "../home";
-import { operationValuedOn } from "../pension/metrics";
+import { operationValuedOn, transferredParts } from "../pension/metrics";
 import type { Operation } from "../pension/operations";
 import { enteredOn } from "../pension/reconcile";
 import { type FundPeriod, type MoneyOrigin, onTheWay } from "../period";
@@ -205,12 +205,18 @@ export function payslipLines(
   const counted = lines.filter((line) => line.quarter?.status !== "accrued_not_due");
   const operations = operationsIn(detail, period);
   const totalCents = add(counted, (line) => line.totalCents);
-  // Paid as far as the fund's flows know, before its transfer is recorded: part of what was paid in.
-  const estimatedCents = add(counted, (line) => (estimated(line.quarter) ? line.totalCents : null));
-  const contributionsCents = add(operations, operationGross) + estimatedCents;
-  const enrollmentCents = add(operations, (one) =>
-    one.classification === "enrollment" ? operationGross(one) : null,
+  // Paid as far as the fund's flows know, before its transfer is recorded: the same estimate, on the
+  // same day, as `fundFlows` (`transferredParts`), so the tab and the paid-in never part ways.
+  const quarters = [...new Set(detail.months.flatMap(({ quarter }) => (quarter ? [quarter] : [])))].filter(
+    (quarter) => quarter.status === "transferred" && quarter.due !== null && inPeriod(quarter.due, period),
   );
+  const parts = quarters.map((quarter) => transferredParts(quarter, detail.operations));
+  const estimatedEnrollment = add(parts, (part) => part.enrollmentCents);
+  const estimatedCents = add(parts, (part) => part.contributionCents) + estimatedEnrollment;
+  const contributionsCents = add(operations, operationGross) + estimatedCents;
+  const enrollmentCents =
+    add(operations, (one) => (one.classification === "enrollment" ? operationGross(one) : null)) +
+    estimatedEnrollment;
   return {
     lines,
     totals: {
