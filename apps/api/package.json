@@ -10,7 +10,7 @@
     "@ledgerly/api-contract": "*",
     "@ledgerly/domain": "*",
     "@ledgerly/plugin-host": "*",
-    "hono": "4.13.28",
+    "hono": "5.0.5",
     "zod": "4.6.7"
   }
 }
