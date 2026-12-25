@@ -36,6 +36,6 @@ export async function addFund(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Add investment" }).first().click();
   await page
     .getByRole("dialog", { name: "Add investment" })
-    .getByRole("link", { name: /^Pension fund/ })
+    .getByRole("button", { name: /^Pension fund/ })
     .click();
 }

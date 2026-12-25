@@ -19,12 +19,15 @@ export function StepIndicator({
   steps,
   current,
   doneLabel,
+  onSelect,
 }: {
   label: string;
   steps: readonly Step[];
   current: string;
   /** Read after the name of a step already done ("done"). */
   doneLabel: string;
+  /** A procedure held in a dialog: a step already done is a button that calls this, not a link. */
+  onSelect?: (id: string) => void;
 }) {
   const at = steps.findIndex((step) => step.id === current);
   return (
@@ -47,7 +50,15 @@ export function StepIndicator({
             aria-current={isCurrent ? "step" : undefined}
             className={cn("flex items-center", isCurrent ? "font-medium text-fg" : "text-muted")}
           >
-            {done ? (
+            {done && onSelect ? (
+              <button
+                type="button"
+                onClick={() => onSelect(step.id)}
+                className="focus-ring inline-flex min-h-6 min-w-6 items-center gap-1.5 rounded-sm hover:text-fg"
+              >
+                {body}
+              </button>
+            ) : done ? (
               <Link
                 href={step.href}
                 className="focus-ring inline-flex min-h-6 min-w-6 items-center gap-1.5 rounded-sm hover:text-fg"

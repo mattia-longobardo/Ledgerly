@@ -1,6 +1,6 @@
 // tests/e2e/funds/funds-new.spec.ts — the form "Add pension fund" (release N6,
-// docs/design/rewrite-plan/ux/n6-pension-fund.md §3, §16.3): four steps on a page of their own, no fund
-// kind, nothing written before "Create fund".
+// docs/design/rewrite-plan/ux/n6-pension-fund.md §3, §16.3): four steps on a page of their own, or in
+// the dialog of «Add investment», no fund kind, nothing written before "Create fund".
 import { expect, type Page, test } from "@playwright/test";
 import { sessionState } from "../_shared/env";
 import { addFund } from "../_shared/funds";
@@ -85,9 +85,9 @@ test.describe("the form", () => {
 
   test("with the first step alone the fund is created and its page opens", async ({ page }) => {
     await addFund(page);
-    await expect(page).toHaveURL(/\/investments\/new-fund$/);
-    // No dialog and no fund kind any more.
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // In the dialog of «Add investment», with no fund kind; the address stays the home.
+    await expect(page.getByRole("dialog", { name: "Pension fund" })).toBeVisible();
+    await expect(page).toHaveURL(/\/investments$/);
     await expect(form(page).getByRole("button", { name: /PAC|Pension fund|Accumulation/ })).toHaveCount(0);
 
     await form(page).getByLabel("Name").fill("Fondo Minimo");
@@ -95,9 +95,9 @@ test.describe("the form", () => {
       .getByLabel("Member since")
       .fill(`${Y - 1}-03-01`);
     await form(page).getByRole("button", { name: "Continue" }).click();
-    await expect(page).toHaveURL(/step=sources$/);
-    // The browser's Back goes to the step before, and what was written is still there.
-    await page.goBack();
+    await expect(step(page, "sources")).toBeVisible();
+    // «Back» goes to the step before, and what was written is still there.
+    await step(page, "sources").getByRole("button", { name: "Back" }).click();
     await expect(form(page).getByLabel("Name")).toHaveValue("Fondo Minimo");
     await form(page).getByRole("button", { name: "Continue" }).click();
     await step(page, "sources").getByRole("button", { name: "Continue" }).click();

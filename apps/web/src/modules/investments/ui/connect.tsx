@@ -4,7 +4,7 @@
 // stays in the page no longer than the call: the fields are cleared whatever the answer. «Connect a
 // service» of «Add investment» opens it.
 import { useTranslations } from "next-intl";
-import { type FormEvent, useId, useState, useTransition } from "react";
+import { type FormEvent, useContext, useId, useState, useTransition } from "react";
 import type { NumberFormat } from "@ledgerly/format/format";
 import { Button } from "@ledgerly/ui/button";
 import { Field } from "@ledgerly/ui/field";
@@ -14,6 +14,7 @@ import { Modal } from "@ledgerly/ui/modal";
 import { useRouter } from "@ledgerly/ui/router";
 import { notify } from "@ledgerly/ui/toast";
 import { connectProvider } from "../calls";
+import { AddInvestmentPartsContext } from "./add-parts";
 import { FORM_GRID, useInvestmentResult } from "./dialog-kit";
 import { useProviderWords } from "./provider-words";
 import { type ExistingChoice, optionText, reasonText } from "./manual-service";
@@ -32,6 +33,8 @@ export interface ConnectableProvider {
 }
 
 const FIELDS = ["api_key", "user_key", "secret"] as const;
+/** The choice of the account select that opens «New account»: never an account's id. */
+const NEW_ACCOUNT = "new";
 const STEPS = ["1", "2", "3", "4"] as const;
 
 type Text = ReturnType<typeof useTranslations<"investments">>;
@@ -142,6 +145,7 @@ function KeyAccountField({
   numberFormat,
   accountId,
   onChange,
+  onNew,
 }: {
   id: string;
   provider: ConnectableProvider;
@@ -150,6 +154,8 @@ function KeyAccountField({
   numberFormat: NumberFormat;
   accountId: string;
   onChange: (accountId: string) => void;
+  /** Opens «New account»; without it the choice is not there. */
+  onNew: (() => void) | null;
 }) {
   const text = useTranslations("investments");
   const currencies = provider.currencies ?? [provider.defaultCurrency];
@@ -160,16 +166,25 @@ function KeyAccountField({
         htmlFor={`${id}-account`}
         hint={text("connect.existingHint", { name: provider.name })}
       >
-        {choices.length === 0 ? (
+        {choices.length === 0 && onNew === null ? (
           <p className="text-sm text-muted">{text("manualForm.noExisting")}</p>
         ) : (
-          <Select id={`${id}-account`} value={accountId} onChange={(event) => onChange(event.target.value)}>
+          <Select
+            id={`${id}-account`}
+            value={accountId}
+            onChange={(event) =>
+              event.target.value === NEW_ACCOUNT && onNew ? onNew() : onChange(event.target.value)
+            }
+          >
+            {/* Nothing picked yet: an empty line, not the first account, which may be refused. */}
+            {accountId === "" && <option value="" disabled />}
             {choices.map((one) => (
               <option key={one.id} value={one.id} disabled={!usable(one)}>
                 {optionText(text, one, numberFormat)}
                 {refusalOf(text, one, currencies, usable(one))}
               </option>
             ))}
+            {onNew && <option value={NEW_ACCOUNT}>+ {text("manualForm.newAccount")}</option>}
           </Select>
         )}
       </Field>
@@ -205,54 +220,102 @@ function useConnect(provider: ConnectableProvider, accountId: string, onClose: (
   return { pending, error, unrestricted, open, onSubmit };
 }
 
+/**
+ * «New account» over the key's dialog: the form of Accounts, of the provider's type. `onNew` opens it,
+ * null when the page gives no such form; `dialog` is drawn beside the key's form, never inside it: a
+ * submit of the account's form would reach the key's through React.
+ */
+function useNewAccount(provider: ConnectableProvider, onCreated: (id: string) => void) {
+  const text = useTranslations("investments");
+  const parts = useContext(AddInvestmentPartsContext);
+  const [creating, setCreating] = useState(false);
+  const close = () => setCreating(false);
+  const dialog = creating && parts && (
+    <Modal open onOpenChange={(open) => !open && close()} title={text("manualForm.newAccount")} width={680}>
+      {parts.newAccount({
+        type: provider.accountType,
+        onCreated: (id) => {
+          close();
+          onCreated(id);
+        },
+        cancel: (
+          <Button size="sm" onClick={close}>
+            {text("form.cancel")}
+          </Button>
+        ),
+      })}
+    </Modal>
+  );
+  return { onNew: parts && (() => setCreating(true)), dialog };
+}
+
+/** A provider writes the account: never one a source of Accounts reads (PERS-342), which would have two writers. */
+function usableFor(provider: ConnectableProvider) {
+  const currencies = provider.currencies ?? [provider.defaultCurrency];
+  return (one: ExistingChoice) =>
+    (one.reason === null || one.manualService === true) &&
+    one.synced !== true &&
+    currencies.includes(one.currency);
+}
+
 export function ConnectDialog({
   onClose,
+  onBack,
+  onAccountCreated,
   provider,
   existing,
   numberFormat,
 }: {
   onClose: () => void;
+  /** Back to the list of the providers. */
+  onBack?: () => void;
+  /** A new account was made from here: the list of the accounts is read again. */
+  onAccountCreated?: () => void;
   provider: ConnectableProvider;
   existing: readonly ExistingChoice[];
   numberFormat: NumberFormat;
 }) {
   const text = useTranslations("investments");
   const id = useId();
-  const currencies = provider.currencies ?? [provider.defaultCurrency];
   const choices = existing.filter((one) => one.type === provider.accountType);
-  // A provider writes the account: never one a source of Accounts reads (PERS-342), which would have two writers.
-  const usable = (one: ExistingChoice) =>
-    (one.reason === null || one.manualService === true) &&
-    one.synced !== true &&
-    currencies.includes(one.currency);
+  const usable = usableFor(provider);
   const [accountId, setAccountId] = useState(choices.find(usable)?.id ?? "");
+  const created = useNewAccount(provider, (one) => {
+    setAccountId(one);
+    onAccountCreated?.();
+  });
   const { pending, error, unrestricted, open, onSubmit } = useConnect(provider, accountId, onClose);
   if (unrestricted !== null)
     return <UnrestrictedNotice provider={provider} onOpen={() => open(unrestricted)} />;
   return (
-    <FormDialog
-      onClose={onClose}
-      title={text("connect.title", { name: provider.name })}
-      description={text("connect.description")}
-      width={520}
-      className={FORM_GRID}
-      onSubmit={onSubmit}
-      error={error}
-      pending={pending || accountId === ""}
-      cancelLabel={text("form.cancel")}
-      submitLabel={pending ? text("connect.checking") : text("connect.submit")}
-    >
-      <ConnectSteps provider={provider} />
-      <KeyFields provider={provider} id={id} />
-      <KeyAccountField
-        id={id}
-        provider={provider}
-        choices={choices}
-        usable={usable}
-        numberFormat={numberFormat}
-        accountId={accountId}
-        onChange={setAccountId}
-      />
-    </FormDialog>
+    <>
+      <FormDialog
+        onClose={onClose}
+        title={text("connect.title", { name: provider.name })}
+        description={text("connect.description")}
+        width={520}
+        className={FORM_GRID}
+        onSubmit={onSubmit}
+        error={error}
+        pending={pending || accountId === ""}
+        cancelLabel={text("form.cancel")}
+        submitLabel={pending ? text("connect.checking") : text("connect.submit")}
+        back={onBack && { label: text("add.back"), onClick: onBack }}
+      >
+        <ConnectSteps provider={provider} />
+        <KeyFields provider={provider} id={id} />
+        <KeyAccountField
+          id={id}
+          provider={provider}
+          choices={choices}
+          usable={usable}
+          numberFormat={numberFormat}
+          accountId={accountId}
+          onChange={setAccountId}
+          onNew={created.onNew}
+        />
+      </FormDialog>
+      {created.dialog}
+    </>
   );
 }

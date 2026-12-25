@@ -30,7 +30,7 @@ import { Loaded } from "@ledgerly/ui/loaded";
  * account takes — last among the open ones, the list the Accounts page colours by — so its colour
  * preview is the one it will really have.
  */
-export function NewAccountForm({ onCreated, cancel }: Outlet = {}) {
+export function NewAccountForm({ onCreated, cancel, type }: Outlet = {}) {
   const preferences = useApi(profile.getPreferences, {});
   const open = useApi(accountRoutes.listAccounts, {});
   return (
@@ -43,6 +43,7 @@ export function NewAccountForm({ onCreated, cancel }: Outlet = {}) {
               index={accounts.length}
               onCreated={onCreated}
               cancel={cancel}
+              type={type}
             />
           )}
         </Loaded>
@@ -55,6 +56,8 @@ export function NewAccountForm({ onCreated, cancel }: Outlet = {}) {
 interface Outlet {
   onCreated?: (id: string) => void;
   cancel?: ReactNode;
+  /** The type it starts on: the key of a provider makes an account of its own type. */
+  type?: AccountType;
 }
 
 function AccountForm({
@@ -62,12 +65,13 @@ function AccountForm({
   index,
   onCreated,
   cancel,
+  type: startType = "checking",
 }: { today: string; index: number } & Outlet) {
   const t = useTranslations("accounts.new");
   const types = useTranslations("accounts.types");
   const settings = useTranslations("accounts.settings");
   const common = useTranslations("common");
-  const [type, setType] = useState<AccountType>("checking");
+  const [type, setType] = useState<AccountType>(startType);
   const [ibanError, setIbanError] = useState<string | null>(null);
   const router = useRouter();
   const [pending, startTransition] = useTransition();

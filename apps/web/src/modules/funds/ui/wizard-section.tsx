@@ -8,6 +8,9 @@ import { Button, ButtonLink } from "@ledgerly/ui/button";
 import { Card } from "@ledgerly/ui/card";
 import type { WizardStep } from "./wizard-draft";
 
+/** Step 1's way out: Cancel to an address, or «Back» that the dialog of «Add investment» handles. */
+type Home = ComponentProps<typeof ButtonLink>["href"] | (() => void);
+
 /** The step's own command, and Cancel on step 1 or Back on the others. */
 function SectionCommands({
   name,
@@ -19,7 +22,7 @@ function SectionCommands({
   name: WizardStep;
   pending: boolean;
   primary: string;
-  home: ComponentProps<typeof ButtonLink>["href"];
+  home: Home;
   onBack: () => void;
 }) {
   const text = useTranslations("funds.wizard");
@@ -28,14 +31,18 @@ function SectionCommands({
       <Button type="submit" variant="primary" disabled={pending}>
         {primary}
       </Button>
-      {name === "fund" ? (
-        <ButtonLink href={home} variant="ghost">
-          {text("cancel")}
-        </ButtonLink>
-      ) : (
+      {name !== "fund" ? (
         <Button variant="ghost" disabled={pending} onClick={onBack}>
           {text("back")}
         </Button>
+      ) : typeof home === "function" ? (
+        <Button variant="ghost" disabled={pending} onClick={home}>
+          {text("back")}
+        </Button>
+      ) : (
+        <ButtonLink href={home} variant="ghost">
+          {text("cancel")}
+        </ButtonLink>
       )}
     </div>
   );
@@ -66,8 +73,8 @@ export function WizardSection({
   alertRef: RefObject<HTMLParagraphElement | null>;
   pending: boolean;
   primary: string;
-  /** Where Cancel goes, from step 1. */
-  home: ComponentProps<typeof ButtonLink>["href"];
+  /** Where Cancel goes, from step 1; inside «Add investment», «Back» to its choices. */
+  home: Home;
   onBack: () => void;
   children: ReactNode;
 }) {

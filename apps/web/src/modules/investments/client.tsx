@@ -14,6 +14,7 @@ const Service = lazy(() =>
 );
 
 export type { ServiceTabKey } from "./ui/service/service-tabs";
+export { type AddInvestmentParts, AddInvestmentPartsContext } from "./ui/add-parts";
 
 /** The Investments home. */
 // While a screen's code is read, its page is drawn already: the skeleton is its content only.

@@ -7,11 +7,11 @@ import { accounts as accountRoutes } from "@ledgerly/api-contract/accounts";
 import { funds as fundRoutes } from "@ledgerly/api-contract/funds";
 import { useApi } from "@ledgerly/ui/data";
 import { Loaded } from "@ledgerly/ui/loaded";
-import { FundWizard } from "./fund-wizard";
+import { type FundDialog, FundWizard } from "./fund-wizard";
 import { useSay } from "@/platform/say";
 import { WizardSkeleton } from "./wizard-skeleton";
 
-export function NewFundScreen() {
+export function NewFundScreen({ dialog }: { dialog?: FundDialog }) {
   const setup = useApi(fundRoutes.getFundSetup, {});
   const open = useApi(accountRoutes.listAccounts, {});
   const say = useSay();
@@ -35,6 +35,7 @@ export function NewFundScreen() {
       templates={setup.data.templates}
       format={words.format}
       locale={words.locale}
+      dialog={dialog}
     />
   );
 }

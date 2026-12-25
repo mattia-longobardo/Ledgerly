@@ -18,6 +18,7 @@ export function FormDialog({
   submitLabel,
   className = "flex flex-col gap-3",
   finalFocus,
+  back,
   children,
 }: {
   onClose: () => void;
@@ -34,6 +35,8 @@ export function FormDialog({
   className?: string;
   /** The opener, when the dialog is mounted apart from it (a header command). */
   finalFocus?: RefObject<HTMLElement | null>;
+  /** A step of a flow: «Back» to the step before, at the left of the buttons. */
+  back?: { label: string; onClick: () => void };
   children: ReactNode;
 }) {
   return (
@@ -53,6 +56,11 @@ export function FormDialog({
           </p>
         )}
         <div className="col-span-full flex justify-end gap-2">
+          {back && (
+            <Button variant="ghost" className="mr-auto" onClick={back.onClick}>
+              {back.label}
+            </Button>
+          )}
           <Button onClick={onClose}>{cancelLabel}</Button>
           <Button type="submit" variant="primary" disabled={pending}>
             {submitLabel}

@@ -5,6 +5,7 @@
 import { lazy, Suspense } from "react";
 import { FundDetailSkeleton } from "./ui/fund-skeleton";
 import { WizardSkeleton } from "./ui/wizard-skeleton";
+import type { FundDialog } from "./ui/fund-wizard";
 
 const Fund = lazy(() => import("./ui/fund-screen").then((screen) => ({ default: screen.FundScreen })));
 const NewFund = lazy(() =>
@@ -20,11 +21,11 @@ export function FundScreen({ id, accountId }: { id: string; accountId: string })
   );
 }
 
-/** "Add pension fund". */
-export function NewFundScreen() {
+/** "Add pension fund": a page, or the steps inside «Add investment» with `dialog`. */
+export function NewFundScreen({ dialog }: { dialog?: FundDialog }) {
   return (
     <Suspense fallback={<WizardSkeleton />}>
-      <NewFund />
+      <NewFund dialog={dialog} />
     </Suspense>
   );
 }

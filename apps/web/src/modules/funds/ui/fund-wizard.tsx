@@ -37,6 +37,16 @@ import { SourcesStep } from "./wizard-sources";
 
 const HOME = "/investments" as Route;
 const stepHref = (step: WizardStep) => `/investments/new-fund?step=${step}` as Route;
+/** What `leaving` holds for «Back» to the choices of «Add investment»: never an address, which starts with `/`. */
+const BACK = "back";
+
+/** The steps inside the dialog of «Add investment»: the step is held here, not in the address. */
+export interface FundDialog {
+  /** Back to the choices of «Add investment». */
+  onBack: () => void;
+  /** Told whether something is typed, so that closing the dialog can ask first. */
+  onDirty: (dirty: boolean) => void;
+}
 
 export interface FundWizardProps {
   /** The open accounts a recurring debit can be watched on. */
@@ -52,6 +62,8 @@ export interface FundWizardProps {
   templates: readonly FundTemplate[];
   format: NumberFormat;
   locale: UiLocale;
+  /** Inside «Add investment» rather than on its own page. */
+  dialog?: FundDialog;
 }
 
 /**
@@ -67,6 +79,7 @@ export function FundWizard({
   templates,
   format,
   locale,
+  dialog,
 }: FundWizardProps) {
   const t = useTranslations("funds.wizard");
   const ts = useTranslations("funds.sources");
@@ -96,6 +109,9 @@ export function FundWizard({
   const [released, setReleased] = useState(false);
   const unsaved = useUnsavedForm(formRef, pending);
   const dirty = !released && (unsaved.dirty || draft.fees.length > 0);
+  // In the dialog the step is held here: the address stays the page under it.
+  const [held, setHeld] = useState<WizardStep>("fund");
+  useEffect(() => dialog?.onDirty(dirty), [dialog, dirty]);
 
   const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
   const setFund = (patch: Partial<FundForm>) =>
@@ -115,14 +131,15 @@ export function FundWizard({
     );
   }
 
-  const asked = WIZARD_STEPS.find((step) => step === params.get("step")) ?? "fund";
+  const asked = dialog ? held : (WIZARD_STEPS.find((step) => step === params.get("step")) ?? "fund");
   // A step past the first is only reached with the first one filled in: an address that says
   // otherwise — a reload, a saved link — goes back to step 1.
   const fundReady = Object.keys(fundProblems(draft, todayOn, format)).length === 0;
   const step: WizardStep = asked === "fund" || fundReady ? asked : "fund";
   useEffect(() => {
-    if (asked !== step) router.replace(stepHref(step));
-  }, [asked, step, router]);
+    // In the dialog the step is only ever moved past step 1 with step 1 filled in: nothing to put back.
+    if (asked !== step && !dialog) router.replace(stepHref(step));
+  }, [asked, step, router, dialog]);
 
   /** After a step changes the focus goes to its heading, or to the field a message sits under. */
   const focusNext = useRef<{ step: WizardStep; field: string } | null>(null);
@@ -141,7 +158,9 @@ export function FundWizard({
 
   function go(next: WizardStep, field: string | null = null) {
     focusNext.current = field === null ? null : { step: next, field };
-    if (next !== step) router.push(stepHref(next));
+    if (next === step) return;
+    if (dialog) setHeld(next);
+    else router.push(stepHref(next));
   }
 
   // ——— Leaving with something written ———————————————————————————————————————————————————————
@@ -269,7 +288,7 @@ export function FundWizard({
       alertRef={alertRef}
       pending={pending}
       primary={primary}
-      home={HOME}
+      home={dialog ? () => (dirty ? setLeaving(BACK) : dialog.onBack()) : HOME}
       onBack={() => go(WIZARD_STEPS[WIZARD_STEPS.indexOf(name) - 1])}
     >
       {children}
@@ -291,6 +310,7 @@ export function FundWizard({
           doneLabel={t("steps.done")}
           current={step}
           steps={WIZARD_STEPS.map((name) => ({ id: name, label: t(`steps.${name}`), href: stepHref(name) }))}
+          onSelect={dialog && ((name) => go(WIZARD_STEPS.find((one) => one === name) ?? "fund"))}
         />
 
         {section(
@@ -347,7 +367,8 @@ export function FundWizard({
           const to = leaving;
           setReleased(true);
           setLeaving(null);
-          if (to !== null) router.push(to as Route);
+          if (to === BACK) dialog?.onBack();
+          else if (to !== null) router.push(to as Route);
         }}
       />
     </>

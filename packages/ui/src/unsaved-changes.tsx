@@ -221,7 +221,8 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
         <div
           role="status"
           data-testid="unsaved-banner"
-          className="sticky top-2 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-warn bg-warn-bg px-4 py-2.5 text-sm"
+          // Below the sticky top bar (h-12, 52px on a phone) with the same 8px gap: at top-2 it slid under it.
+          className="sticky top-14 z-10 max-md:top-[60px] flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-warn bg-warn-bg px-4 py-2.5 text-sm"
         >
           <TriangleAlert aria-hidden className="size-4 shrink-0 text-warn" />
           <p className="mr-auto min-w-0 font-medium text-fg">{t("banner", { count })}</p>

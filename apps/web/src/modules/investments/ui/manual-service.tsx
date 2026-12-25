@@ -229,12 +229,15 @@ type AddKind = "value" | "portfolio";
 export function ValueAccountDialog({
   kind = "value",
   onClose,
+  onBack,
   existing,
   numberFormat,
   currency,
 }: {
   kind?: AddKind;
   onClose: () => void;
+  /** Back to the choices of «Add investment». */
+  onBack?: () => void;
   existing: readonly ExistingChoice[];
   numberFormat: NumberFormat;
   /** The display currency: the new account's, unless another is picked. */
@@ -258,6 +261,7 @@ export function ValueAccountDialog({
       pending={pending}
       cancelLabel={text("form.cancel")}
       submitLabel={text("manualForm.submit")}
+      back={onBack && { label: text("add.back"), onClick: onBack }}
     >
       <AccountField
         id={id}

@@ -4,10 +4,11 @@
 // the catalog and its «Coming soon». «Connect a service» lists the providers of
 // `GET /investments/catalog`, which has no provider to come; «Account with value only» makes the
 // service of a value typed by hand; «Manual portfolio» one of cash and positions typed by hand (R5d);
-// «Pension fund» opens the steps of a new fund.
+// «Pension fund» opens the steps of a new fund, in the same dialog made wider. Every step past the
+// choice has «Back» to it.
 import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useContext, useRef, useState } from "react";
 import { investments } from "@ledgerly/api-contract/investments";
 import { profile } from "@ledgerly/api-contract/settings";
 import type { RouteOutput } from "@ledgerly/api-client";
@@ -17,6 +18,7 @@ import { ChoiceList } from "@ledgerly/ui/choice-list";
 import { useApi } from "@ledgerly/ui/data";
 import { Loaded } from "@ledgerly/ui/loaded";
 import { Modal } from "@ledgerly/ui/modal";
+import { AddInvestmentPartsContext } from "./add-parts";
 import { ConnectDialog, type ConnectableProvider } from "./connect";
 import { ValueAccountDialog } from "./manual-service";
 
@@ -27,12 +29,13 @@ const MANUAL = "manual";
 
 type Catalog = RouteOutput<typeof investments.getInvestmentsCatalog>;
 type Provider = Catalog["providers"][number];
-type Step = "choose" | "connect" | "value" | "portfolio" | { provider: ConnectableProvider };
+type Step = "choose" | "connect" | "value" | "portfolio" | "fund" | { provider: ConnectableProvider };
 
-/** The four choices; «Pension fund» opens a page of its own. */
+/** The four choices; «Pension fund» opens a page of its own when the page gives no steps for it. */
 function ChooseDialog({ onClose, onPick }: { onClose: () => void; onPick: (step: Step) => void }) {
   const text = useTranslations("investments.add");
   const common = useTranslations("common");
+  const parts = useContext(AddInvestmentPartsContext);
   const pick = (key: "connect" | "value" | "portfolio") => ({
     key,
     title: text(key),
@@ -52,13 +55,20 @@ function ChooseDialog({ onClose, onPick }: { onClose: () => void; onPick: (step:
           pick("connect"),
           pick("value"),
           pick("portfolio"),
-          {
-            key: "fund",
-            title: text("fund"),
-            description: text("fundDescription"),
-            onSelect: onClose,
-            href: NEW_FUND_HREF,
-          },
+          parts
+            ? {
+                key: "fund",
+                title: text("fund"),
+                description: text("fundDescription"),
+                onSelect: () => onPick("fund"),
+              }
+            : {
+                key: "fund",
+                title: text("fund"),
+                description: text("fundDescription"),
+                onSelect: onClose,
+                href: NEW_FUND_HREF,
+              },
         ]}
       />
     </Modal>
@@ -149,6 +159,24 @@ function ConnectList({
   );
 }
 
+/** «Pension fund»: the four steps of a new fund in the dialog, at its widest. */
+function FundStepsDialog({ onClose, onBack }: { onClose: () => void; onBack: () => void }) {
+  const text = useTranslations("investments.add");
+  const unsaved = useTranslations("unsaved");
+  const parts = useContext(AddInvestmentPartsContext);
+  const [dirty, onDirty] = useState(false);
+  return (
+    <Modal
+      open
+      onOpenChange={(open) => !open && (!dirty || window.confirm(unsaved("leave"))) && onClose()}
+      title={text("fund")}
+      width={680}
+    >
+      {parts?.newFund({ onBack, onDirty })}
+    </Modal>
+  );
+}
+
 /** The flow, mounted while open: the catalog and the number format are read once, for every step. */
 function AddFlow({
   step,
@@ -163,6 +191,7 @@ function AddFlow({
   const preferences = useApi(profile.getPreferences, {});
   const catalog = useApi(investments.getInvestmentsCatalog, {});
   if (step === "choose") return <ChooseDialog onClose={onClose} onPick={setStep} />;
+  if (step === "fund") return <FundStepsDialog onClose={onClose} onBack={() => setStep("choose")} />;
   if (step === "connect")
     return (
       <ConnectList
@@ -189,6 +218,7 @@ function AddFlow({
       <ValueAccountDialog
         kind={step}
         onClose={onClose}
+        onBack={() => setStep("choose")}
         existing={view.existing}
         numberFormat={numberStyle(prefs)}
         currency={prefs.displayCurrency}
@@ -197,6 +227,8 @@ function AddFlow({
   return ready((view, prefs) => (
     <ConnectDialog
       onClose={onClose}
+      onBack={() => setStep("connect")}
+      onAccountCreated={catalog.reload}
       provider={step.provider}
       existing={view.existing}
       numberFormat={numberStyle(prefs)}

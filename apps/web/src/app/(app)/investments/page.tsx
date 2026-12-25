@@ -8,6 +8,7 @@ import { withParams } from "@ledgerly/ui/url";
 import { InvestmentsHomeScreen } from "@/modules/investments/client";
 import { requireSession } from "@/platform/auth/session";
 import { appRoute } from "@/platform/route";
+import { AddInvestmentPartsProvider } from "./add-parts";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("investments"))("title") };
@@ -22,7 +23,11 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
   const ctx = await requireSession();
   const legacy = legacyPeriodQuery((await searchParams) as Query, today(ctx.timeZone));
   if (legacy) permanentRedirect(appRoute(withParams("/investments", {}, legacy)));
-  return <InvestmentsHomeScreen />;
+  return (
+    <AddInvestmentPartsProvider>
+      <InvestmentsHomeScreen />
+    </AddInvestmentPartsProvider>
+  );
 }
 
 export const dynamic = "force-dynamic";

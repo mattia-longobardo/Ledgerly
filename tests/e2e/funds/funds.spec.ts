@@ -24,14 +24,14 @@ test("a fund with a debit is created, fed by its debits, valued and measured", a
     await page.goto("/investments");
     await expect(fundRows(page)).toHaveCount(0);
     await addFund(page);
-    await expect(page).toHaveURL(/\/investments\/new-fund$/);
+    await expect(page.getByRole("dialog", { name: "Pension fund" })).toBeVisible();
     const form = page.getByTestId("fund-wizard");
     await form.getByLabel("Name").fill("Fideuram Piano Accumulo");
     await form.getByLabel("Provider").fill("Fideuram");
     await form.getByLabel("Member since").fill(start);
     await form.getByRole("button", { name: "Continue" }).click();
 
-    await expect(page).toHaveURL(/step=sources$/);
+    await expect(form.getByTestId("wizard-step-sources")).toBeVisible();
     await form.getByTestId("source-switch-bank_debit").click();
     await form.getByLabel("Expected amount").fill("251");
     await form.getByLabel("Paying account").selectOption({ label: "ING Conto Arancio" });
@@ -40,7 +40,7 @@ test("a fund with a debit is created, fed by its debits, valued and measured", a
     await expect(form.getByLabel("Payee contains")).toHaveValue("Fideuram");
     await form.getByRole("button", { name: "Continue" }).click();
 
-    await expect(page).toHaveURL(/step=fees$/);
+    await expect(form.getByTestId("wizard-step-fees")).toBeVisible();
     for (const [name, type, value] of [
       ["Per deposit", "On each contribution", "1"],
       ["Management", "On assets", "1,2"],
@@ -55,7 +55,7 @@ test("a fund with a debit is created, fed by its debits, valued and measured", a
     }
     await form.getByRole("button", { name: "Continue" }).click();
 
-    await expect(page).toHaveURL(/step=review$/);
+    await expect(form.getByTestId("wizard-step-review")).toBeVisible();
     await form.getByRole("button", { name: "Create fund" }).click();
     await expect(page).toHaveURL(/\/investments\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { name: "Fideuram Piano Accumulo", level: 1 })).toBeVisible();

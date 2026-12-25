@@ -56,10 +56,13 @@ test("a manual service shows an account of Accounts, and Accounts shows the same
     const choices = page.getByRole("dialog", { name: "Add investment" });
     await expect(choices.getByRole("button", { name: /^Connect a service/ })).toBeVisible();
     await expect(choices.getByRole("button", { name: /^Account with value only/ })).toBeVisible();
-    await expect(choices.getByRole("link", { name: /^Pension fund/ })).toHaveAttribute(
-      "href",
-      "/investments/new-fund",
-    );
+    // «Pension fund» stays in the dialog, made wider, and «Back» leads to the choices again.
+    await choices.getByRole("button", { name: /^Pension fund/ }).click();
+    const fund = page.getByRole("dialog", { name: "Pension fund" });
+    await expect(fund.getByTestId("fund-wizard")).toBeVisible();
+    await expect(page).toHaveURL(/\/investments$/);
+    await fund.getByTestId("wizard-step-fund").getByRole("button", { name: "Back" }).click();
+    await expect(fund).toBeHidden();
     // B1c: «Connect a service» names the providers that connect, and none to come.
     await choices.getByRole("button", { name: /^Connect a service/ }).click();
     const connect = page.getByRole("dialog", { name: "Connect a service" });
@@ -69,6 +72,20 @@ test("a manual service shows an account of Accounts, and Accounts shows the same
       0,
     );
     await expect(connect.getByText("Coming soon")).toHaveCount(0);
+    // The key's dialog offers a new account of the provider's type, and «Back» to the providers.
+    await connect
+      .getByTestId("provider-row")
+      .filter({ hasText: "eToro" })
+      .getByRole("button", { name: "Connect", exact: true })
+      .click();
+    const key = page.getByRole("dialog", { name: "Connect eToro" });
+    await key.getByLabel("Account").selectOption({ label: "+ New account" });
+    const fresh = page.getByRole("dialog", { name: "New account" });
+    await expect(fresh.getByLabel("Type")).toHaveValue("investment");
+    await fresh.getByRole("button", { name: "Cancel" }).click();
+    await expect(fresh).toBeHidden();
+    await key.getByRole("button", { name: "Back" }).click();
+    await expect(connect).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(connect).toBeHidden();
     // The catalog's old address leads to the home.
