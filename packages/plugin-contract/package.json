@@ -1,6 +1,6 @@
 {
   "name": "@ledgerly/plugin-contract",
-  "version": "0.104.10",
+  "version": "0.104.11",
   "private": true,
   "type": "module",
   "exports": {
