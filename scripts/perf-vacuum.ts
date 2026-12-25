@@ -15,6 +15,9 @@ if (
 
 const pool = new Pool({ connectionString, max: 1 });
 try {
+  // A plain vacuum of pg_statistic first: its dead rows can point to toast already removed, and the
+  // full vacuum, which copies them, then fails on "missing chunk number 0 … in pg_toast_2619".
+  await pool.query("VACUUM pg_catalog.pg_statistic");
   // The tables the application owns; the catalogs are skipped with a notice.
   await pool.query("VACUUM (FULL, ANALYZE)");
 } finally {

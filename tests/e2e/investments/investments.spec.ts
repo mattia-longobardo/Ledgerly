@@ -5,6 +5,7 @@
 // shows the same value.
 import { expect, type Page, test } from "@playwright/test";
 import { sessionState } from "../_shared/env";
+import { hydrated } from "../_shared/helpers";
 
 // Its own user: no service yet, two investment accounts in Accounts (scripts/seed-e2e.ts).
 test.use({ storageState: sessionState("investments") });
@@ -22,10 +23,17 @@ async function openTab(page: Page, name: "Overview" | "Activity" | "Connection" 
   ).toHaveAttribute("aria-current", "page");
 }
 
+/** «Add investment», once React answers it: a click on the server's button before is lost. */
+async function openAdd(page: Page) {
+  const add = page.getByRole("button", { name: "Add investment" }).first();
+  await hydrated(add);
+  await add.click();
+}
+
 /** «Account with value only» of «Add investment», on an account of Accounts (PERS-342). */
 async function addManual(page: Page, account: string) {
   await page.goto("/investments");
-  await page.getByRole("button", { name: "Add investment" }).first().click();
+  await openAdd(page);
   await page
     .getByRole("dialog", { name: "Add investment" })
     .getByRole("button", { name: /^Account with value only/ })
@@ -44,7 +52,7 @@ async function addManual(page: Page, account: string) {
 test("a manual service shows an account of Accounts, and Accounts shows the same value", async ({ page }) => {
   await test.step("the accounts without a service are listed, and «Add investment» offers three choices", async () => {
     await page.goto("/investments");
-    await page.getByRole("button", { name: "Add investment" }).first().click();
+    await openAdd(page);
     const choices = page.getByRole("dialog", { name: "Add investment" });
     await expect(choices.getByRole("button", { name: /^Connect a service/ })).toBeVisible();
     await expect(choices.getByRole("button", { name: /^Account with value only/ })).toBeVisible();
