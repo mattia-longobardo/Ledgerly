@@ -1,6 +1,6 @@
 {
   "name": "@ledgerly/plugin-trek",
-  "version": "0.104.11",
+  "version": "0.105.0",
   "private": true,
   "type": "module",
   "dependencies": {
