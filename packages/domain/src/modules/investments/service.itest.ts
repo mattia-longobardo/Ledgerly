@@ -2,7 +2,7 @@
 // against a real database — the `portfolio` points, the handover, the conversions, the synced
 // formula with a reading and a reconciliation, and the one-writer rule Accounts enforces.
 import { asc, eq, sql } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { accountsView, listBalanceEntries } from "../accounts/queries";
 import {
   applyProviderAccounts,
@@ -256,6 +256,10 @@ describe("a manual service is a view on its account in Accounts (§1.3, PERS-342
 });
 
 describe("§2.1 the Directa example, end to end", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   async function directa() {
     const accountId = await newService("assets");
     await backdate(accountId, "2026-03-01");
@@ -334,6 +338,8 @@ describe("§2.1 the Directa example, end to end", () => {
   });
 
   it("feeds the P&L home (U2): bars that add up to the hero, the value of each service, its colour", async () => {
+    // The service opens in March 2026: the year to date is its whole gain in that year only.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-15T10:00:00Z") });
     const accountId = await directa();
     const todayOn = today(ctx.timeZone);
     const year = await investmentsPnlView(ctx, {});
