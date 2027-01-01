@@ -60,9 +60,11 @@ test.describe("the tabs", () => {
     page,
   }) => {
     const path = await fundPath(page, "Piano Uno");
-    await page.goto(`${path}?off=1`);
+    // Two years ago, whose money is all in a value of its own year. Last year's figure also counts, on
+    // 1 January, what was paid in that day: today's value closes last year and has seen it (PERS-994).
+    await page.goto(`${path}?off=2`);
     const paid = (await page.getByTestId("kpi-paid").locator("span").nth(1).textContent())!.trim();
-    await page.goto(`${path}?tab=contributions&off=1`);
+    await page.goto(`${path}?tab=contributions&off=2`);
     // What was charged, before the fees: the column the Overview's "Paid in" adds up.
     await expect(page.getByTestId("contributions-voluntary-total")).toHaveText(paid);
     await expect(page.getByTestId("fund-deposit-rule")).toBeVisible();

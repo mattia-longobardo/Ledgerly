@@ -77,7 +77,7 @@ is in the row of its module and in the row `data`): all its rows count.
 | `apps/web/src/app/(legal)/**`, `apps/web/src/app/manifest.webmanifest/**`, `apps/web/src/app/*.png`, `apps/web/src/app/icon.svg`, `apps/web/src/app/favicon.ico`, `scripts/icons.mjs`, `apps/web/src/app/(app)/navigation*`, `apps/web/src/app/(app)/palette-commands*` | `shell` | flow `shell` | `e2e:addons` |
 | `apps/web/src/app/(app)/settings/addons/**`, `apps/web/src/app/(app)/settings/notifications/**`, `apps/web/src/app/(app)/addon-layout.tsx`, `apps/web/src/app/(app)/addons-context.tsx`, `apps/web/src/app/(app)/todo-card*`, `apps/web/src/app/(app)/settings/profile/hide-amounts*`, `packages/ui/src/hidden-amounts*`, `apps/web/src/app/(start)/**`, `apps/web/src/app/(app)/settings/profile/country-form*`, `apps/web/src/platform/country*` | `addons` | flow `addons` | `e2e:screens`, `e2e:interests` |
 | `scripts/perf-*`, `baselines/performance.json` | `perf` | — | `npm run perf` |
-| `scripts/seed-e2e.ts`, `scripts/seed-e2e/common.ts`, `scripts/seed-e2e/users.ts`, `tests/e2e/_shared/env.ts`, `tools/e2e-secrets.test.ts`, `tools/e2e-seed.itest.ts` | `e2e-data` | `sh scripts/test-integration.sh 'tools/e2e-seed.itest.ts'` | `e2e:*` |
+| `scripts/seed-e2e.ts`, `scripts/seed-e2e/common.ts`, `scripts/seed-e2e/users.ts`, `tests/e2e/_shared/env.ts`, `tests/e2e/_shared/leave-days.ts`, `tools/e2e-secrets.test.ts`, `tools/e2e-seed.itest.ts` | `e2e-data` | `sh scripts/test-integration.sh 'tools/e2e-seed.itest.ts'` | `e2e:*` |
 | `tools/e2e-timeoff-days.test.ts` | `seed-timeoff-days` | flow `timeoff` | — |
 | `scripts/seed-e2e/layout.ts` | `seed-layout` | flow `screens` | `e2e:*` |
 | `scripts/seed-e2e/investments.ts` | `seed-investments` | flow `investments`<br>flow `connections` | — |

@@ -183,6 +183,9 @@ const OVERLAYS: Screen[] = [
     roots: ['[role="dialog"]'],
     open: async (page) => {
       await serviceTab(page, "Broker", "activity");
+      // Every period: the seed's operations are some days old, so a year just begun has none of them.
+      await page.goto(`${page.url().split("?")[0]}?preset=all`);
+      await settled(page);
       await page
         .getByRole("button", { name: /^Actions for the operation of / })
         .filter({ visible: true })

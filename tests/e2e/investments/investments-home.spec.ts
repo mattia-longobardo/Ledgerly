@@ -18,6 +18,9 @@ async function rowsTotal(page: Page): Promise<bigint> {
   return cents.reduce((sum, value) => sum + BigInt(value), 0n);
 }
 
+/** The «Realized» figure, with its label. */
+const realized = (page: Page) => page.getByText("Realized", { exact: true }).locator("..").textContent();
+
 test("the period drives the hero, the parts, the chart and the rows, which add up to the hero", async ({
   page,
 }) => {
@@ -31,7 +34,6 @@ test("the period drives the hero, the parts, the chart and the rows, which add u
   expect(ytd).not.toBe("");
   expect(await rowsTotal(page)).toBe(BigInt(ytd!));
   const ytdSummary = await page.locator("figcaption").first().textContent();
-  const ytdKpi = await page.getByText("Realized", { exact: true }).locator("..").textContent();
 
   // January of last year, before any of the seeded data: every number of the page moves with the period, and
   // a P&L that cannot be measured says so — never a zero.
@@ -43,6 +45,7 @@ test("the period drives the hero, the parts, the chart and the rows, which add u
     page.getByRole("heading", { name: new RegExp(`· 1 Jan ${LAST_YEAR} – 31 Jan ${LAST_YEAR}`) }),
   ).toBeVisible();
   const january = await hero(page).getAttribute("data-cents");
+  let januaryKpi: string | null = null;
   expect(january).not.toBe(ytd);
   if (january === "") {
     await expect(hero(page)).toHaveText("Not determinable");
@@ -50,7 +53,7 @@ test("the period drives the hero, the parts, the chart and the rows, which add u
     await expect(page.getByText("Nothing to draw yet.")).toBeVisible();
   } else {
     expect(await rowsTotal(page)).toBe(BigInt(january!));
-    expect(await page.getByText("Realized", { exact: true }).locator("..").textContent()).not.toBe(ytdKpi);
+    januaryKpi = await realized(page);
     expect(await page.locator("figcaption").first().textContent()).not.toBe(ytdSummary);
   }
 
@@ -60,6 +63,9 @@ test("the period drives the hero, the parts, the chart and the rows, which add u
   await expect(page.locator('[data-testid="period-text"] summary')).toHaveText(/^since /);
   const all = await hero(page).getAttribute("data-cents");
   if (all !== "") expect(await rowsTotal(page)).toBe(BigInt(all!));
+  // «Realized» moves too. Against «All» and not the year to date: a year just begun has realized nothing,
+  // as that January.
+  if (januaryKpi !== null) expect(await realized(page)).not.toBe(januaryKpi);
 });
 
 test("the stepper stops at the year running, and walks the year to date by calendar year", async ({

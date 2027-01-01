@@ -11,6 +11,8 @@ import { totpCode, totpSecretFor } from "./totp";
 export const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date());
 export const THIS_YEAR = Number(TODAY.slice(0, 4));
 export const LAST_YEAR = THIS_YEAR - 1;
+/** True on 1 January: a fund's value recorded today closes last year, and this year has none yet. */
+export const NEW_YEARS_DAY = TODAY.endsWith("-01-01");
 
 /**
  * The address a spec file's requests come from, on the local preview only. The site allows one

@@ -102,6 +102,8 @@ describe("accrual and settlement (spec §7.6)", () => {
   });
 
   it("recomputes only what is not settled when the rule changes", async () => {
+    // The middle of a month: on its first day no day of it is closed, so nothing is pending yet.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-08-15T10:00:00Z") });
     const created = await createRule(ctx, rule({ validTo: null }));
     const before = await ruleDetail(ctx, created.id);
     await updateRule(
@@ -209,6 +211,8 @@ describe("reconciliation (spec §7.6)", () => {
 
 describe("the rest of the page", () => {
   it("lists the rules with their year to date, and on the account", async () => {
+    // The rule accrues from January to March 2026: its year to date is read in that year.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-08-15T10:00:00Z") });
     const created = await createRule(ctx, rule());
     const [row] = await interestsView(ctx);
     expect(row).toMatchObject({ accountName: "Revolut Saving", nextPayout: null });

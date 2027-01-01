@@ -1,13 +1,13 @@
 // scripts/seed-e2e/common.ts — the builders every flow's seed uses: a person's context, an account a provider
-// syncs, a movement as Wallet sends it, this month and the last one, a working day, and the
-// exchange rates and the plugins of a local preview.
+// syncs, a movement as Wallet sends it, this month and the last one, and the exchange
+// rates and the plugins of a local preview.
 import { eq } from "drizzle-orm";
 import { accounts } from "@domain/modules/accounts/schema";
 import { applyProviderAccounts } from "@domain/modules/accounts/service";
 import { type IncomingTransaction } from "@domain/modules/transactions/rules";
 import { users } from "@domain/platform/auth/schema";
 import { type Ctx } from "@domain/platform/context";
-import { addDays, addMonths, dayOfWeek, monthKey, today } from "@domain/shared/dates";
+import { addMonths, monthKey, today } from "@domain/shared/dates";
 import { getDb } from "@domain/platform/db/client";
 import { userScoped } from "@domain/platform/db/scope";
 import { saveRates, storedRange } from "@domain/platform/fx/service";
@@ -16,7 +16,6 @@ import { plugins } from "@domain/platform/plugins/schema";
 import type { PluginManifest } from "@ledgerly/plugin-contract";
 import { setPluginActive } from "@plugin-host/service";
 import { WALLET_PROVIDER } from "../../test/fixtures/providers";
-import { italianHolidays } from "../../test/fixtures/holidays";
 
 /**
  * The Expenses journey needs movements that arrived the way real ones do: a synced account adopted
@@ -110,23 +109,6 @@ export function walletMovement(
 export const thisMonthOf = (ctx: Ctx) => monthKey(today(ctx.timeZone)).slice(0, 7);
 
 export const lastMonthOf = (ctx: Ctx) => addMonths(monthKey(today(ctx.timeZone)), -1).slice(0, 7);
-
-/**
- * The first bookable day at least `delta` days from `from`, walking the same way as `delta`.
- *
- * Milan's patron saint is left out as well: `holidays.spec.ts` subscribes this user to Milan's
- * calendar and then looks at 7 December, which must not be a day the seed happened to book — as it
- * was whenever the suite ran three weeks before it.
- */
-export function workingDay(from: string, delta: number): string {
-  const step = delta >= 0 ? 1 : -1;
-  let date = addDays(from, delta);
-  const closed = (on: string) =>
-    [0, 6].includes(dayOfWeek(on)) ||
-    italianHolidays(Number(on.slice(0, 4)), { month: 12, day: 7 }).some((one) => one.date === on);
-  while (closed(date)) date = addDays(date, step);
-  return date;
-}
 
 /**
  * The layout and accessibility check (tests/e2e/<flow>/a11y.spec.ts) opens every screen of the app, and a

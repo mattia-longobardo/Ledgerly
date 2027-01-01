@@ -4,7 +4,7 @@
 // data, few points, empty — at 1440 px and at 375 px. The `layout` user has services and pension funds.
 import { expect, type Page, test } from "@playwright/test";
 import { sessionState } from "../_shared/env";
-import { THIS_YEAR } from "../_shared/helpers";
+import { LAST_YEAR, THIS_YEAR } from "../_shared/helpers";
 
 test.use({ storageState: sessionState("layout") });
 
@@ -78,10 +78,11 @@ test("with data: «All» has a layer for each service and each fund; each chip d
 test("few points: a fund's month with no reading draws no piece, beside the months that have one", async ({
   page,
 }) => {
-  // The year to date, by month: a fund has a reading a month, and the month running has none yet.
+  // Last year, by month: the funds have readings in some of its months and none in January. The year
+  // to date would have no reading at all in its first month.
   for (const chip of ["all", "pension_funds"] as const) {
-    await page.goto(`/investments?preset=ytd${chipQuery(chip)}`);
-    const home = await homeOf(page, `period=${THIS_YEAR}`, chip);
+    await page.goto(`/investments?off=1${chipQuery(chip)}`);
+    const home = await homeOf(page, `period=${LAST_YEAR}`, chip);
     const bars = (home.chart.funds ?? []).flatMap((layer) => layer.bars);
     expect(bars).toContain(null);
     expect(bars.some((bar) => bar !== null)).toBe(true);

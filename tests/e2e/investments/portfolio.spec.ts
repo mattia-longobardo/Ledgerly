@@ -5,7 +5,7 @@
 // The figures are the API's: the client computes none of them.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { sessionState } from "../_shared/env";
-import { TODAY } from "../_shared/helpers";
+import { hydrated, TODAY } from "../_shared/helpers";
 
 // Its own user: «Titoli» kept by value and nothing else (scripts/seed-e2e/investments.ts).
 test.use({ storageState: sessionState("portfolioJourney") });
@@ -36,7 +36,9 @@ async function openTab(page: Page, name: "Overview" | "Positions") {
 test("a manual portfolio: cash first, a purchase, no sale of more than is held", async ({ page }) => {
   await test.step("«Add investment» makes a manual portfolio on a new account", async () => {
     await page.goto("/investments");
-    await page.getByRole("button", { name: "Add investment" }).first().click();
+    const add = page.getByRole("button", { name: "Add investment" }).first();
+    await hydrated(add);
+    await add.click();
     await page
       .getByRole("dialog", { name: "Add investment" })
       .getByRole("button", { name: /^Manual portfolio/ })

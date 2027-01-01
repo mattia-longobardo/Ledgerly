@@ -3,7 +3,7 @@
 // funds of the `fundsDetail` seed.
 import { expect, type Page, test } from "@playwright/test";
 import { sessionState } from "../_shared/env";
-import { THIS_YEAR } from "../_shared/helpers";
+import { NEW_YEARS_DAY, THIS_YEAR } from "../_shared/helpers";
 import { cents, FUNDS as HOME, fundLink, fundPath, fundsList } from "../_shared/funds";
 
 const Y = THIS_YEAR;
@@ -42,7 +42,8 @@ test.describe("a fund's page", () => {
   }
 
   test("market − fees = gain, on the page of a fund", async ({ page }) => {
-    await page.goto(await fundPath(page, "Piano Uno"));
+    // «All»: the year running has nothing to measure on 1 January, when a value closes the year before.
+    await page.goto(`${await fundPath(page, "Piano Uno")}?preset=all`);
     const amount = async (id: string) =>
       Number(
         (await page.getByTestId(id).locator("span").nth(1).textContent())!
@@ -133,7 +134,8 @@ test.describe("a fund's page", () => {
     expect(await page.getByTestId("kpi-debit").textContent()).toBe(plan);
     expect(await page.getByTestId("fund-projection").textContent()).toBe(projection);
     await expect(page.getByTestId("fund-value")).toContainText("Value at year end");
-    await expect(page.getByTestId("fund-value")).toContainText("1.600,00");
+    // A value of 1 January closes the year before (funds-ux §9, decision 3): on that day it is today's.
+    await expect(page.getByTestId("fund-value")).toContainText(NEW_YEARS_DAY ? "1.900,00" : "1.600,00");
     await expect(page.getByTestId("fund-value-today")).toContainText("1.900,00");
   });
 
@@ -156,9 +158,12 @@ test.describe("a fund's page", () => {
     await expect(notice).toContainText(`${Y}`);
     const coming = await notice.textContent();
     await expect(page.getByTestId("fund-meta")).toContainText("Crescita");
-    await expect(page.getByTestId("fund-value")).toContainText("200 units");
     await expect(page.getByTestId("fund-bridge")).toContainText("From accrued to value");
     await expect(page.getByTestId("fund-projection")).not.toHaveAttribute("open", "");
+
+    // The units stand beside a value the period holds, and on 1 January the year running has none yet.
+    await page.goto(`${path}?preset=all`);
+    await expect(page.getByTestId("fund-value")).toContainText("200 units");
 
     await page.goto(`${path}?off=1`);
     expect(await notice.textContent()).toBe(coming);
@@ -242,10 +247,11 @@ test.describe("a fund's page", () => {
       await expect(page.getByRole("button", { name: "Update value" })).toHaveCount(0);
     });
 
-    test("a past year with no value: the last one known, and today's", async ({ page }) => {
-      await page.goto(`${HOME}&off=1`);
+    test("a past period with no value: the last one known, and today's", async ({ page }) => {
+      // February to November of last year, and not the whole of it: on 1 January today's value closes it.
+      await page.goto(`${HOME}&from=${Y - 1}-02-01&to=${Y - 1}-11-30`);
       await fundLink(page, "Piano Beta").click();
-      await expect(hero(page)).toHaveText(`No value in ${Y - 1}`);
+      await expect(hero(page)).toHaveText(`No value between 1 Feb ${Y - 1} and 30 Nov ${Y - 1}`);
       await expect(page.getByTestId("fund-value")).toContainText("Last value");
       await expect(page.getByTestId("fund-value-today")).toContainText("3.300,00");
     });

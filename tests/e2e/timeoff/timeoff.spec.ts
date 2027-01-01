@@ -4,7 +4,8 @@
 // its own and no pass may be attempted (plan F7 §3.5).
 import { type Locator, type Page, expect, test } from "@playwright/test";
 import { sessionState } from "../_shared/env";
-import { THIS_YEAR } from "../_shared/helpers";
+import { THIS_YEAR, TODAY } from "../_shared/helpers";
+import { seededDays } from "../_shared/leave-days";
 
 // The tests of this file change the data of one user, each from what the one before left: they run
 // in order, on one worker, while the other files run beside them (playwright.preview.config.ts).
@@ -12,19 +13,23 @@ test.describe.configure({ mode: "default" });
 
 // Its own user: the four types of before R5g (Vacation, ROL, Time off in lieu, Other), 26 days of
 // vacation and 4 days of ROL, one vacation day two weeks back, one three weeks ahead, and half a day
-// of ROL a week back (scripts/seed-e2e.ts). No payslips at all: in such a year a day before today is
+// of ROL a week back, moved inside the year at its turn (tests/e2e/_shared/leave-days.ts). No payslips at all: in such a year a day before today is
 // taken and the others are planned (R5g, decision 3), and nothing is carried over. No calendar of
 // public holidays either: only the working week is known.
 test.use({ storageState: sessionState("timeoff") });
 
 const YEAR = THIS_YEAR;
 
-/**
- * The Monday of the first whole working week of March, as `YYYY-MM-DD`, and the days after it. No
- * Italian holiday falls there, so the five days are five working days whatever the year.
- */
-function marchWeek(): string[] {
-  const monday = new Date(Date.UTC(YEAR, 2, 8));
+/** What the seed booked, and what of it is taken by today: on the year's first days nothing is yet. */
+const SEED = seededDays(TODAY);
+const VACATION = [SEED.taken, SEED.planned];
+const taken = (days: string[]) => days.filter((day) => day < TODAY).length;
+const VACATION_TAKEN = taken(VACATION);
+const ROL_TAKEN = taken([SEED.rol]) / 2;
+
+/** The first whole week after the 7th of a month of this year, Monday to Friday, as `YYYY-MM-DD`. */
+function weekOf(month: number): string[] {
+  const monday = new Date(Date.UTC(YEAR, month - 1, 8));
   while (monday.getUTCDay() !== 1) monday.setUTCDate(monday.getUTCDate() + 1);
   return Array.from({ length: 5 }, (_, index) => {
     const day = new Date(monday);
@@ -32,7 +37,15 @@ function marchWeek(): string[] {
     return day.toISOString().slice(0, 10);
   });
 }
-const [MON, TUE, WED, THU, FRI] = marchWeek();
+
+/**
+ * The week the journeys book: in June, or in September when the seed has a day in the June one. No
+ * Italian holiday falls in either, so the five days are five working days whatever the year.
+ */
+const MONTH = weekOf(6).some((day) => Object.values(SEED).includes(day)) ? 9 : 6;
+const [MON, TUE, WED, THU, FRI] = weekOf(MONTH);
+/** That month as the table and the panel write it: "Jun". */
+const MONTH_NAME = new Intl.DateTimeFormat("en", { month: "short" }).format(new Date(`${MON}T12:00:00Z`));
 
 /** A Saturday of the year the page shows, whatever the year: the first one of June. */
 function firstSaturdayOfJune(): string {
@@ -49,9 +62,9 @@ const left = (page: Page, name: string) =>
   page.getByTestId("days-left").getByRole("listitem").filter({ hasText: name });
 /** The type a select of the panel holds, by its name: the value is the type's id. */
 const chosen = (select: Locator) => select.locator("option:checked");
-/** The rows of the table that are about one of the week's days: "10 Mar 2026". */
+/** The rows of the table that are about one of the week's days: "10 Jun 2026". */
 const rowsOf = (page: Page, date: string) =>
-  page.getByRole("row").filter({ hasText: `${Number(date.slice(8))} Mar ${YEAR}` });
+  page.getByRole("row").filter({ hasText: `${Number(date.slice(8))} ${MONTH_NAME} ${YEAR}` });
 
 /**
  * Every write this page can make is a call to `/api/v1` that is not a read (rewrite plan R3), so
@@ -79,7 +92,7 @@ async function seededAllowances(page: Page): Promise<void> {
 
 /**
  * The year as the seed made it, whatever a run stopped half-way left (a run that timed out kept the
- * days it had booked, and the next one counted them): no day of the March week, the seed's allowances.
+ * days it had booked, and the next one counted them): no day of the week they book, the seed's allowances.
  */
 async function fromTheSeed(page: Page): Promise<void> {
   await seededAllowances(page);
@@ -112,24 +125,27 @@ test("time off counts the year, says where each number comes from, and refuses a
     // One card per type with an allowance: the two of the seed, and none for the other two.
     await expect(page.getByTestId("balance-card")).toHaveCount(2);
     const vacation = card(page, "Vacation");
-    // 2 booked of 26 granted, and 24 left: the day two weeks back is taken, the one ahead planned.
+    // 2 booked of 26 granted, and 24 left: a day before today is taken, one from today on planned.
     await expect(vacation).toContainText("of 26 d");
     await expect(left(page, "Vacation")).toContainText("24 d");
     await expect(page.getByTestId("days-left")).toContainText("Days left");
-    await expect(vacation).toContainText("1 d taken");
-    await expect(vacation).toContainText("1 d planned");
+    await expect(vacation).toContainText(`${VACATION_TAKEN} d taken`);
+    // The card names what is planned only when something is: on 31 December nothing may be.
+    if (VACATION_TAKEN < 2) await expect(vacation).toContainText(`${2 - VACATION_TAKEN} d planned`);
     await expect(vacation).toContainText("Allowance, less what is taken and planned");
 
     const rol = card(page, "ROL");
     // 4 granted days less the half day of a week ago.
     await expect(left(page, "ROL")).toContainText("3.5 d");
-    await expect(rol).toContainText("0.5 d taken");
+    await expect(rol).toContainText(`${ROL_TAKEN} d taken`);
   });
 
   await test.step("the year's own card adds every type up", async () => {
     const taken = page.getByTestId("taken-card");
     await expect(taken).toContainText("2.5");
-    await expect(taken).toContainText("1.5 d counted · 1 d planned");
+    await expect(taken).toContainText(
+      `${VACATION_TAKEN + ROL_TAKEN} d counted · ${2.5 - VACATION_TAKEN - ROL_TAKEN} d planned`,
+    );
     await expect(taken).toContainText("Vacation 2 d");
     await expect(taken).toContainText("ROL 0.5 d");
     // What the types with an allowance grant together: 26 + 4.
@@ -147,7 +163,9 @@ test("time off counts the year, says where each number comes from, and refuses a
     const rows = page.getByRole("row");
     // Three days, plus a heading per month that holds one, plus the table's own header.
     await expect(rows.filter({ hasText: "No payslip for this month yet" })).not.toHaveCount(0);
-    await expect(page.getByRole("row").filter({ hasText: "Vacation" }).first()).toContainText("1 d");
+    // A day's own row, not the month's heading above it, which adds the days of its month up.
+    const day = rows.filter({ has: page.getByRole("button", { name: "Edit" }), hasText: "Vacation" });
+    await expect(day.first()).toContainText("1 d");
   });
 
   await test.step("a week of vacation is two clicks and Confirm, and nothing is written before it", async () => {
@@ -401,12 +419,13 @@ test("time off counts the year, says where each number comes from, and refuses a
   });
 
   await test.step("a day still to come is drawn hollow, not as one already counted (N8)", async () => {
-    // This user has no payslips: the two days before today are taken, the one ahead is planned —
+    // This user has no payslips: the days before today are taken, the ones from today on planned —
     // and planned must not look like a day already counted.
+    const counted = taken(Object.values(SEED));
     const marked = page.getByTestId("leave-cell");
     await expect(marked).toHaveCount(3);
-    await expect(marked.and(page.locator('[data-status="planned"]'))).toHaveCount(1);
-    await expect(marked.and(page.locator('[data-status="taken"]'))).toHaveCount(2);
+    await expect(marked.and(page.locator('[data-status="planned"]'))).toHaveCount(3 - counted);
+    await expect(marked.and(page.locator('[data-status="taken"]'))).toHaveCount(counted);
     // The legend says what the two drawings mean, since the difference is only a drawing.
     const legend = page.getByTestId("calendar-legend");
     await expect(legend).toContainText("Planned");
@@ -488,9 +507,11 @@ test("the cards say what a month grants, and the panel what will be left on the 
     const summary = panel.getByTestId("summary");
     // The residual of the year stays where it was; the forecast of the day is a line of its own.
     await expect(summary).toContainText("24 d → 19 d");
-    await expect(summary).toContainText(`Vacation forecast on ${Number(MON.slice(8))} Mar ${YEAR}`);
-    // A week in March against three months of accrual (March's own counts, PERS-753): 6.5 d less five.
-    await expect(summary).toContainText("6.5 d → 1.5 d");
+    await expect(summary).toContainText(`Vacation forecast on ${Number(MON.slice(8))} ${MONTH_NAME} ${YEAR}`);
+    // What the year has accrued by that month (its own counts, PERS-753): 13 d by June, 19.5 d by
+    // September, less the seed's days before the week; and then less the five of the week.
+    const accrued = (MONTH === 6 ? 13 : 19.5) - VACATION.filter((day) => day < MON).length;
+    await expect(summary).toContainText(`${accrued} d → ${accrued - 5} d`);
     await expect(panel.getByText(/under zero/)).toHaveCount(0);
     await expect(panel.getByRole("button", { name: "Confirm" })).toBeEnabled();
     await panel.getByRole("button", { name: "Cancel" }).click();

@@ -713,6 +713,7 @@ export const MODULES: Module[] = [
       "scripts/seed-e2e/common.ts",
       "scripts/seed-e2e/users.ts",
       "tests/e2e/_shared/env.ts",
+      "tests/e2e/_shared/leave-days.ts",
       "tools/e2e-secrets.test.ts",
       "tools/e2e-seed.itest.ts",
     ],

@@ -184,7 +184,8 @@ export async function seedFundsDetail(email: string): Promise<void> {
     [year - 2, 1, `${year - 2}-04-15`, "10.000000"],
     [year - 1, 1, `${year - 1}-04-15`, "11.000000"],
     [year - 1, 2, `${year - 1}-07-15`, "12.000000"],
-    [year - 1, 4, `${year}-01-02`, "12.500000"],
+    // The first day of the year: a later one is still to come when the seed runs on 1 January.
+    [year - 1, 4, `${year}-01-01`, "12.500000"],
   ] as const;
   for (const [competenceYear, competenceQuarter, operationDate, unitPrice] of contributions) {
     // What a document left before release N6: the app reads these rows, and writes none.

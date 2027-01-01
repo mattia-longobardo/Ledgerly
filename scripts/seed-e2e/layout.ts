@@ -29,15 +29,8 @@ import { APRIL, FEBRUARY, JANUARY, MARCH, THIRTEENTH } from "../../test/fixtures
 import { twinPdf } from "../../test/fixtures/payroll/twin";
 import { addDeposit, debitFund, importedOperation, importedPosition, payrollFund } from "../../test/funds";
 import { USERS } from "../../tests/e2e/_shared/env";
-import {
-  activatePlugin,
-  contextOf,
-  lastMonthOf,
-  syncedAccount,
-  thisMonthOf,
-  walletMovement,
-  workingDay,
-} from "./common";
+import { activatePlugin, contextOf, lastMonthOf, syncedAccount, thisMonthOf, walletMovement } from "./common";
+import { workingDay } from "../../tests/e2e/_shared/leave-days";
 import { seedBinance, seedEtoro } from "./investments";
 import { TREK_PROVIDER, WALLET_PROVIDER } from "../../test/fixtures/providers";
 

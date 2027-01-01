@@ -1,7 +1,7 @@
 // The routes of interests (rewrite plan R2, 05-refactor.md §5.5): each Server Action's use case
 // through its route, the person's own data only, and action = route = MCP tool = export. The guard is
 // the test's: `api.itest.ts` proves the tokens.
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Ctx } from "@domain/platform/context";
 import type { PlainRule } from "@ledgerly/domain/interests";
 import { startOfDayIn, today } from "@domain/shared/dates";
@@ -54,6 +54,7 @@ beforeEach(async () => {
   bob = contextFor((await createTestUser()).id);
 });
 
+afterEach(() => vi.useRealTimers());
 afterAll(closeDatabase);
 
 const body = (accountId: string, overrides: Record<string, unknown> = {}) => ({
@@ -90,6 +91,8 @@ async function seed(ctx: Ctx, overrides: Record<string, unknown> = {}) {
 
 describe("the routes of interests", () => {
   it("creates, accrues, changes and reads a rule of the person's own only", async () => {
+    // In the year the rule starts, past its first settlement: the year to date has days to add up.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-08-15T10:00:00Z") });
     const { accountId, ruleId } = await seed(alice);
     const list = await send(alice, "GET", "/interests");
     expect(list.status).toBe(200);
@@ -139,20 +142,16 @@ describe("the routes of interests", () => {
     // Paused from 20/12 to 05/01: on 03/01 the days of December still wait for their settlement.
     const noon = (day: string) => new Date(startOfDayIn(day, alice.timeZone).getTime() + 12 * 3_600_000);
     vi.useFakeTimers({ toFake: ["Date"] });
-    try {
-      vi.setSystemTime(noon("2025-12-20"));
-      const { ruleId } = await seed(alice, { validFrom: "2025-12-01" });
-      expect((await send(alice, "PUT", `/interests/${ruleId}/state`, { state: "paused" })).status).toBe(204);
-      vi.setSystemTime(noon("2026-01-03"));
+    vi.setSystemTime(noon("2025-12-20"));
+    const { ruleId } = await seed(alice, { validFrom: "2025-12-01" });
+    expect((await send(alice, "PUT", `/interests/${ruleId}/state`, { state: "paused" })).status).toBe(204);
+    vi.setSystemTime(noon("2026-01-03"));
 
-      const list = (await send(alice, "GET", "/interests")).body;
-      const detail = (await send(alice, "GET", `/interests/${ruleId}`)).body;
-      expect(Number(detail.accruedYtd)).toBeGreaterThan(0);
-      expect(list.rules[0].accruedYtd).toBe(detail.accruedYtd);
-      expect(detail.rule.accruedYtd).toBe(detail.accruedYtd);
-    } finally {
-      vi.useRealTimers();
-    }
+    const list = (await send(alice, "GET", "/interests")).body;
+    const detail = (await send(alice, "GET", `/interests/${ruleId}`)).body;
+    expect(Number(detail.accruedYtd)).toBeGreaterThan(0);
+    expect(list.rules[0].accruedYtd).toBe(detail.accruedYtd);
+    expect(detail.rule.accruedYtd).toBe(detail.accruedYtd);
   });
 
   it("refuses what is not a rate, a band, a reference of the person or an account that publishes", async () => {
