@@ -2,7 +2,7 @@
 // 6A–10A of 2026-11-25): the automatic pairing after every write that can make one, and what the
 // person decides by hand — the other account, an account outside, "not a giroconto", a pair, an
 // answer to a proposal. The rules are `rules/giroconti.ts`; this file reads and writes.
-import { and, asc, between, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getAccount } from "../../accounts";
 import type { Ctx } from "../../../platform/context";
@@ -10,13 +10,13 @@ import { type CivilDate, civilDateIn } from "../../../shared/dates";
 import { getDb, type Tx } from "../../../platform/db/client";
 import { userScoped } from "../../../platform/db/scope";
 import type { Cents } from "../../../shared/money";
-import { IBAN_DAYS, type OwnTransferPlan, planOwnTransfers, proposalKey } from "../rules";
-import { DAY_MS } from "../rules/vocabulary";
+import { type OwnTransferPlan, planOwnTransfers, proposalKey } from "../rules";
 import { retypeMovements } from "../macro";
 import { transactions, girocontoProposals } from "../schema";
 import { conversionFor } from "./conversion";
 import { TransactionError, parseId, requireTransaction } from "./guards";
 import { NO_CATEGORY, PAIRED_BY_HAND, withMarkers } from "./pairing-marks";
+import { type PairingRow, pairingRows, rowsAround } from "./pairing-rows";
 import { refreshTwins, writeTwin } from "./twins";
 import { ownNames } from "./own-accounts";
 
@@ -27,75 +27,6 @@ type Who = Pick<Ctx, "userId">;
 type WhoWhere = Pick<Ctx, "userId" | "timeZone">;
 
 /* Automatic pairing */
-
-/** The movements that count — not hidden, not gone — as the rules of the giroconti read them. */
-function pairingRows(ctx: Who, only?: SQL) {
-  return getDb()
-    .select({
-      id: transactions.id,
-      accountId: transactions.accountId,
-      occurredAt: transactions.occurredAt,
-      amountCents: transactions.amountCents,
-      currency: transactions.currency,
-      type: transactions.type,
-      origin: transactions.origin,
-      transferGroupId: transactions.transferGroupId,
-      transferOutside: transactions.transferOutside,
-      transferAccountId: transactions.transferAccountId,
-      payee: transactions.payee,
-      note: transactions.note,
-      rawText: transactions.rawText,
-      counterpartyIban: transactions.counterpartyIban,
-      bankTransactionCode: transactions.bankTransactionCode,
-      categoryOrigin: transactions.categoryOrigin,
-      locallyEdited: transactions.locallyEdited,
-    })
-    .from(transactions)
-    .where(
-      and(
-        userScoped(ctx).owns(transactions),
-        isNull(transactions.hiddenAt),
-        isNull(transactions.removedUpstreamAt),
-        only,
-      ),
-    )
-    .orderBy(asc(transactions.occurredAt), asc(transactions.id));
-}
-
-/**
- * The rows the rules can join to `seeds`: the rules pair the same amount (both signs) or an
- * Investments leg with a movement in another currency near its day, and a pair counts its members;
- * so the seeds, the rows of their amounts, every Investments leg and the rows near one, and the
- * members of their pairs, again until nothing new appears. The plan over these is the plan over all,
- * on them.
- */
-async function rowsAround(ctx: Who, seeds: readonly string[]): Promise<PairingRow[]> {
-  const amounts = new Set<Cents>();
-  const groups = new Set<string>();
-  const legTimes = new Set<number>();
-  const window = IBAN_DAYS * DAY_MS;
-  for (;;) {
-    const rows = await pairingRows(
-      ctx,
-      or(
-        inArray(transactions.id, [...seeds]),
-        eq(transactions.origin, "investments"),
-        groups.size > 0 ? inArray(transactions.transferGroupId, [...groups]) : undefined,
-        amounts.size > 0 ? inArray(transactions.amountCents, [...amounts]) : undefined,
-        ...[...legTimes].map((time) =>
-          between(transactions.occurredAt, new Date(time - window), new Date(time + window)),
-        ),
-      ),
-    );
-    const known = amounts.size + groups.size + legTimes.size;
-    for (const row of rows) {
-      amounts.add(row.amountCents).add(-row.amountCents);
-      if (row.transferGroupId !== null) groups.add(row.transferGroupId);
-      if (row.origin === "investments") legTimes.add(row.occurredAt.getTime());
-    }
-    if (amounts.size + groups.size + legTimes.size === known) return rows;
-  }
-}
 
 function proposalRows(ctx: Who) {
   return getDb()
@@ -109,8 +40,6 @@ function proposalRows(ctx: Who) {
     .where(userScoped(ctx).owns(girocontoProposals))
     .orderBy(girocontoProposals.id);
 }
-
-type PairingRow = Awaited<ReturnType<typeof pairingRows>>[number];
 
 /** A row changed between the read and the write of a run: the run plans again. */
 class StalePlan extends Error {}
@@ -141,8 +70,13 @@ async function writePlan(
       .returning({ id: transactions.id });
     if (written.length === 0) throw new StalePlan();
   };
+  // A row that leaves a pair and is named an account at once is written once: its second write
+  // would find it changed.
+  const named = new Set(plan.transfers.map((one) => one.id));
+  const leaving = new Set(plan.groups.filter((one) => one.transferGroupId === null).map((one) => one.id));
   for (const one of plan.transfers) {
     await write(one.id, {
+      ...(leaving.has(one.id) ? { transferGroupId: null } : {}),
       ...NO_CATEGORY,
       type: "transfer",
       transferAccountId: one.transferAccountId,
@@ -151,6 +85,7 @@ async function writePlan(
     });
   }
   for (const one of plan.groups) {
+    if (one.transferGroupId === null && named.has(one.id)) continue;
     await write(
       one.id,
       one.transferGroupId === null
@@ -214,8 +149,9 @@ async function linkOnce(
   if (plan.groups.length + plan.transfers.length + stale.length + fresh.length === 0)
     return { changed: 0, waiting: [] };
 
+  const byId = new Map(rows.map((row) => [row.id, row]));
   await getDb().transaction(async (trx) => {
-    await writePlan(trx, ctx, plan, new Map(rows.map((row) => [row.id, row])));
+    await writePlan(trx, ctx, plan, byId);
     if (stale.length > 0) {
       await trx
         .delete(girocontoProposals)
@@ -229,9 +165,14 @@ async function linkOnce(
     }
     await retypeMovements(trx, ctx);
   });
+  // A leg that had its other leg already waits: the person hid, deleted or changed that one.
+  const hadLeg = (row: PairingRow) =>
+    row.transferGroupId !== null || row.locallyEdited.includes(PAIRED_BY_HAND);
   return {
     changed: plan.groups.length + plan.transfers.length,
-    waiting: plan.transfers.flatMap((one) => (one.transferAccountId === null ? [] : [one.id])),
+    waiting: plan.transfers.flatMap((one) =>
+      one.transferAccountId === null || hadLeg(byId.get(one.id)!) ? [] : [one.id],
+    ),
   };
 }
 

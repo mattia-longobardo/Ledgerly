@@ -63,6 +63,7 @@ export {
   markCategoryEdited,
   planUpstreamRemovals,
   pairPendingWithBooked,
+  REPLACEMENT_DAYS,
 } from "./merges";
 export type { ReplacementRow, UserEdit, WindowRow } from "./merges";
 export { cadenceOfInterval, detectRecurrences } from "./recurrences";

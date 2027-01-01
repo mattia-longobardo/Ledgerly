@@ -17,6 +17,7 @@ import type { IncomingTransaction } from "./rules";
 import {
   chooseTransferSide,
   deleteHiddenTransactions,
+  dropPendingExcept,
   hideTransactions,
   linkOwnTransfers,
   pairByHand,
@@ -328,6 +329,78 @@ describe("a bank movement that names a manual account's IBAN", () => {
     expect((await only(ctx, bank)).transferGroupId).toBe(twin.transferGroupId);
     expect(await balance(ctx, broker)).toBe(50_000n);
   });
+
+  it("keeps one leg there when a bank's reading gives the booked one before the pending one goes", async () => {
+    const ctx = await newContext();
+    const bank = await syncedAccount(ctx, "Bank");
+    const broker = await manualAccount(ctx, "Broker", "EUR", IBAN);
+    await read(ctx, bank, [{ ...toIban("p1"), state: "pending" }]);
+    const written = await only(ctx, broker);
+
+    await read(ctx, bank, [toIban("k1")]);
+    await dropPendingExcept(ctx, { accountId: bank, provider: WALLET_PROVIDER }, []);
+    await read(ctx, bank, [toIban("k1")]);
+
+    const booked = await only(ctx, bank);
+    expect(booked.state).toBe("cleared");
+    expect(await only(ctx, broker)).toMatchObject({ id: written.id, twinOf: booked.id });
+    expect(booked.transferGroupId).toBe(written.id);
+    expect(await balance(ctx, broker)).toBe(50_000n);
+  });
+
+  it("keeps one leg there when a pending movement comes back pending under another id", async () => {
+    const ctx = await newContext();
+    const bank = await syncedAccount(ctx, "Bank");
+    const broker = await manualAccount(ctx, "Broker", "EUR", IBAN);
+    await read(ctx, bank, [{ ...toIban("p1"), state: "pending" }]);
+    await read(ctx, bank, [{ ...toIban("p2"), state: "pending" }]);
+    await dropPendingExcept(ctx, { accountId: bank, provider: WALLET_PROVIDER }, ["p2"]);
+    await linkOwnTransfers(ctx);
+
+    const leg = await only(ctx, broker);
+    expect((await only(ctx, bank)).transferGroupId).toBe(leg.transferGroupId);
+    expect(await balance(ctx, broker)).toBe(50_000n);
+  });
+
+  it("writes a leg for each of two equal movements, one booked and one still pending", async () => {
+    const ctx = await newContext();
+    const bank = await syncedAccount(ctx, "Bank");
+    const broker = await manualAccount(ctx, "Broker", "EUR", IBAN);
+    const target = { accountId: bank, provider: WALLET_PROVIDER };
+    await read(ctx, bank, [{ ...toIban("p1"), state: "pending" }]);
+    await read(ctx, bank, [toIban("k1")]);
+    await dropPendingExcept(ctx, target, ["p1"]);
+    await read(ctx, bank, [toIban("k2")]);
+    await dropPendingExcept(ctx, target, []);
+    await linkOwnTransfers(ctx);
+
+    expect(await rowsOf(ctx, bank)).toHaveLength(2);
+    expect(await rowsOf(ctx, broker)).toHaveLength(2);
+    expect(await balance(ctx, broker)).toBe(100_000n);
+  });
+
+  it.each(["hidden", "deleted", "changed"] as const)(
+    "writes no second leg after the person's %s one, and the next readings go on",
+    async (what) => {
+      const ctx = await newContext();
+      const bank = await syncedAccount(ctx, "Bank");
+      const broker = await manualAccount(ctx, "Broker", "EUR", IBAN);
+      await read(ctx, bank, [toIban("b1")]);
+      const twin = await only(ctx, broker);
+
+      if (what === "hidden") await hideTransactions(ctx, [twin.id]);
+      else if (what === "deleted") await deleteManualTransaction(ctx, twin.id);
+      else {
+        const mine = { kind: "income", amountCents: 49_000n, transferAccountId: bank };
+        await updateManualTransaction(ctx, twin.id, manualMovement(broker, mine));
+      }
+      await read(ctx, bank, [toIban("b1"), bankMovement("other", -1_000n)]);
+
+      const left = (await rowsOf(ctx, broker)).filter((row) => row.hiddenAt === null);
+      expect(left.map((row) => row.amountCents)).toEqual(what === "changed" ? [49_000n] : []);
+      expect(await rowsOf(ctx, bank)).toHaveLength(2);
+    },
+  );
 });
 
 describe("a giroconto written by hand", () => {

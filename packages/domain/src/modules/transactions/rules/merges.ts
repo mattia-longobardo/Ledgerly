@@ -303,7 +303,9 @@ export interface ReplacementRow {
   createdAt: Date;
 }
 
-const REPLACEMENT_MS = 7 * 86_400_000;
+/** The longest gap between a pending row and the booked one that takes its place. */
+export const REPLACEMENT_DAYS = 7;
+const REPLACEMENT_MS = REPLACEMENT_DAYS * 86_400_000;
 
 /**
  * Which booked row takes each dropped pending row's place (PERS-956): the bank gives the booked
