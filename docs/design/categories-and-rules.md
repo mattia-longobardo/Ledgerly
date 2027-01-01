@@ -763,7 +763,8 @@ Decisioni di Mattia 1A–10A (PERS-627). Sostituiscono QC1, QC7 e la parte «Tra
   1. riferimento della sorgente (Wallet), come prima;
   2. IBAN di un altro conto della persona nel testo: il movimento diventa giroconto (anche un'entrata o un'uscita, 8A,
      se nessuno ha deciso il tipo o scelto la categoria) e si accoppia con l'importo opposto nel conto indicato entro
-     5 giorni; senza gemello resta in attesa in quel conto;
+     5 giorni; senza gemello resta in attesa in quel conto, e se il conto è manuale la gamba opposta viene scritta
+     subito (`service/twins.ts`);
   3. importo e giorno: conti diversi, importo opposto, stessa valuta, ±3 giorni e almeno un segnale (una gamba già
      giroconto, un codice banca di bonifico). Si accoppia solo il candidato unico più vicino da entrambi i lati; un
      pareggio diventa una proposta (`giroconto_proposals`), mai una decisione. Una proposta rifiutata non torna;

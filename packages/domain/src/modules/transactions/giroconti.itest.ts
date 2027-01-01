@@ -49,6 +49,13 @@ async function anAccount(ctx: Ctx, name: string, iban = ""): Promise<string> {
     notes: "",
     openingBalance: null,
   });
+  // An account with an IBAN is one a bank reads here: it brings its own legs, and none is written there.
+  if (iban !== "") {
+    await getPool().query(
+      "UPDATE accounts SET origin = 'synced', provider = $2, provider_account_id = id::text WHERE id = $1",
+      [account.id, WALLET_PROVIDER],
+    );
+  }
   return account.id;
 }
 

@@ -180,8 +180,8 @@ export async function linkOwnTransfers(ctx: WhoWhere, around?: readonly string[]
   for (let attempt = 1; ; attempt++) {
     try {
       const linked = await linkOnce(ctx, around);
-      // A leg a bank text names gets its other leg written on a manual account (rule 4, PERS-903);
-      // one an IBAN names keeps waiting there (8A), as before.
+      // A leg the rules named an account for, by its IBAN or its bank text, gets its other leg
+      // written there when the account is a manual one (PERS-1136); a synced one brings its own.
       for (const id of linked.waiting) await writeTwin(ctx, id);
       return linked.changed;
     } catch (error) {
@@ -229,12 +229,9 @@ async function linkOnce(
     }
     await retypeMovements(trx, ctx);
   });
-  const named = new Set(own.bankTexts.map((one) => one.accountId));
   return {
     changed: plan.groups.length + plan.transfers.length,
-    waiting: plan.transfers.flatMap((one) =>
-      one.transferAccountId !== null && named.has(one.transferAccountId) ? [one.id] : [],
-    ),
+    waiting: plan.transfers.flatMap((one) => (one.transferAccountId === null ? [] : [one.id])),
   };
 }
 

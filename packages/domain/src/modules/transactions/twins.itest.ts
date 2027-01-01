@@ -18,6 +18,7 @@ import {
   chooseTransferSide,
   deleteHiddenTransactions,
   hideTransactions,
+  linkOwnTransfers,
   pairByHand,
   purgeRemovedUpstream,
   upsertFromProvider,
@@ -45,11 +46,12 @@ async function newContext(): Promise<Ctx> {
 }
 
 /** An account kept by hand, with a balance of zero ten days ago. */
-async function manualAccount(ctx: Ctx, name: string, currency = "EUR"): Promise<string> {
+async function manualAccount(ctx: Ctx, name: string, currency = "EUR", iban = ""): Promise<string> {
   const account = await createAccount(ctx, {
     name,
     type: "savings",
     currency,
+    iban,
     openingBalance: { on: day(10), cents: 0n },
   });
   return account.id;
@@ -261,6 +263,70 @@ describe("a giroconto from a synced account to a manual one", () => {
 
     expect(await rowsOf(ctx, other)).toHaveLength(0);
     expect((await only(ctx, bank)).transferAccountId).toBe(other);
+  });
+});
+
+// PERS-1136: the bank names the manual account by its IBAN, and nobody has to choose it.
+describe("a bank movement that names a manual account's IBAN", () => {
+  // ISO 13616's example IBAN: valid check digits, nobody's account.
+  const IBAN = "GB82WEST12345698765432";
+  const toIban = (externalId: string, back = 1): IncomingTransaction => ({
+    ...bankMovement(externalId, -50_000n, back),
+    raw: {
+      text: null,
+      counterparty: null,
+      counterpartyIban: IBAN,
+      merchantCategoryCode: null,
+      bankTransactionCode: null,
+    },
+  });
+
+  it("writes the opposite leg there, paired, once, and in its balance", async () => {
+    const ctx = await newContext();
+    const bank = await syncedAccount(ctx, "Bank");
+    const broker = await manualAccount(ctx, "Broker", "EUR", IBAN);
+
+    await read(ctx, bank, [toIban("b1")]);
+    // The same reading again, and the rules again, write nothing more.
+    await read(ctx, bank, [toIban("b1")]);
+    expect(await linkOwnTransfers(ctx)).toBe(0);
+
+    const leg = await only(ctx, bank);
+    const twin = await only(ctx, broker);
+    expect(twin).toMatchObject({ amountCents: 50_000n, type: "transfer", origin: "manual", twinOf: leg.id });
+    expect(leg).toMatchObject({ type: "transfer", transferAccountId: null, transferGroupId: twin.id });
+    expect(await balance(ctx, broker)).toBe(50_000n);
+  });
+
+  it("pairs the leg the person already wrote there instead of writing one", async () => {
+    const ctx = await newContext();
+    const bank = await syncedAccount(ctx, "Bank");
+    const broker = await manualAccount(ctx, "Broker", "EUR", IBAN);
+    await createManualTransaction(
+      ctx,
+      manualMovement(broker, { kind: "income", amountCents: 50_000n, transferAccountId: bank }),
+    );
+
+    await read(ctx, bank, [toIban("b1")]);
+
+    const mine = await only(ctx, broker);
+    expect(mine.twinOf).toBeNull();
+    expect((await only(ctx, bank)).transferGroupId).toBe(mine.transferGroupId);
+  });
+
+  it("keeps one leg there when the bank replaces the pending movement with the booked one", async () => {
+    const ctx = await newContext();
+    const bank = await syncedAccount(ctx, "Bank");
+    const broker = await manualAccount(ctx, "Broker", "EUR", IBAN);
+    const reading = { provider: WALLET_PROVIDER, window: { from: day(5), to: TODAY } };
+    await upsertFromProvider(ctx, bank, [{ ...toIban("p1"), state: "pending" }], reading);
+
+    await upsertFromProvider(ctx, bank, [toIban("k1")], reading);
+    await purgeRemovedUpstream(ctx, { provider: WALLET_PROVIDER });
+
+    const twin = await only(ctx, broker);
+    expect((await only(ctx, bank)).transferGroupId).toBe(twin.transferGroupId);
+    expect(await balance(ctx, broker)).toBe(50_000n);
   });
 });
 

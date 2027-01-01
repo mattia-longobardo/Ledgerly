@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createAccount } from "../accounts/service";
 import type { Ctx } from "../../platform/context";
+import { getPool } from "../../platform/db/client";
 import { IntegrationError, resolveExternal } from "../../platform/integrations/service";
 import { closeDatabase, resetDatabase } from "../../../../../test/db";
 import { createTestUser } from "../../../../../test/users";
@@ -69,6 +70,13 @@ async function anAccount(ctx: Ctx, name = "ING Conto Arancio", reference = ""): 
     notes: "",
     openingBalance: null,
   });
+  // An account with an IBAN is one a bank reads here: it brings its own legs, and none is written there.
+  if (reference !== "") {
+    await getPool().query(
+      "UPDATE accounts SET origin = 'synced', provider = $2, provider_account_id = id::text WHERE id = $1",
+      [account.id, WALLET_PROVIDER],
+    );
+  }
   return account.id;
 }
 

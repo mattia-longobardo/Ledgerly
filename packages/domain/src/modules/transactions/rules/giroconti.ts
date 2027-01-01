@@ -347,7 +347,8 @@ function nameByBankText(work: Work, bankTexts: readonly OwnBankText[], proposals
  *    giroconto — an income or a spending too, unless somebody decided its type or a person or a
  *    source chose its category. Its twin is looked for in that account: the opposite amount, same
  *    currency (or an Investments leg in another: see `Work.opposite`), at most {@link IBAN_DAYS} days apart, preferring one that names this account back,
- *    then the nearest. Without a twin the leg waits with that account named.
+ *    then the nearest. Without a twin the leg waits with that account named
+ *    (a manual account gets it written).
  * 3. Amount and day (rule 3): two free legs on two accounts, opposite amounts (`Work.opposite`), at
  *    most {@link MATCH_DAYS} days apart, with at least one signal (a leg already a giroconto, or a
  *    bank code of a transfer), and not rejected by the person. The nearest day wins; a pair is made
